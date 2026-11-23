@@ -9,3 +9,6 @@ editor_options:
 ---
 
 Welcome to my research website.
+
+
+[Ambient + Cell Calling explorations](qc_ambient_cellcalling_problem.html)

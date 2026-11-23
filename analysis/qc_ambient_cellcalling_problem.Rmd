@@ -1,0 +1,1134 @@
+---
+title: "scRNA-seq QC and Cell Calling Comparison: CellRanger vs CellBender vs EmptyDrops"
+author: "Michelle Meier"
+date: "`r format(Sys.time(), '%d. %B %Y')`"
+output: workflowr::wflow_html
+editor_options:
+  chunk_output_type: inline
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center"
+)
+```
+
+
+# Libraries
+
+```{r libraries}
+suppressPackageStartupMessages({
+  library(DropletUtils)
+  library(SingleCellExperiment)
+  library(scater)
+  library(scuttle)
+  library(Matrix)
+  library(hdf5r)
+  library(rhdf5)
+  library(data.table)
+  library(tidyverse)
+  library(patchwork)
+  library(UpSetR)
+  library(scales)
+  library(BiocParallel)
+  library(here)
+  library(scran)
+  library(Seurat)
+})
+```
+
+## Plotting settings
+
+```{r plotting_settings}
+plot_sizing <- theme_bw() + theme(axis.title = element_text(size = 18),
+        axis.text = element_text(size = 16, colour = "black"),
+        plot.title = element_text(size = 20, face = "italic"),
+        plot.subtitle = element_text(size = 18, face = "bold"),
+        legend.text = element_text(size = 14),
+        legend.title = element_blank())
+
+plot_sizing_keep_legend <- theme_bw() + theme(axis.title = element_text(size = 18),
+        axis.text = element_text(size = 16, colour = "black"),
+        plot.title = element_text(size = 22),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16))
+
+rotate_x <- theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+
+strip_fix <- theme(strip.background = element_rect(fill = "white"),
+                   strip.text = element_text(size = 14))
+```
+
+Method colours used across the plots:
+
+```{r method_colours}
+method_colours <- c(CellRanger = "#4C72B0", CellBender = "#DD8452", EmptyDrops = "#55A868")
+```
+
+
+# Configuration
+
+Edit the paths and parameters in this block only.
+
+```{r config}
+# ---- Sample definitions ----
+samples <- list(
+  transplant = list(
+    name           = "transplant",
+    cellranger     = here(here("data/cellranger/transplant/filtered_feature_bc_matrix")),
+    cellranger_raw = here(here("data/cellranger/transplant/raw_feature_bc_matrix")),
+    cellbender     = here(here("data/cellbender/transplant/MUT_cellbender_filtered.h5")),
+    molecule_info  = here(here("data/cellranger/transplant/molecule_info.h5"))
+  ),
+  control = list(
+    name           = "control",
+    cellranger     = here(here("data/cellranger/control/filtered_feature_bc_matrix")),
+    cellranger_raw = here(here("data/cellranger/control/raw_feature_bc_matrix")),
+    cellbender     = here(here("data/cellbender/control/WT_cellbender_filtered.h5")),
+    molecule_info  = here(here("data/cellranger/control/molecule_info.h5"))
+  )
+)
+
+# Gene annotation for mito / ribo detection (zebrafish, lowercase symbols)
+mito_pattern <- "^mt-"        # mt-nd1, mt-co1, mt-atp6, etc.
+ribo_pattern <- "^rp[sl]"     # rpl*, rps* (also catches rpsa, rplp0, rplp2l)
+
+# EmptyDrops parameters
+ed_lower  <- 100     # ambient UMI threshold
+ed_fdr    <- 0.01    # FDR for calling cells
+ed_niters <- 10000
+
+set.seed(42)
+# out_dir <- "results"
+# dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+```
+
+# Reading Data
+
+## CellRanger filtered and raw matrices
+
+```{r read_cellranger}
+read_cr <- function(path) {
+  read10xCounts(path, col.names = TRUE)
+}
+
+cr_filtered <- lapply(samples, function(s) read_cr(s$cellranger))
+cr_raw      <- lapply(samples, function(s) read_cr(s$cellranger_raw))
+
+names(cr_filtered) <- names(cr_raw) <- names(samples)
+```
+
+## CellBender output 
+
+CellBender writes an H5 file in 10x format. `DropletUtils::read10xCounts` handles this with `type = "HDF5"`. The filtered H5 contains only the cells CellBender retained. The full output contains all barcodes.
+
+```{r read_cellbender}
+# CellBender writes 10x v3 HDF5 with a top-level "matrix" group (no genome
+# subgroup), which read10xCounts(type = "HDF5") does not parse. Read it directly.
+read_cb <- function(path) {
+  feats    <- rhdf5::h5read(path, "matrix/features/name")
+  ids      <- rhdf5::h5read(path, "matrix/features/id")
+  feat_typ <- rhdf5::h5read(path, "matrix/features/feature_type")
+  bcs      <- rhdf5::h5read(path, "matrix/barcodes")
+  shape    <- as.integer(rhdf5::h5read(path, "matrix/shape"))  # features x barcodes
+  x        <- as.numeric(rhdf5::h5read(path, "matrix/data"))
+  i        <- as.integer(rhdf5::h5read(path, "matrix/indices"))
+  p        <- as.integer(rhdf5::h5read(path, "matrix/indptr"))
+
+  rn <- make.unique(feats)
+  # sparseMatrix() takes 1-based row indices and returns a proper dgCMatrix
+  m <- Matrix::sparseMatrix(i = i + 1L, p = p, x = x, dims = shape,
+                            dimnames = list(rn, bcs))
+
+  # Keep all features (CellBender output is gene expression only); avoid
+  # subsetting the sparse matrix, which fails on some Matrix installs.
+  SingleCellExperiment::SingleCellExperiment(
+    assays  = list(counts = m),
+    rowData = S4Vectors::DataFrame(ID = ids, symbol = feats,
+                                   feature_type = feat_typ, row.names = rn),
+    colData = S4Vectors::DataFrame(Barcode = bcs, row.names = bcs)
+  )
+}
+
+cb_filtered <- lapply(samples, function(s) read_cb(s$cellbender))
+
+names(cb_filtered) <- names(samples)
+```
+
+# EmptyDrops on CellRanger Raw Matrices
+
+EmptyDrops is run on the CellRanger raw matrix (all barcodes) to make an independent cell call.
+
+```{r emptydrops}
+ed_results <- lapply(names(samples), function(nm) {
+  sce_raw <- cr_raw[[nm]]
+  set.seed(42)
+  ed <- emptyDrops(
+    counts(sce_raw),
+    lower   = ed_lower,
+    niters  = ed_niters,
+    retain  = Inf,
+    BPPARAM = SerialParam()
+  )
+  ed <- as.data.frame(ed)
+  ed$FDR_pass <- !is.na(ed$FDR) & ed$FDR <= ed_fdr
+  ed$Barcode  <- rownames(ed)
+  ed
+})
+names(ed_results) <- names(samples)
+
+ed_summary <- map_dfr(names(ed_results), function(nm) {
+  tibble(
+    sample           = nm,
+    tested           = sum(!is.na(ed_results[[nm]]$FDR)),
+    emptydrops_cells = sum(ed_results[[nm]]$FDR_pass, na.rm = TRUE),
+    cellranger_cells = ncol(cr_filtered[[nm]])
+  )
+})
+ed_summary
+```
+
+# Building a Unified Per-Cell Table
+
+For each sample, we build a table with one row per barcode from the CellRanger and CellBender filtered sets, with QC metrics computed on the appropriate matrix.
+
+```{r qc_metrics}
+compute_qc <- function(sce, label) {
+  # read10xCounts(col.names = TRUE) stores gene symbols as "Symbol";
+  # CellBender objects store them as "symbol"
+  sym <- if (!is.null(rowData(sce)$symbol)) rowData(sce)$symbol else rowData(sce)$Symbol
+  stopifnot(!is.null(sym))
+  sce <- addPerCellQCMetrics(
+    sce,
+    subsets = list(
+      mito = grep(mito_pattern, sym),
+      ribo = grep(ribo_pattern, sym)
+    )
+  )
+  df <- as.data.frame(colData(sce))
+  df$barcode <- colnames(sce)
+  df$method  <- label
+  df
+}
+
+qc_cr <- lapply(names(samples), function(nm) {
+  compute_qc(cr_filtered[[nm]], "CellRanger") %>% mutate(sample = nm)
+}) %>% bind_rows()
+
+qc_cb <- lapply(names(samples), function(nm) {
+  compute_qc(cb_filtered[[nm]], "CellBender") %>% mutate(sample = nm)
+}) %>% bind_rows()
+
+qc_all <- bind_rows(qc_cr, qc_cb)
+```
+
+## Intron / exon fractions from molecule_info.h5
+
+Unique UMIs are counted per barcode for each `umi_type`, where `umi_type` 0 is intronic and 1 is exonic. Only molecules with `count > 0` are kept. Counts are summarised per barcode rather than per feature, so the full matrix never needs to be built. Exonic mitochondrial UMIs are also counted, for the apoptosis vs necrosis diagnostic in section 6.7.
+
+```{r molecule_splicing}
+read_molecule_splicing <- function(mol_path, mito_pattern) {
+  feats <- rhdf5::h5read(mol_path, "features", bit64conversion = "double")
+  bcs   <- rhdf5::h5read(mol_path, "barcodes", bit64conversion = "double")
+
+  mi <- data.table::data.table(
+    barcode_idx = rhdf5::h5read(mol_path, "barcode_idx", bit64conversion = "double"),
+    gem_group   = rhdf5::h5read(mol_path, "gem_group",   bit64conversion = "double"),
+    feature_idx = rhdf5::h5read(mol_path, "feature_idx", bit64conversion = "double"),
+    umi         = rhdf5::h5read(mol_path, "umi",         bit64conversion = "double"),
+    count       = rhdf5::h5read(mol_path, "count",       bit64conversion = "double"),
+    umi_type    = rhdf5::h5read(mol_path, "umi_type",    bit64conversion = "double")
+  )
+
+  mi <- mi[count > 0]
+  if (nrow(mi) == 0) stop("No molecules with count > 0 in ", mol_path)
+
+  # Unique UMIs per barcode / feature / umi_type
+  mi <- unique(mi[, .(barcode_idx, gem_group, feature_idx, umi, umi_type)])
+
+  # Unique UMIs per barcode, split by intron (0) and exon (1)
+  umi_wide <- mi[, .N, by = .(barcode_idx, gem_group, umi_type)]
+  umi_wide <- data.table::dcast(umi_wide, barcode_idx + gem_group ~ umi_type,
+                                value.var = "N", fill = 0)
+  if (!"0" %in% names(umi_wide)) umi_wide[, `0` := 0L]
+  if (!"1" %in% names(umi_wide)) umi_wide[, `1` := 0L]
+  data.table::setnames(umi_wide, c("0", "1"), c("intron_umi", "exon_umi"))
+
+  # Exonic UMIs from mitochondrial genes
+  is_mito_feat <- grepl(mito_pattern, feats$name)
+  mito_ex <- mi[umi_type == 1 & is_mito_feat[feature_idx + 1],
+                .N, by = .(barcode_idx, gem_group)]
+  data.table::setnames(mito_ex, "N", "exon_mito_umi")
+  umi_wide <- merge(umi_wide, mito_ex, by = c("barcode_idx", "gem_group"), all.x = TRUE)
+  umi_wide[is.na(exon_mito_umi), exon_mito_umi := 0L]
+
+  # Barcode names matching read10xCounts output, e.g. "AAACCTG...-1"
+  umi_wide[, barcode := paste0(bcs[barcode_idx + 1], "-", gem_group)]
+
+  umi_wide[, `:=`(
+    exon_fraction   = exon_umi / (exon_umi + intron_umi),  # splicing ratio
+    intron_fraction = intron_umi / (exon_umi + intron_umi),
+    pct_mito_exonic = 100 * exon_mito_umi / exon_umi
+  )]
+
+  if (sum(umi_wide$intron_umi) == 0) {
+    warning("No intronic UMIs in ", mol_path,
+            ". Check whether Cell Ranger was run with --include-introns; ",
+            "splicing metrics will be 0 or NaN.")
+  }
+
+  umi_wide[, .(barcode, intron_umi, exon_umi, exon_mito_umi,
+               exon_fraction, intron_fraction, pct_mito_exonic)]
+}
+
+molecule_metrics <- lapply(names(samples), function(nm) {
+  read_molecule_splicing(samples[[nm]]$molecule_info, mito_pattern) %>%
+    as_tibble() %>%
+    mutate(sample = nm)
+}) %>% bind_rows()
+
+# Barcodes are shared between CellRanger and CellBender, so the join covers both methods
+qc_all <- qc_all %>%
+  left_join(
+    molecule_metrics %>%
+      select(barcode, sample, intron_umi, exon_umi, exon_mito_umi,
+             splicing_ratio = exon_fraction,
+             intron_fraction, pct_mito_exonic),
+    by = c("barcode", "sample")
+  )
+```
+
+# QC Plots
+
+Each plot compares CellRanger and CellBender filtered cells side by side for both samples.
+
+```{r qc_plot_fun}
+qc_violin <- function(df, metric, ylab) {
+  ggplot(df, aes(x = method, y = .data[[metric]], fill = method)) +
+    geom_violin(scale = "width", alpha = 0.6) +
+    geom_boxplot(width = 0.12, outlier.size = 0.2, fill = "white") +
+    facet_wrap(~sample) +
+    scale_fill_manual(values = c(CellRanger = "#4C72B0", CellBender = "#DD8452")) +
+    labs(x = NULL, y = ylab) +
+    plot_sizing_keep_legend +
+    theme(legend.position = "none") +
+    strip_fix
+}
+
+qc_hist <- function(df, metric, xlab, log_x = FALSE) {
+  p <- ggplot(df, aes(x = .data[[metric]], fill = method)) +
+    geom_histogram(bins = 60, alpha = 0.6, position = "identity") +
+    facet_grid(method ~ sample, scales = "free_y") +
+    scale_fill_manual(values = c(CellRanger = "#4C72B0", CellBender = "#DD8452")) +
+    labs(x = xlab, y = "Cells") +
+    plot_sizing_keep_legend +
+    theme(legend.position = "none") +
+    strip_fix
+  if (log_x) p <- p + scale_x_log10(labels = comma)
+  p
+}
+```
+
+## Library size
+
+```{r library_size}
+qc_violin(qc_all, "sum", "Library size (UMIs per cell)") +
+  scale_y_log10(labels = comma)
+```
+
+Histogram of the same metric, by method and sample:
+
+```{r library_size_hist, fig.height = 6}
+qc_hist(qc_all, "sum", "Library size (UMIs per cell)", log_x = TRUE)
+```
+
+## Percent mitochondrial
+
+```{r pct_mito}
+qc_violin(qc_all, "subsets_mito_percent", "% mitochondrial UMIs")
+```
+
+Histogram of the same metric, by method and sample:
+
+```{r pct_mito_hist, fig.height = 6}
+qc_hist(qc_all, "subsets_mito_percent", "% mitochondrial UMIs")
+```
+
+## Percent ribosomal
+
+```{r pct_ribo}
+qc_violin(qc_all, "subsets_ribo_percent", "% ribosomal UMIs")
+```
+
+Histogram of the same metric, by method and sample:
+
+```{r pct_ribo_hist, fig.height = 6}
+qc_hist(qc_all, "subsets_ribo_percent", "% ribosomal UMIs")
+```
+
+## Number of genes detected
+
+```{r n_genes}
+qc_violin(qc_all, "detected", "Genes detected per cell") +
+  scale_y_log10(labels = comma)
+```
+
+Histogram of the same metric, by method and sample:
+
+```{r n_genes_hist, fig.height = 6}
+qc_hist(qc_all, "detected", "Genes detected per cell", log_x = TRUE)
+```
+
+## Splicing ratio
+
+```{r splicing_plot}
+qc_violin(qc_all, "splicing_ratio", "Exonic fraction (exon / (exon + intron) UMIs)")
+```
+
+Histogram of the same metric, by method and sample:
+
+```{r splicing_hist, fig.height = 6}
+qc_hist(qc_all, "splicing_ratio", "Exonic fraction (exon / (exon + intron) UMIs)")
+```
+
+## Joint scatter: library size vs genes detected
+
+```{r scatter}
+ggplot(qc_all, aes(sum, detected, colour = subsets_mito_percent)) +
+  geom_point(size = 0.4, alpha = 0.6) +
+  scale_x_log10(labels = comma) +
+  scale_y_log10(labels = comma) +
+  scale_colour_viridis_c(name = "% mito") +
+  facet_grid(method ~ sample) +
+  labs(x = "UMIs per cell", y = "Genes detected") +
+  plot_sizing_keep_legend +
+  strip_fix
+```
+
+## Intron/exon diagnostic: apoptosis vs necrosis
+
+Following Lachlan Cain's guidance, droplets with high intronic and low exonic UMIs suggest intact nuclei with lost cytoplasm (necrosis). Droplets with high exonic UMIs and low intronic fraction suggest intact cytoplasm with lost nuclear content (apoptosis). A rising exonic mito fraction alongside falling exonic UMIs suggests loss of nuclear integrity.
+
+```{r intron_exon_diag, fig.height = 12, fig.width=8}
+qc_cr_only <- qc_all %>% filter(method == "CellRanger", !is.na(exon_umi))
+
+p1 <- ggplot(qc_cr_only, aes(intron_umi, exon_umi, colour = intron_fraction)) +
+  geom_point(size = 0.3, alpha = 0.6) +
+  scale_x_log10(labels = comma) +
+  scale_y_log10(labels = comma) +
+  scale_colour_viridis_c(name = "Intron\nfraction") +
+  facet_wrap(~sample) +
+  labs(x = "Intronic UMIs", y = "Exonic UMIs",
+       title = "Intronic vs exonic UMIs (CellRanger cells)") +
+  plot_sizing_keep_legend +
+  strip_fix
+
+p2 <- ggplot(qc_cr_only, aes(sum, intron_fraction, colour = intron_fraction)) +
+  geom_point(size = 0.3, alpha = 0.6) +
+  scale_x_log10(labels = comma) +
+  scale_colour_viridis_c(name = "Intron\nfraction") +
+  facet_wrap(~sample) +
+  labs(x = "Total UMIs", y = "Intron fraction",
+       title = "Intron fraction vs library size") +
+  plot_sizing_keep_legend +
+  strip_fix
+
+p3 <- ggplot(qc_cr_only, aes(intron_umi, exon_umi, colour = splicing_ratio)) +
+  geom_point(size = 0.3, alpha = 0.6) +
+  scale_x_log10(labels = comma) +
+  scale_y_log10(labels = comma) +
+  scale_colour_viridis_c(name = "Exon\nfraction") +
+  facet_wrap(~sample) +
+  labs(x = "Intronic UMIs", y = "Exonic UMIs",
+       title = "Intronic vs exonic UMIs coloured by exon fraction (CellRanger cells)") +
+  plot_sizing_keep_legend +
+  strip_fix
+
+p1 / p3 / p2
+```
+
+## Cells with intron fraction above 20%, 30%, 40%, 50%
+
+```{r intron_gt50}
+intron_thresholds <- c(0.2, 0.3, 0.4, 0.5)
+
+intron_summary <- map_dfr(intron_thresholds, function(thr) {
+  qc_cr_only %>%
+    filter(!is.na(intron_fraction)) %>%
+    group_by(sample) %>%
+    summarise(
+      threshold       = thr,
+      cells           = n(),
+      n_intron_gt     = sum(intron_fraction > thr),
+      pct_intron_gt   = 100 * n_intron_gt / cells,
+      .groups = "drop"
+    )
+})
+intron_summary
+
+ggplot(intron_summary, aes(factor(threshold), n_intron_gt, fill = sample)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_text(aes(label = paste0(comma(n_intron_gt), "\n(",
+                               round(pct_intron_gt, 1), "%)")),
+            position = position_dodge(width = 0.8), vjust = -0.2, size = 3) +
+  scale_y_continuous(labels = comma, expand = expansion(mult = c(0, 0.15))) +
+  labs(x = "Intron fraction threshold", y = "CellRanger cells above threshold",
+       fill = "Sample",
+       title = "CellRanger cells with intron fraction above 20%, 30%, 40%, 50%") +
+  plot_sizing_keep_legend
+```
+
+# Cell-Calling Comparison
+
+We compare three sets of barcodes for each sample:
+
+- **CellRanger**: barcodes in `filtered_feature_bc_matrix`
+- **CellBender**: barcodes in the CellBender filtered H5
+- **EmptyDrops**: barcodes from the raw CellRanger matrix with FDR ≤ `ed_fdr`
+
+```{r calling_sets}
+call_sets <- lapply(names(samples), function(nm) {
+  cr_bc <- colnames(cr_filtered[[nm]])
+  cb_bc <- colnames(cb_filtered[[nm]])
+  ed_bc <- ed_results[[nm]]$Barcode[ed_results[[nm]]$FDR_pass]
+  list(CellRanger = cr_bc, CellBender = cb_bc, EmptyDrops = ed_bc)
+})
+names(call_sets) <- names(samples)
+```
+
+## Cell counts per method
+
+```{r counts_table, fig.width=10}
+counts_tbl <- map_dfr(names(call_sets), function(nm) {
+  tibble(
+    sample  = nm,
+    method  = names(call_sets[[nm]]),
+    n_cells = map_int(call_sets[[nm]], length)
+  )
+})
+counts_tbl
+
+ggplot(counts_tbl, aes(method, n_cells, fill = method)) +
+  geom_col() +
+  geom_text(aes(label = comma(n_cells)), vjust = -0.3) +
+  facet_wrap(~sample) +
+  scale_y_continuous(labels = comma, expand = expansion(mult = c(0, 0.1))) +
+  labs(x = NULL, y = "Cells called") +
+  plot_sizing_keep_legend +
+  scale_fill_manual(values = method_colours)+
+  theme(legend.position = "none") +
+  strip_fix
+```
+
+## Overlap (UpSet)
+
+```{r upset, fig.height = 5}
+upset_plots <- lapply(names(samples), function(nm) {
+  UpSetR::upset(
+    UpSetR::fromList(call_sets[[nm]]),
+    order.by        = "freq",
+    main.bar.color  = "#4C72B0",
+    sets.bar.color  = "#55A868",
+    text.scale      = 1.3,
+    mainbar.y.label = paste(nm, "intersection size")
+  )
+})
+names(upset_plots) <- names(samples)
+upset_plots[["transplant"]]
+upset_plots[["control"]]
+```
+
+## Pairwise agreement
+
+Jaccard index and the counts of cells unique to each method.
+
+```{r agreement}
+jaccard <- function(a, b) length(intersect(a, b)) / length(union(a, b))
+
+agreement <- map_dfr(names(call_sets), function(nm) {
+  s     <- call_sets[[nm]]
+  pairs <- combn(names(s), 2, simplify = FALSE)
+  map_dfr(pairs, function(p) {
+    tibble(
+      sample      = nm,
+      comparison  = paste(p, collapse = " vs "),
+      jaccard     = jaccard(s[[p[1]]], s[[p[2]]]),
+      only_first  = length(setdiff(s[[p[1]]], s[[p[2]]])),
+      only_second = length(setdiff(s[[p[2]]], s[[p[1]]])),
+      shared      = length(intersect(s[[p[1]]], s[[p[2]]]))
+    )
+  })
+})
+agreement
+```
+
+## Barcodes disagreeing between methods
+
+Barcodes called by one method but not another, with their raw UMI counts, to see what kind of cells drive disagreement.
+
+```{r disagreement}
+disagree <- map_dfr(names(samples), function(nm) {
+  sets   <- call_sets[[nm]]
+  all_bc <- unique(unlist(sets))
+  tibble(barcode = all_bc) %>%
+    mutate(
+      sample     = nm,
+      CellRanger = barcode %in% sets$CellRanger,
+      CellBender = barcode %in% sets$CellBender,
+      EmptyDrops = barcode %in% sets$EmptyDrops
+    ) %>%
+    mutate(pattern = paste0(
+      ifelse(CellRanger, "CR", "--"), "/",
+      ifelse(CellBender, "CB", "--"), "/",
+      ifelse(EmptyDrops, "ED", "--")
+    ))
+})
+
+raw_umi <- map_dfr(names(samples), function(nm) {
+  tibble(
+    sample  = nm,
+    barcode = colnames(cr_raw[[nm]]),
+    umi     = Matrix::colSums(counts(cr_raw[[nm]]))
+  )
+})
+
+disagree <- disagree %>%
+  left_join(raw_umi, by = c("sample", "barcode")) %>%
+  filter(pattern != "CR/CB/ED")
+
+disagree %>% count(sample, pattern, sort = TRUE)
+
+ggplot(disagree, aes(pattern, umi, fill = pattern)) +
+  geom_boxplot(outlier.size = 0.3) +
+  scale_y_log10(labels = comma) +
+  facet_wrap(~sample) +
+  labs(x = "Call pattern (CR / CB / ED)", y = "Raw UMIs per barcode",
+       title = "UMI distribution of barcodes with discordant calls") +
+  plot_sizing_keep_legend +
+  theme(legend.position = "none", axis.text.x = element_text(angle = 45, hjust = 1)) +
+  strip_fix
+```
+
+## Knee plot with calls
+
+```{r knee, fig.height = 8, fig.width = 12}
+knee_df <- map_dfr(names(samples), function(nm) {
+  sce <- cr_raw[[nm]]
+  umi <- Matrix::colSums(counts(sce))
+  tibble(
+    sample  = nm,
+    barcode = colnames(sce),
+    umi     = umi,
+    rank    = rank(-umi, ties.method = "first")
+  ) %>%
+    mutate(
+      CellRanger = barcode %in% call_sets[[nm]]$CellRanger,
+      CellBender = barcode %in% call_sets[[nm]]$CellBender,
+      EmptyDrops = barcode %in% call_sets[[nm]]$EmptyDrops
+    )
+})
+
+call_methods <- c("CellRanger", "CellBender", "EmptyDrops")
+method_cols  <- c(CellRanger = "#4C72B0", CellBender = "#DD8452", EmptyDrops = "#55A868")
+
+# One copy of every barcode per method, flagged by whether that method called it
+knee_long <- bind_rows(lapply(call_methods, function(m) {
+  knee_df %>% mutate(method = m, called = .data[[m]])
+}))
+
+ggplot(knee_long, aes(rank, umi)) +
+  geom_point(size = 0.3, colour = "grey85") +
+  geom_point(data = filter(knee_long, called), aes(colour = method), size = 0.4) +
+  scale_colour_manual(values = method_cols, guide = "none") +
+  scale_x_log10(labels = comma) +
+  scale_y_log10(labels = comma) +
+  facet_grid(method ~ sample) +
+  labs(x = "Barcode rank", y = "UMIs",
+       subtitle = "Grey = all barcodes; coloured = cells called by that method") +
+  plot_sizing_keep_legend +
+  strip_fix
+```
+
+# Dimensionality Reduction and Gene Expression on UMAP (Seurat)
+
+A basic Seurat workflow run separately on the CellRanger and CellBender filtered cells from both samples: normalisation, highly variable genes, PCA and UMAP, then gene expression overlaid on the UMAP.
+
+## Settings
+
+```{r umap_settings}
+n_hvg          <- 2000   # number of variable features for PCA
+n_pcs          <- 20     # PCs used for UMAP
+min_cells_expr <- 10     # keep genes detected in at least this many cells
+
+# Edit to genes of interest (gene symbols, lowercase for zebrafish)
+genes_to_plot <- c("kdrl", "prox1a", "ptprc", "mpx", "cdh5", "cdh6", "fli1a")
+```
+
+## Build Seurat objects
+
+```{r umap_create_seurat}
+make_seurat <- function(sce_list) {
+  sce <- do.call(cbind, sce_list)
+  sample_id <- rep(names(sce_list), times = sapply(sce_list, ncol))
+  sym <- if (!is.null(rowData(sce)$Symbol)) rowData(sce)$Symbol else rowData(sce)$symbol
+
+  cts <- counts(sce)
+  rownames(cts) <- make.unique(sym)
+  colnames(cts) <- paste(sample_id, colnames(sce), sep = "_")
+  cts <- cts[Matrix::rowSums(cts > 0) >= min_cells_expr, ]
+
+  Seurat::CreateSeuratObject(counts = cts,
+                             meta.data = data.frame(sample = sample_id,
+                                                    row.names = colnames(cts)))
+}
+
+seu_cr <- make_seurat(cr_filtered)
+seu_cb <- make_seurat(cb_filtered)
+seu_cr
+seu_cb
+```
+
+Proportion of exonic and intronic reads for each cell, added to the Seurat metadata (`exon_fraction` and `intron_fraction`). EmptyDrops cells are not in the molecule table used for these metrics, so they are not included.
+
+```{r add_intron_exon_metadata}
+add_intron_exon_fractions <- function(seu, method_name) {
+  frac_df <- qc_all %>%
+    filter(method == method_name) %>%
+    mutate(cell_id = paste(sample, barcode, sep = "_")) %>%
+    select(cell_id, exon_fraction = splicing_ratio, intron_fraction)
+
+  idx <- match(colnames(seu), frac_df$cell_id)
+  seu$exon_fraction   <- frac_df$exon_fraction[idx]
+  seu$intron_fraction <- frac_df$intron_fraction[idx]
+  seu
+}
+
+seu_cr <- add_intron_exon_fractions(seu_cr, "CellRanger")
+seu_cb <- add_intron_exon_fractions(seu_cb, "CellBender")
+
+```
+
+## Normalisation, variable features and PCA
+
+```{r umap_seurat_pca}
+run_seurat_pca <- function(seu) {
+  set.seed(42)
+  seu <- Seurat::NormalizeData(seu, verbose = FALSE)
+  seu <- Seurat::FindVariableFeatures(seu, selection.method = "vst",
+                                      nfeatures = n_hvg, verbose = FALSE)
+  seu <- Seurat::ScaleData(seu, features = Seurat::VariableFeatures(seu), verbose = FALSE)
+  Seurat::RunPCA(seu, features = Seurat::VariableFeatures(seu),
+                 npcs = n_pcs, verbose = FALSE)
+}
+
+seu_cr <- run_seurat_pca(seu_cr)
+seu_cb <- run_seurat_pca(seu_cb)
+
+Seurat::ElbowPlot(seu_cr, ndims = n_pcs) + ggplot2::ggtitle("CellRanger: elbow")
+Seurat::ElbowPlot(seu_cb, ndims = n_pcs) + ggplot2::ggtitle("CellBender: elbow")
+```
+
+## UMAP
+
+```{r umap_seurat_run}
+run_seurat_umap <- function(seu) {
+  set.seed(42)
+  Seurat::RunUMAP(seu, reduction = "pca", dims = 1:n_pcs, verbose = FALSE)
+}
+
+seu_cr <- run_seurat_umap(seu_cr)
+seu_cb <- run_seurat_umap(seu_cb)
+```
+
+```{r, fig.width=10, fig.height=5}
+p_cr <- Seurat::DimPlot(seu_cr, reduction = "umap", group.by = "sample", shuffle = T) +
+  ggplot2::ggtitle("CellRanger filtered cells")
+p_cb <- Seurat::DimPlot(seu_cb, reduction = "umap", group.by = "sample", shuffle = T) +
+  ggplot2::ggtitle("CellBender filtered cells")
+p_cr | p_cb
+```
+
+Exonic and intronic read proportions on the CellRanger and CellBender UMAPs.
+
+```{r umap_fractions, fig.height = 12, fig.width = 14}
+fp_cr <- Seurat::FeaturePlot(seu_cr, features = c("exon_fraction", "intron_fraction"),
+                             reduction = "umap") +
+  patchwork::plot_annotation(title = "CellRanger UMAP: exon and intron read proportion")
+fp_cb <- Seurat::FeaturePlot(seu_cb, features = c("exon_fraction", "intron_fraction"),
+                             reduction = "umap") +
+  patchwork::plot_annotation(title = "CellBender UMAP: exon and intron read proportion")
+
+fp_cr / fp_cb
+```
+
+
+
+## CellBender-only cells on the CellBender UMAP
+
+Cells called by CellBender but not by CellRanger (from section 7), highlighted on the CellBender UMAP.
+
+```{r umap_cb_only}
+cb_only_ids <- unlist(lapply(names(call_sets), function(nm) {
+  paste(nm, setdiff(call_sets[[nm]]$CellBender, call_sets[[nm]]$CellRanger), sep = "_")
+}))
+
+seu_cb$cb_only <- factor(colnames(seu_cb) %in% cb_only_ids,
+                         levels = c(FALSE, TRUE),
+                         labels = c("Other cells", "CellBender only"))
+table(seu_cb$sample, seu_cb$cb_only)
+
+Seurat::DimPlot(seu_cb, reduction = "umap", group.by = "cb_only",
+                cols = c("grey85", "#DD8452"), order = TRUE, split.by = "sample") +
+  ggplot2::ggtitle("CellBender UMAP: cells called only by CellBender")
+```
+
+
+Blood marker expression on the CellBender UMAP and in the CellBender-only cells compared with other cells. Zebrafish symbols are lowercase, and any gene not in the data is reported.
+
+```{r cb_only_blood, fig.height = 10}
+blood_genes <- c("hbaa1", "hbba1", "hbae1.1", "hbbe1.1",   # erythroid
+                 "ptprc", "lcp1", "mpx", "lyz")            # leukocyte
+
+present_blood <- blood_genes[blood_genes %in% rownames(seu_cb)]
+missing_blood <- setdiff(blood_genes, present_blood)
+if (length(missing_blood) > 0) message("Blood genes not found: ", paste(missing_blood, collapse = ", "))
+
+Seurat::FeaturePlot(seu_cb, features = present_blood, reduction = "umap") +
+  patchwork::plot_annotation(title = "Blood marker expression: CellBender UMAP")
+
+```
+
+
+
+Graph-based clustering of the CellBender cells (Seurat's Louvain method on the first PCs), shown on the CellBender UMAP.
+
+```{r cb_clustering}
+cb_cluster_res <- 0.5   # increase for more clusters
+
+set.seed(42)
+seu_cb <- Seurat::FindNeighbors(seu_cb, reduction = "pca", dims = 1:n_pcs, verbose = FALSE)
+seu_cb <- Seurat::FindClusters(seu_cb, resolution = cb_cluster_res, verbose = FALSE)
+
+table(seu_cb$seurat_clusters, seu_cb$sample)
+```
+
+```{r, fig.height=5, fig.width=5}
+
+Seurat::DimPlot(seu_cb, reduction = "umap", group.by = "seurat_clusters", label = TRUE) +
+  ggplot2::ggtitle("CellBender UMAP: clusters")
+```
+
+
+Marker genes for each CellBender cluster (Wilcoxon rank-sum test, positive markers only). Top markers per cluster are shown by log fold change.
+
+```{r cb_cluster_markers}
+Idents(seu_cb) <- "seurat_clusters"
+
+cb_markers <- Seurat::FindAllMarkers(seu_cb,
+                                     only.pos = TRUE,
+                                     test.use = "wilcox",
+                                     min.pct = 0.1,
+                                     logfc.threshold = 0.25)
+
+cb_markers_top <- cb_markers %>%
+  group_by(cluster) %>%
+  slice_max(order_by = avg_log2FC, n = 10) %>%
+  ungroup()
+
+```
+
+Dot plot of the top marker genes for each cluster. Genes are ordered by the cluster they mark.
+
+```{r cb_marker_dotplot, fig.height = 7, fig.width = 20}
+marker_genes <- unique(cb_markers_top$gene[order(cb_markers_top$cluster)])
+
+Seurat::DotPlot(seu_cb, features = marker_genes) +
+  ggplot2::ggtitle("Top marker genes per CellBender cluster") +
+  ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
+```
+
+Number of CellBender-only cells in each CellBender cluster, stacked with the other cells in that cluster. Labels show the percentage of each cluster that is CellBender-only.
+
+```{r cb_cluster_stacked}
+cluster_counts <- data.frame(cluster = seu_cb$seurat_clusters,
+                             group   = seu_cb$cb_only) %>%
+  count(cluster, group) %>%
+  group_by(cluster) %>%
+  mutate(pct = 100 * n / sum(n)) %>%
+  ungroup()
+
+cluster_counts
+
+ggplot(cluster_counts, aes(cluster, n, fill = group)) +
+  geom_col() +
+  geom_text(aes(label = ifelse(group == "CellBender only", paste0(round(pct, 1), "%"), "")),
+            position = position_stack(vjust = 0.5), size = 3) +
+  scale_fill_manual(values = c("Other cells" = "grey80", "CellBender only" = "#DD8452")) +
+  scale_y_continuous(labels = comma) +
+  labs(x = "CellBender cluster", y = "Cells", fill = NULL,
+       title = "CellBender clusters: CellBender-only cells") +
+  plot_sizing_keep_legend
+```
+
+Library size (UMIs per cell, `nCount_RNA`) for each CellBender cluster, then the same split by CellBender-only status.
+
+```{r cb_cluster_libsize, fig.height = 5, fig.width = 10}
+lib_df <- data.frame(cluster = seu_cb$seurat_clusters,
+                     group   = seu_cb$cb_only,
+                     lib     = seu_cb$nCount_RNA)
+
+p_lib_cluster <- ggplot(lib_df, aes(cluster, lib, fill = cluster)) +
+  geom_violin(scale = "width", alpha = 0.6) +
+  geom_boxplot(width = 0.12, outlier.size = 0.2, fill = "white") +
+  scale_y_log10(labels = comma) +
+  labs(x = "CellBender cluster", y = "Library size (UMIs per cell)",
+       title = "Library size by CellBender cluster") +
+  plot_sizing_keep_legend +
+  theme(legend.position = "none")
+
+p_lib_group <- ggplot(lib_df, aes(cluster, lib, fill = group)) +
+  geom_boxplot(outlier.size = 0.2, position = position_dodge(width = 0.8)) +
+  scale_y_log10(labels = comma) +
+  scale_fill_manual(values = c("Other cells" = "grey70", "CellBender only" = "#DD8452")) +
+  labs(x = "CellBender cluster", y = "Library size (UMIs per cell)", fill = NULL,
+       title = "Library size by cluster, split by CellBender-only status") +
+  plot_sizing_keep_legend
+
+p_lib_cluster
+p_lib_group
+```
+
+It doesn't really look like the increased number of cells CellBender calls actually capture anything of interest. On the contrary, looks like its just giving s a bunch of cells with high mito (cluster 3) or increases cluster 0 which doesn't really have any biological signal. Also, the library size for those cells is quite small, I don't see how that could be real signal. 
+
+## QC metrics: CellBender-only cells vs other CellBender cells
+
+QC metrics for the CellBender cells, comparing cells called only by CellBender against all other CellBender-called cells.
+
+```{r cb_only_qc, fig.height = 12}
+cb_only_ids <- unlist(lapply(names(call_sets), function(nm) {
+  paste(nm, setdiff(call_sets[[nm]]$CellBender, call_sets[[nm]]$CellRanger), sep = "_")
+}))
+
+qc_cb_groups <- qc_all %>%
+  filter(method == "CellBender") %>%
+  mutate(group = factor(
+    ifelse(paste(sample, barcode, sep = "_") %in% cb_only_ids,
+           "CellBender only", "Other CellBender cells"),
+    levels = c("Other CellBender cells", "CellBender only")))
+
+qc_cb_groups %>% count(sample, group)
+
+qc_cb_long <- qc_cb_groups %>%
+  select(sample, group, sum, detected, subsets_mito_percent,
+         subsets_ribo_percent, splicing_ratio, intron_fraction) %>%
+  pivot_longer(-c(sample, group), names_to = "metric", values_to = "value")
+
+ggplot(qc_cb_long, aes(group, value, fill = group)) +
+  geom_violin(scale = "width", alpha = 0.6) +
+  geom_boxplot(width = 0.12, outlier.size = 0.2, fill = "white") +
+  facet_grid(metric ~ sample, scales = "free_y") +
+  scale_fill_manual(values = c("Other CellBender cells" = "grey70",
+                               "CellBender only" = "#DD8452")) +
+  labs(x = NULL, y = NULL,
+       title = "QC metrics: CellBender-only cells vs other CellBender cells") +
+  plot_sizing_keep_legend +
+  theme(legend.position = "none", axis.text.x = element_text(angle = 30, hjust = 1)) +
+  strip_fix
+```
+
+## EmptyDrops-called cells
+
+The same analysis as the CellBender section, for the cells called by DropletUtils' `emptyDrops` on the raw CellRanger matrix. The EmptyDrops-only cells (called by `emptyDrops` but not by CellRanger) are compared with the rest.
+
+### EmptyDrops UMAP
+
+```{r ed_seurat}
+ed_filtered <- lapply(names(samples), function(nm) {
+  cr_raw[[nm]][, call_sets[[nm]]$EmptyDrops]
+})
+names(ed_filtered) <- names(samples)
+
+seu_ed <- make_seurat(ed_filtered)
+seu_ed <- run_seurat_pca(seu_ed)
+seu_ed <- run_seurat_umap(seu_ed)
+```
+
+```{r ed_only_umap}
+ed_only_ids <- unlist(lapply(names(call_sets), function(nm) {
+  paste(nm, setdiff(call_sets[[nm]]$EmptyDrops, call_sets[[nm]]$CellRanger), sep = "_")
+}))
+
+seu_ed$ed_only <- factor(colnames(seu_ed) %in% ed_only_ids,
+                         levels = c(FALSE, TRUE),
+                         labels = c("Other cells", "EmptyDrops only"))
+table(seu_ed$sample, seu_ed$ed_only)
+
+Seurat::DimPlot(seu_ed, reduction = "umap", group.by = "ed_only",
+                cols = c("grey85", method_colours[["EmptyDrops"]]), order = TRUE,
+                split.by = "sample") +
+  ggplot2::ggtitle("EmptyDrops UMAP: cells called only by EmptyDrops")
+```
+
+### EmptyDrops clustering
+
+Graph-based clustering of the EmptyDrops cells (Seurat's Louvain method on the first PCs), shown on the EmptyDrops UMAP.
+
+```{r ed_clustering}
+ed_cluster_res <- 0.5   # increase for more clusters
+
+set.seed(42)
+seu_ed <- Seurat::FindNeighbors(seu_ed, reduction = "pca", dims = 1:n_pcs, verbose = FALSE)
+seu_ed <- Seurat::FindClusters(seu_ed, resolution = ed_cluster_res, verbose = FALSE)
+
+table(seu_ed$seurat_clusters, seu_ed$sample)
+
+Seurat::DimPlot(seu_ed, reduction = "umap", group.by = "seurat_clusters", label = TRUE) +
+  ggplot2::ggtitle("EmptyDrops UMAP: clusters")
+```
+
+### EmptyDrops cluster markers
+
+Marker genes for each EmptyDrops cluster (Wilcoxon rank-sum test, positive markers only). Top markers per cluster are shown by log fold change.
+
+```{r ed_cluster_markers}
+Idents(seu_ed) <- "seurat_clusters"
+
+ed_markers <- Seurat::FindAllMarkers(seu_ed,
+                                     only.pos = TRUE,
+                                     test.use = "wilcox",
+                                     min.pct = 0.1,
+                                     logfc.threshold = 0.25,
+                                     verbose = FALSE)
+
+ed_markers_top <- ed_markers %>%
+  group_by(cluster) %>%
+  slice_max(order_by = avg_log2FC, n = 10) %>%
+  ungroup()
+
+ed_markers_top %>% select(cluster, gene, avg_log2FC, pct.1, pct.2, p_val_adj)
+```
+
+Dot plot of the top marker genes for each EmptyDrops cluster, ordered by the cluster they mark.
+
+```{r ed_marker_dotplot, fig.height = 7, fig.width = 12}
+ed_marker_genes <- unique(ed_markers_top$gene[order(ed_markers_top$cluster)])
+
+Seurat::DotPlot(seu_ed, features = ed_marker_genes) +
+  ggplot2::ggtitle("Top marker genes per EmptyDrops cluster") +
+  ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
+```
+
+### EmptyDrops-only cells per cluster
+
+Number of EmptyDrops-only cells in each cluster, stacked with the other cells in that cluster. Labels show the percentage of each cluster that is EmptyDrops-only.
+
+```{r ed_cluster_stacked}
+ed_cluster_counts <- data.frame(cluster = seu_ed$seurat_clusters,
+                                group   = seu_ed$ed_only) %>%
+  count(cluster, group) %>%
+  group_by(cluster) %>%
+  mutate(pct = 100 * n / sum(n)) %>%
+  ungroup()
+
+ed_cluster_counts
+
+ggplot(ed_cluster_counts, aes(cluster, n, fill = group)) +
+  geom_col() +
+  geom_text(aes(label = ifelse(group == "EmptyDrops only", paste0(round(pct, 1), "%"), "")),
+            position = position_stack(vjust = 0.5), size = 3) +
+  scale_fill_manual(values = c("Other cells" = "grey80",
+                               "EmptyDrops only" = method_colours[["EmptyDrops"]])) +
+  scale_y_continuous(labels = comma) +
+  labs(x = "EmptyDrops cluster", y = "Cells", fill = NULL,
+       title = "EmptyDrops clusters: EmptyDrops-only cells") +
+  plot_sizing_keep_legend
+```
+
+### EmptyDrops library size by cluster
+
+```{r ed_cluster_libsize, fig.height = 5, fig.width = 10}
+ed_lib_df <- data.frame(cluster = seu_ed$seurat_clusters,
+                        group   = seu_ed$ed_only,
+                        lib     = seu_ed$nCount_RNA)
+
+p_ed_lib_cluster <- ggplot(ed_lib_df, aes(cluster, lib, fill = cluster)) +
+  geom_violin(scale = "width", alpha = 0.6) +
+  geom_boxplot(width = 0.12, outlier.size = 0.2, fill = "white") +
+  scale_y_log10(labels = comma) +
+  labs(x = "EmptyDrops cluster", y = "Library size (UMIs per cell)",
+       title = "Library size by EmptyDrops cluster") +
+  plot_sizing_keep_legend +
+  theme(legend.position = "none")
+
+p_ed_lib_group <- ggplot(ed_lib_df, aes(cluster, lib, fill = group)) +
+  geom_boxplot(outlier.size = 0.2, position = position_dodge(width = 0.8)) +
+  scale_y_log10(labels = comma) +
+  scale_fill_manual(values = c("Other cells" = "grey70",
+                               "EmptyDrops only" = method_colours[["EmptyDrops"]])) +
+  labs(x = "EmptyDrops cluster", y = "Library size (UMIs per cell)", fill = NULL,
+       title = "Library size by cluster, split by EmptyDrops-only status") +
+  plot_sizing_keep_legend
+
+p_ed_lib_cluster
+p_ed_lib_group
+```
+
+### EmptyDrops-only QC metrics
+
+QC metrics for the EmptyDrops cells, comparing EmptyDrops-only cells against all other EmptyDrops cells.
+
+```{r ed_only_qc, fig.height = 12}
+seu_ed$percent_mito <- Seurat::PercentageFeatureSet(seu_ed, pattern = mito_pattern)
+seu_ed$percent_ribo <- Seurat::PercentageFeatureSet(seu_ed, pattern = ribo_pattern)
+
+qc_ed_long <- data.frame(sample  = seu_ed$sample,
+                         group   = seu_ed$ed_only,
+                         sum     = seu_ed$nCount_RNA,
+                         detected = seu_ed$nFeature_RNA,
+                         subsets_mito_percent = seu_ed$percent_mito,
+                         subsets_ribo_percent = seu_ed$percent_ribo) %>%
+  pivot_longer(-c(sample, group), names_to = "metric", values_to = "value")
+
+ggplot(qc_ed_long, aes(group, value, fill = group)) +
+  geom_violin(scale = "width", alpha = 0.6) +
+  geom_boxplot(width = 0.12, outlier.size = 0.2, fill = "white") +
+  facet_grid(metric ~ sample, scales = "free_y") +
+  scale_fill_manual(values = c("Other cells" = "grey70",
+                               "EmptyDrops only" = method_colours[["EmptyDrops"]])) +
+  labs(x = NULL, y = NULL,
+       title = "QC metrics: EmptyDrops-only cells vs other EmptyDrops cells") +
+  plot_sizing_keep_legend +
+  theme(legend.position = "none", axis.text.x = element_text(angle = 30, hjust = 1)) +
+  strip_fix
+```
+
+## Gene expression on UMAP
+
+Log-normalised expression for each gene in `genes_to_plot`, split by sample, for CellRanger (top) and CellBender (bottom).
+
+```{r umap_gene_expr}
+present <- genes_to_plot[genes_to_plot %in% rownames(seu_cr)]
+missing <- setdiff(genes_to_plot, present)
+if (length(missing) > 0) message("Genes not found: ", paste(missing, collapse = ", "))
+
+fp_cr <- Seurat::FeaturePlot(seu_cr, features = present, reduction = "umap", ncol = 2) +
+  patchwork::plot_annotation(title = "CellRanger filtered cells")
+fp_cb <- Seurat::FeaturePlot(seu_cb, features = present, reduction = "umap", ncol = 2) +
+  patchwork::plot_annotation(title = "CellBender filtered cells", theme=theme(plot.title = element_text(size=20)))
+```
+
+
+```{r, fig.height = 30, fig.width=10}
+fp_cr
+fp_cb
+```
+
+
+# Session Info
+
+```{r session}
+sessionInfo()
+```

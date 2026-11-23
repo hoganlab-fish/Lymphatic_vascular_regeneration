@@ -513,13 +513,13 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongeecadcc">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongf3a240c">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> eecadcc
+aria-hidden="true"></span> <strong>Repository version:</strong> f3a240c
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrongeecadcc"
+<div id="strongRepositoryversionstrongf3a240c"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -528,7 +528,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version eecadcc.
+The results in this page were generated with repository version f3a240c.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -601,6 +601,40 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+f3a240c
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+<td>
+wflow_publish(c("analysis/qc_ambient_cellcalling_problem.Rmd",
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+e8b3dfb
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -1469,8 +1503,19 @@ p3 &lt;- ggplot(qc_cr_only, aes(intron_umi, exon_umi, colour = splicing_ratio)) 
   plot_sizing_keep_legend +
   strip_fix
 
-p1 / p3 / p2</code></pre>
-<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/intron_exon_diag-1.png" width="768" style="display: block; margin: auto;" /></p>
+p4 &lt;- ggplot(qc_cr_only, aes(intron_umi, exon_umi, colour = subsets_mito_percent)) +
+  geom_point(size = 0.3, alpha = 0.6) +
+  scale_x_log10(labels = comma) +
+  scale_y_log10(labels = comma) +
+  scale_colour_viridis_c(name = &quot;% mito\n(overall)&quot;) +
+  facet_wrap(~sample) +
+  labs(x = &quot;Intronic UMIs&quot;, y = &quot;Exonic UMIs&quot;,
+       title = &quot;Intronic vs exonic UMIs coloured by % mito (CellRanger cells)&quot;) +
+  plot_sizing_keep_legend +
+  strip_fix
+
+p1 / p3 / p4 / p2</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/intron_exon_diag-1.png" width="960" style="display: block; margin: auto;" /></p>
 <p>
 <button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-intron_exon_diag-1">
 Past versions of intron_exon_diag-1.png
@@ -3229,6 +3274,17 @@ Date
 <tbody>
 <tr>
 <td>
+e8b3dfb
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+<tr>
+<td>
 d1d4535
 </td>
 <td>
@@ -3268,6 +3324,17 @@ Date
 <tbody>
 <tr>
 <td>
+e8b3dfb
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+<tr>
+<td>
 d1d4535
 </td>
 <td>
@@ -3283,6 +3350,43 @@ Michelle Meier
 </div>
 <pre class="r"><code>fp_ed</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-3-3.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-3-3">
+Past versions of unnamed-chunk-3-3.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-3-3" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+e8b3dfb
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 </div>
 <div id="session-info" class="section level1">

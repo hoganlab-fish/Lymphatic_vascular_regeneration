@@ -513,13 +513,13 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong70243c0">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongeecadcc">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> 70243c0
+aria-hidden="true"></span> <strong>Repository version:</strong> eecadcc
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrong70243c0"
+<div id="strongRepositoryversionstrongeecadcc"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -528,7 +528,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version 70243c0.
+The results in this page were generated with repository version eecadcc.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -601,6 +601,40 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+eecadcc
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+<td>
+wflow_publish(c("analysis/qc_ambient_cellcalling_problem.Rmd",
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -934,42 +968,412 @@ qc_hist &lt;- function(df, metric, xlab, log_x = FALSE) {
 <pre class="r"><code>qc_violin(qc_all, &quot;sum&quot;, &quot;Library size (UMIs per cell)&quot;) +
   scale_y_log10(labels = comma)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/library_size-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-library_size-1">
+Past versions of library_size-1.png
+</button>
+</p>
+<div id="fig-library_size-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Histogram of the same metric, by method and sample:</p>
 <pre class="r"><code>qc_hist(qc_all, &quot;sum&quot;, &quot;Library size (UMIs per cell)&quot;, log_x = TRUE)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/library_size_hist-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-library_size_hist-1">
+Past versions of library_size_hist-1.png
+</button>
+</p>
+<div id="fig-library_size_hist-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="percent-mitochondrial" class="section level2">
 <h2>Percent mitochondrial</h2>
 <pre class="r"><code>qc_violin(qc_all, &quot;subsets_mito_percent&quot;, &quot;% mitochondrial UMIs&quot;)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/pct_mito-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-pct_mito-1">
+Past versions of pct_mito-1.png
+</button>
+</p>
+<div id="fig-pct_mito-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Histogram of the same metric, by method and sample:</p>
 <pre class="r"><code>qc_hist(qc_all, &quot;subsets_mito_percent&quot;, &quot;% mitochondrial UMIs&quot;)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/pct_mito_hist-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-pct_mito_hist-1">
+Past versions of pct_mito_hist-1.png
+</button>
+</p>
+<div id="fig-pct_mito_hist-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="percent-ribosomal" class="section level2">
 <h2>Percent ribosomal</h2>
 <pre class="r"><code>qc_violin(qc_all, &quot;subsets_ribo_percent&quot;, &quot;% ribosomal UMIs&quot;)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/pct_ribo-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-pct_ribo-1">
+Past versions of pct_ribo-1.png
+</button>
+</p>
+<div id="fig-pct_ribo-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Histogram of the same metric, by method and sample:</p>
 <pre class="r"><code>qc_hist(qc_all, &quot;subsets_ribo_percent&quot;, &quot;% ribosomal UMIs&quot;)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/pct_ribo_hist-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-pct_ribo_hist-1">
+Past versions of pct_ribo_hist-1.png
+</button>
+</p>
+<div id="fig-pct_ribo_hist-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="number-of-genes-detected" class="section level2">
 <h2>Number of genes detected</h2>
 <pre class="r"><code>qc_violin(qc_all, &quot;detected&quot;, &quot;Genes detected per cell&quot;) +
   scale_y_log10(labels = comma)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/n_genes-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-n_genes-1">
+Past versions of n_genes-1.png
+</button>
+</p>
+<div id="fig-n_genes-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Histogram of the same metric, by method and sample:</p>
 <pre class="r"><code>qc_hist(qc_all, &quot;detected&quot;, &quot;Genes detected per cell&quot;, log_x = TRUE)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/n_genes_hist-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-n_genes_hist-1">
+Past versions of n_genes_hist-1.png
+</button>
+</p>
+<div id="fig-n_genes_hist-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="splicing-ratio" class="section level2">
 <h2>Splicing ratio</h2>
 <pre class="r"><code>qc_violin(qc_all, &quot;splicing_ratio&quot;, &quot;Exonic fraction (exon / (exon + intron) UMIs)&quot;)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/splicing_plot-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-splicing_plot-1">
+Past versions of splicing_plot-1.png
+</button>
+</p>
+<div id="fig-splicing_plot-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Histogram of the same metric, by method and sample:</p>
 <pre class="r"><code>qc_hist(qc_all, &quot;splicing_ratio&quot;, &quot;Exonic fraction (exon / (exon + intron) UMIs)&quot;)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/splicing_hist-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-splicing_hist-1">
+Past versions of splicing_hist-1.png
+</button>
+</p>
+<div id="fig-splicing_hist-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="joint-scatter-library-size-vs-genes-detected"
 class="section level2">
@@ -984,6 +1388,43 @@ class="section level2">
   plot_sizing_keep_legend +
   strip_fix</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/scatter-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-scatter-1">
+Past versions of scatter-1.png
+</button>
+</p>
+<div id="fig-scatter-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="intronexon-diagnostic-apoptosis-vs-necrosis"
 class="section level2">
@@ -1030,6 +1471,43 @@ p3 &lt;- ggplot(qc_cr_only, aes(intron_umi, exon_umi, colour = splicing_ratio)) 
 
 p1 / p3 / p2</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/intron_exon_diag-1.png" width="768" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-intron_exon_diag-1">
+Past versions of intron_exon_diag-1.png
+</button>
+</p>
+<div id="fig-intron_exon_diag-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="cells-with-intron-fraction-above-20-30-40-50"
 class="section level2">
@@ -1071,6 +1549,43 @@ intron_summary</code></pre>
        title = &quot;CellRanger cells with intron fraction above 20%, 30%, 40%, 50%&quot;) +
   plot_sizing_keep_legend</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/intron_gt50-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-intron_gt50-1">
+Past versions of intron_gt50-1.png
+</button>
+</p>
+<div id="fig-intron_gt50-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 </div>
 <div id="cell-calling-comparison" class="section level1">
@@ -1121,6 +1636,43 @@ counts_tbl</code></pre>
   theme(legend.position = &quot;none&quot;) +
   strip_fix</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/counts_table-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-counts_table-1">
+Past versions of counts_table-1.png
+</button>
+</p>
+<div id="fig-counts_table-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="overlap-upset" class="section level2">
 <h2>Overlap (UpSet)</h2>
@@ -1137,8 +1689,82 @@ counts_tbl</code></pre>
 names(upset_plots) &lt;- names(samples)
 upset_plots[[&quot;transplant&quot;]]</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/upset-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-upset-1">
+Past versions of upset-1.png
+</button>
+</p>
+<div id="fig-upset-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>upset_plots[[&quot;control&quot;]]</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/upset-2.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-upset-2">
+Past versions of upset-2.png
+</button>
+</p>
+<div id="fig-upset-2" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="pairwise-agreement" class="section level2">
 <h2>Pairwise agreement</h2>
@@ -1224,6 +1850,43 @@ disagree %&gt;% count(sample, pattern, sort = TRUE)</code></pre>
   theme(legend.position = &quot;none&quot;, axis.text.x = element_text(angle = 45, hjust = 1)) +
   strip_fix</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/disagreement-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-disagreement-1">
+Past versions of disagreement-1.png
+</button>
+</p>
+<div id="fig-disagreement-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="knee-plot-with-calls" class="section level2">
 <h2>Knee plot with calls</h2>
@@ -1263,6 +1926,43 @@ ggplot(knee_long, aes(rank, umi)) +
   plot_sizing_keep_legend +
   strip_fix</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/knee-1.png" width="1152" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-knee-1">
+Past versions of knee-1.png
+</button>
+</p>
+<div id="fig-knee-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 </div>
 <div id="dimensionality-reduction-and-gene-expression-on-umap-seurat"
@@ -1347,8 +2047,82 @@ seu_cb &lt;- run_seurat_pca(seu_cb)
 
 Seurat::ElbowPlot(seu_cr, ndims = n_pcs) + ggplot2::ggtitle(&quot;CellRanger: elbow&quot;)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/umap_seurat_pca-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-umap_seurat_pca-1">
+Past versions of umap_seurat_pca-1.png
+</button>
+</p>
+<div id="fig-umap_seurat_pca-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>Seurat::ElbowPlot(seu_cb, ndims = n_pcs) + ggplot2::ggtitle(&quot;CellBender: elbow&quot;)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/umap_seurat_pca-2.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-umap_seurat_pca-2">
+Past versions of umap_seurat_pca-2.png
+</button>
+</p>
+<div id="fig-umap_seurat_pca-2" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="umap" class="section level2">
 <h2>UMAP</h2>
@@ -1365,6 +2139,43 @@ p_cb &lt;- Seurat::DimPlot(seu_cb, reduction = &quot;umap&quot;, group.by = &quo
   ggplot2::ggtitle(&quot;CellBender filtered cells&quot;)
 p_cr | p_cb</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-1-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-1-1">
+Past versions of unnamed-chunk-1-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-1-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Exonic and intronic read proportions on the CellRanger and CellBender
 UMAPs.</p>
 <pre class="r"><code>fp_cr &lt;- Seurat::FeaturePlot(seu_cr, features = c(&quot;exon_fraction&quot;, &quot;intron_fraction&quot;),
@@ -1376,6 +2187,43 @@ fp_cb &lt;- Seurat::FeaturePlot(seu_cb, features = c(&quot;exon_fraction&quot;, 
 
 fp_cr / fp_cb</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/umap_fractions-1.png" width="1344" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-umap_fractions-1">
+Past versions of umap_fractions-1.png
+</button>
+</p>
+<div id="fig-umap_fractions-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="cellbender-only-cells-on-the-cellbender-umap"
 class="section level2">
@@ -1398,6 +2246,43 @@ table(seu_cb$sample, seu_cb$cb_only)</code></pre>
                 cols = c(&quot;grey85&quot;, &quot;#DD8452&quot;), order = TRUE, split.by = &quot;sample&quot;) +
   ggplot2::ggtitle(&quot;CellBender UMAP: cells called only by CellBender&quot;)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/umap_cb_only-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-umap_cb_only-1">
+Past versions of umap_cb_only-1.png
+</button>
+</p>
+<div id="fig-umap_cb_only-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Blood marker expression on the CellBender UMAP and in the
 CellBender-only cells compared with other cells. Zebrafish symbols are
 lowercase, and any gene not in the data is reported.</p>
@@ -1411,6 +2296,43 @@ if (length(missing_blood) &gt; 0) message(&quot;Blood genes not found: &quot;, p
 Seurat::FeaturePlot(seu_cb, features = present_blood, reduction = &quot;umap&quot;) +
   patchwork::plot_annotation(title = &quot;Blood marker expression: CellBender UMAP&quot;)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cb_only_blood-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cb_only_blood-1">
+Past versions of cb_only_blood-1.png
+</button>
+</p>
+<div id="fig-cb_only_blood-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Graph-based clustering of the CellBender cells (Seurat’s Louvain
 method on the first PCs), shown on the CellBender UMAP.</p>
 <pre class="r"><code>cb_cluster_res &lt;- 0.5   # increase for more clusters
@@ -1435,6 +2357,43 @@ table(seu_cb$seurat_clusters, seu_cb$sample)</code></pre>
 <pre class="r"><code>Seurat::DimPlot(seu_cb, reduction = &quot;umap&quot;, group.by = &quot;seurat_clusters&quot;, label = TRUE) +
   ggplot2::ggtitle(&quot;CellBender UMAP: clusters&quot;)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-2-1.png" width="480" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-2-1">
+Past versions of unnamed-chunk-2-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-2-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Marker genes for each CellBender cluster (Wilcoxon rank-sum test,
 positive markers only). Top markers per cluster are shown by log fold
 change.</p>
@@ -1458,6 +2417,43 @@ Seurat::DotPlot(seu_cb, features = marker_genes) +
   ggplot2::ggtitle(&quot;Top marker genes per CellBender cluster&quot;) +
   ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cb_marker_dotplot-1.png" width="1920" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cb_marker_dotplot-1">
+Past versions of cb_marker_dotplot-1.png
+</button>
+</p>
+<div id="fig-cb_marker_dotplot-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Number of CellBender-only cells in each CellBender cluster, stacked
 with the other cells in that cluster. Labels show the percentage of each
 cluster that is CellBender-only.</p>
@@ -1499,6 +2495,43 @@ cluster_counts</code></pre>
        title = &quot;CellBender clusters: CellBender-only cells&quot;) +
   plot_sizing_keep_legend</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cb_cluster_stacked-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cb_cluster_stacked-1">
+Past versions of cb_cluster_stacked-1.png
+</button>
+</p>
+<div id="fig-cb_cluster_stacked-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Library size (UMIs per cell, <code>nCount_RNA</code>) for each
 CellBender cluster, then the same split by CellBender-only status.</p>
 <pre class="r"><code>lib_df &lt;- data.frame(cluster = seu_cb$seurat_clusters,
@@ -1524,8 +2557,82 @@ p_lib_group &lt;- ggplot(lib_df, aes(cluster, lib, fill = group)) +
 
 p_lib_cluster</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cb_cluster_libsize-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cb_cluster_libsize-1">
+Past versions of cb_cluster_libsize-1.png
+</button>
+</p>
+<div id="fig-cb_cluster_libsize-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>p_lib_group</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cb_cluster_libsize-2.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cb_cluster_libsize-2">
+Past versions of cb_cluster_libsize-2.png
+</button>
+</p>
+<div id="fig-cb_cluster_libsize-2" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>It doesn’t really look like the increased number of cells CellBender
 calls actually capture anything of interest. On the contrary, looks like
 its just giving s a bunch of cells with high mito (cluster 3) or
@@ -1572,6 +2679,43 @@ ggplot(qc_cb_long, aes(group, value, fill = group)) +
   theme(legend.position = &quot;none&quot;, axis.text.x = element_text(angle = 30, hjust = 1)) +
   strip_fix</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cb_only_qc-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cb_only_qc-1">
+Past versions of cb_only_qc-1.png
+</button>
+</p>
+<div id="fig-cb_only_qc-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="emptydrops-called-cells" class="section level2">
 <h2>EmptyDrops-called cells</h2>
@@ -1606,6 +2750,43 @@ table(seu_ed$sample, seu_ed$ed_only)</code></pre>
                 split.by = &quot;sample&quot;) +
   ggplot2::ggtitle(&quot;EmptyDrops UMAP: cells called only by EmptyDrops&quot;)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_only_umap-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-ed_only_umap-1">
+Past versions of ed_only_umap-1.png
+</button>
+</p>
+<div id="fig-ed_only_umap-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="emptydrops-clustering" class="section level3">
 <h3>EmptyDrops clustering</h3>
@@ -1644,6 +2825,43 @@ table(seu_ed$seurat_clusters, seu_ed$sample)</code></pre>
 <pre class="r"><code>Seurat::DimPlot(seu_ed, reduction = &quot;umap&quot;, group.by = &quot;seurat_clusters&quot;, label = TRUE) +
   ggplot2::ggtitle(&quot;EmptyDrops UMAP: clusters&quot;)</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_clustering-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-ed_clustering-1">
+Past versions of ed_clustering-1.png
+</button>
+</p>
+<div id="fig-ed_clustering-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="emptydrops-cluster-markers" class="section level3">
 <h3>EmptyDrops cluster markers</h3>
@@ -1687,6 +2905,43 @@ Seurat::DotPlot(seu_ed, features = ed_marker_genes) +
   ggplot2::ggtitle(&quot;Top marker genes per EmptyDrops cluster&quot;) +
   ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_marker_dotplot-1.png" width="1152" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-ed_marker_dotplot-1">
+Past versions of ed_marker_dotplot-1.png
+</button>
+</p>
+<div id="fig-ed_marker_dotplot-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="emptydrops-only-cells-per-cluster" class="section level3">
 <h3>EmptyDrops-only cells per cluster</h3>
@@ -1726,6 +2981,43 @@ ed_cluster_counts</code></pre>
        title = &quot;EmptyDrops clusters: EmptyDrops-only cells&quot;) +
   plot_sizing_keep_legend</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_cluster_stacked-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-ed_cluster_stacked-1">
+Past versions of ed_cluster_stacked-1.png
+</button>
+</p>
+<div id="fig-ed_cluster_stacked-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="emptydrops-library-size-by-cluster" class="section level3">
 <h3>EmptyDrops library size by cluster</h3>
@@ -1753,8 +3045,82 @@ p_ed_lib_group &lt;- ggplot(ed_lib_df, aes(cluster, lib, fill = group)) +
 
 p_ed_lib_cluster</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_cluster_libsize-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-ed_cluster_libsize-1">
+Past versions of ed_cluster_libsize-1.png
+</button>
+</p>
+<div id="fig-ed_cluster_libsize-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>p_ed_lib_group</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_cluster_libsize-2.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-ed_cluster_libsize-2">
+Past versions of ed_cluster_libsize-2.png
+</button>
+</p>
+<div id="fig-ed_cluster_libsize-2" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="emptydrops-only-qc-metrics" class="section level3">
 <h3>EmptyDrops-only QC metrics</h3>
@@ -1783,6 +3149,43 @@ ggplot(qc_ed_long, aes(group, value, fill = group)) +
   theme(legend.position = &quot;none&quot;, axis.text.x = element_text(angle = 30, hjust = 1)) +
   strip_fix</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_only_qc-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-ed_only_qc-1">
+Past versions of ed_only_qc-1.png
+</button>
+</p>
+<div id="fig-ed_only_qc-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 </div>
 <div id="gene-expression-on-umap" class="section level2">
@@ -1795,13 +3198,91 @@ missing &lt;- setdiff(genes_to_plot, present)
 if (length(missing) &gt; 0) message(&quot;Genes not found: &quot;, paste(missing, collapse = &quot;, &quot;))
 
 fp_cr &lt;- Seurat::FeaturePlot(seu_cr, features = present, reduction = &quot;umap&quot;, ncol = 2) +
-  patchwork::plot_annotation(title = &quot;CellRanger filtered cells&quot;)
+  patchwork::plot_annotation(title = &quot;CellRanger filtered cells&quot;,theme=theme(plot.title = element_text(size=20, face=&quot;bold&quot;)))
 fp_cb &lt;- Seurat::FeaturePlot(seu_cb, features = present, reduction = &quot;umap&quot;, ncol = 2) +
-  patchwork::plot_annotation(title = &quot;CellBender filtered cells&quot;, theme=theme(plot.title = element_text(size=20)))</code></pre>
+  patchwork::plot_annotation(title = &quot;CellBender filtered cells&quot;, theme=theme(plot.title = element_text(size=20, face=&quot;bold&quot;)))
+fp_ed &lt;- Seurat::FeaturePlot(seu_ed, features = present, reduction = &quot;umap&quot;, ncol = 2) +
+  patchwork::plot_annotation(title = &quot;CellBender filtered cells&quot;, theme=theme(plot.title = element_text(size=20, face=&quot;bold&quot;)))</code></pre>
 <pre class="r"><code>fp_cr</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-3-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-3-1">
+Past versions of unnamed-chunk-3-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-3-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>fp_cb</code></pre>
 <p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-3-2.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-3-2">
+Past versions of unnamed-chunk-3-2.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-3-2" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<pre class="r"><code>fp_ed</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-3-3.png" width="960" style="display: block; margin: auto;" /></p>
 </div>
 </div>
 <div id="session-info" class="section level1">

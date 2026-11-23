@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+<meta name="author" content="Michelle Meier" />
+
+
+<title>scRNA-seq QC and Cell Calling Comparison: CellRanger vs CellBender vs EmptyDrops</title>
+
+<script src="site_libs/header-attrs-2.29/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/cosmo.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<link href="site_libs/highlightjs-9.12.0/textmate.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+
+<link rel="icon" href="https://github.com/workflowr/workflowr-assets/raw/main/img/reproducible.png">
+<!-- Add a small amount of space between sections. -->
+<style type="text/css">
+div.section {
+  padding-top: 12px;
+}
+</style>
+
+
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html">lymphatic_regeneration</a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        <li>
+  <a href="index.html">Home</a>
+</li>
+<li>
+  <a href="about.html">About</a>
+</li>
+<li>
+  <a href="license.html">License</a>
+</li>
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">scRNA-seq QC and Cell Calling Comparison:
+CellRanger vs CellBender vs EmptyDrops</h1>
+<h4 class="author">Michelle Meier</h4>
+<h4 class="date">24. November 2026</h4>
+
+</div>
+
+
+<p>
+<button type="button" class="btn btn-default btn-workflowr btn-workflowr-report" data-toggle="collapse" data-target="#workflowr-report">
+<span class="glyphicon glyphicon-list" aria-hidden="true"></span>
+workflowr <span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span>
+</button>
+</p>
+<div id="workflowr-report" class="collapse">
+<ul class="nav nav-tabs">
+<li class="active">
+<a data-toggle="tab" href="#summary">Summary</a>
+</li>
+<li>
+<a data-toggle="tab" href="#checks"> Checks <span
+class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span>
+</a>
+</li>
+<li>
+<a data-toggle="tab" href="#versions">Past versions</a>
+</li>
+</ul>
+<div class="tab-content">
+<div id="summary" class="tab-pane fade in active">
+<p>
+<strong>Last updated:</strong> 2026-11-24
+</p>
+<p>
+<strong>Checks:</strong> <span
+class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span> 7
+<span class="glyphicon glyphicon-exclamation-sign text-danger"
+aria-hidden="true"></span> 0
+</p>
+<p>
+<strong>Knit directory:</strong> <code>lymphatic_regeneration/</code>
+<span class="glyphicon glyphicon-question-sign" aria-hidden="true"
+title="This is the local directory in which the code in this file was executed.">
+</span>
+</p>
+<p>
+This reproducible <a href="https://rmarkdown.rstudio.com">R Markdown</a>
+analysis was created with <a
+  href="https://github.com/workflowr/workflowr">workflowr</a> (version
+1.7.1). The <em>Checks</em> tab describes the reproducibility checks
+that were applied when the results were created. The <em>Past
+versions</em> tab lists the development history.
+</p>
+<hr>
+</div>
+<div id="checks" class="tab-pane fade">
+<div id="workflowr-checks" class="panel-group">
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRMarkdownfilestronguptodate">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>R Markdown file:</strong> up-to-date
+</a>
+</p>
+</div>
+<div id="strongRMarkdownfilestronguptodate"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great! Since the R Markdown file has been committed to the Git
+repository, you know the exact version of the code that produced these
+results.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongEnvironmentstrongempty">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Environment:</strong> empty </a>
+</p>
+</div>
+<div id="strongEnvironmentstrongempty" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! The global environment was empty. Objects defined in the
+global environment can affect the analysis in your R Markdown file in
+unknown ways. For reproduciblity it’s best to always run the code in an
+empty environment.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongSeedstrongcodesetseed20261123code">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Seed:</strong>
+<code>set.seed(20261123)</code> </a>
+</p>
+</div>
+<div id="strongSeedstrongcodesetseed20261123code"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>The command <code>set.seed(20261123)</code> was run prior to running
+the code in the R Markdown file. Setting a seed ensures that any results
+that rely on randomness, e.g. subsampling or permutations, are
+reproducible.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongSessioninformationstrongrecorded">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Session information:</strong>
+recorded </a>
+</p>
+</div>
+<div id="strongSessioninformationstrongrecorded"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! Recording the operating system, R version, and package
+versions is critical for reproducibility.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongCachestrongnone">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Cache:</strong> none </a>
+</p>
+</div>
+<div id="strongCachestrongnone" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Nice! There were no cached chunks for this analysis, so you can be
+confident that you successfully produced the results during this
+run.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongFilepathsstrongrelative">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>File paths:</strong> relative </a>
+</p>
+</div>
+<div id="strongFilepathsstrongrelative" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! Using relative paths to the files within your workflowr
+project makes it easier to run your code on other machines.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong70243c0">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Repository version:</strong> 70243c0
+</a>
+</p>
+</div>
+<div id="strongRepositoryversionstrong70243c0"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>
+Great! You are using Git for version control. Tracking code development
+and connecting the code version to the results is critical for
+reproducibility.
+</p>
+<p>
+The results in this page were generated with repository version 70243c0.
+See the <em>Past versions</em> tab to see a history of the changes made
+to the R Markdown and HTML files.
+</p>
+<p>
+Note that you need to be careful to ensure that all relevant files for
+the analysis have been committed to Git prior to generating the results
+(you can use <code>wflow_publish</code> or
+<code>wflow_git_commit</code>). workflowr only checks the R Markdown
+file, but you know if there are other scripts or data files that it
+depends on. Below is the status of the Git repository when the results
+were generated:
+</p>
+<pre><code>
+Ignored files:
+    Ignored:    .DS_Store
+    Ignored:    .Rhistory
+    Ignored:    .Rproj.user/
+    Ignored:    data/.DS_Store
+
+Untracked files:
+    Untracked:  data/cellbender/
+    Untracked:  data/cellranger/
+    Untracked:  renv.lock
+    Untracked:  renv/
+
+Unstaged changes:
+    Modified:   .Rprofile
+
+</code></pre>
+<p>
+Note that any generated files, e.g. HTML, png, CSS, etc., are not
+included in this status report because it is ok for generated content to
+have uncommitted changes.
+</p>
+</div>
+</div>
+</div>
+</div>
+<hr>
+</div>
+<div id="versions" class="tab-pane fade">
+<p>
+These are the previous versions of the repository in which changes were
+made to the R Markdown
+(<code>analysis/qc_ambient_cellcalling_problem.Rmd</code>) and HTML
+(<code>docs/qc_ambient_cellcalling_problem.html</code>) files. If you’ve
+configured a remote Git repository (see <code>?wflow_git_remote</code>),
+click on the hyperlinks in the table below to view the files as they
+were in that past version.
+</p>
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+File
+</th>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+<th>
+Message
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+70243c0
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+<td>
+wflow_publish(c("analysis/qc_ambient_cellcalling_problem.Rmd",
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr>
+</div>
+</div>
+</div>
+<div id="libraries" class="section level1">
+<h1>Libraries</h1>
+<pre class="r"><code>suppressPackageStartupMessages({
+  library(DropletUtils)
+  library(SingleCellExperiment)
+  library(scater)
+  library(scuttle)
+  library(Matrix)
+  library(hdf5r)
+  library(rhdf5)
+  library(data.table)
+  library(tidyverse)
+  library(patchwork)
+  library(UpSetR)
+  library(scales)
+  library(BiocParallel)
+  library(here)
+  library(scran)
+  library(Seurat)
+})</code></pre>
+<div id="plotting-settings" class="section level2">
+<h2>Plotting settings</h2>
+<pre class="r"><code>plot_sizing &lt;- theme_bw() + theme(axis.title = element_text(size = 18),
+        axis.text = element_text(size = 16, colour = &quot;black&quot;),
+        plot.title = element_text(size = 20, face = &quot;italic&quot;),
+        plot.subtitle = element_text(size = 18, face = &quot;bold&quot;),
+        legend.text = element_text(size = 14),
+        legend.title = element_blank())
+
+plot_sizing_keep_legend &lt;- theme_bw() + theme(axis.title = element_text(size = 18),
+        axis.text = element_text(size = 16, colour = &quot;black&quot;),
+        plot.title = element_text(size = 22),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16))
+
+rotate_x &lt;- theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+
+strip_fix &lt;- theme(strip.background = element_rect(fill = &quot;white&quot;),
+                   strip.text = element_text(size = 14))</code></pre>
+<p>Method colours used across the plots:</p>
+<pre class="r"><code>method_colours &lt;- c(CellRanger = &quot;#4C72B0&quot;, CellBender = &quot;#DD8452&quot;, EmptyDrops = &quot;#55A868&quot;)</code></pre>
+</div>
+</div>
+<div id="configuration" class="section level1">
+<h1>Configuration</h1>
+<p>Edit the paths and parameters in this block only.</p>
+<pre class="r"><code># ---- Sample definitions ----
+samples &lt;- list(
+  transplant = list(
+    name           = &quot;transplant&quot;,
+    cellranger     = here(here(&quot;data/cellranger/transplant/filtered_feature_bc_matrix&quot;)),
+    cellranger_raw = here(here(&quot;data/cellranger/transplant/raw_feature_bc_matrix&quot;)),
+    cellbender     = here(here(&quot;data/cellbender/transplant/MUT_cellbender_filtered.h5&quot;)),
+    molecule_info  = here(here(&quot;data/cellranger/transplant/molecule_info.h5&quot;))
+  ),
+  control = list(
+    name           = &quot;control&quot;,
+    cellranger     = here(here(&quot;data/cellranger/control/filtered_feature_bc_matrix&quot;)),
+    cellranger_raw = here(here(&quot;data/cellranger/control/raw_feature_bc_matrix&quot;)),
+    cellbender     = here(here(&quot;data/cellbender/control/WT_cellbender_filtered.h5&quot;)),
+    molecule_info  = here(here(&quot;data/cellranger/control/molecule_info.h5&quot;))
+  )
+)
+
+# Gene annotation for mito / ribo detection (zebrafish, lowercase symbols)
+mito_pattern &lt;- &quot;^mt-&quot;        # mt-nd1, mt-co1, mt-atp6, etc.
+ribo_pattern &lt;- &quot;^rp[sl]&quot;     # rpl*, rps* (also catches rpsa, rplp0, rplp2l)
+
+# EmptyDrops parameters
+ed_lower  &lt;- 100     # ambient UMI threshold
+ed_fdr    &lt;- 0.01    # FDR for calling cells
+ed_niters &lt;- 10000
+
+set.seed(42)
+# out_dir &lt;- &quot;results&quot;
+# dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)</code></pre>
+</div>
+<div id="reading-data" class="section level1">
+<h1>Reading Data</h1>
+<div id="cellranger-filtered-and-raw-matrices" class="section level2">
+<h2>CellRanger filtered and raw matrices</h2>
+<pre class="r"><code>read_cr &lt;- function(path) {
+  read10xCounts(path, col.names = TRUE)
+}
+
+cr_filtered &lt;- lapply(samples, function(s) read_cr(s$cellranger))
+cr_raw      &lt;- lapply(samples, function(s) read_cr(s$cellranger_raw))
+
+names(cr_filtered) &lt;- names(cr_raw) &lt;- names(samples)</code></pre>
+</div>
+<div id="cellbender-output" class="section level2">
+<h2>CellBender output</h2>
+<p>CellBender writes an H5 file in 10x format.
+<code>DropletUtils::read10xCounts</code> handles this with
+<code>type = "HDF5"</code>. The filtered H5 contains only the cells
+CellBender retained. The full output contains all barcodes.</p>
+<pre class="r"><code># CellBender writes 10x v3 HDF5 with a top-level &quot;matrix&quot; group (no genome
+# subgroup), which read10xCounts(type = &quot;HDF5&quot;) does not parse. Read it directly.
+read_cb &lt;- function(path) {
+  feats    &lt;- rhdf5::h5read(path, &quot;matrix/features/name&quot;)
+  ids      &lt;- rhdf5::h5read(path, &quot;matrix/features/id&quot;)
+  feat_typ &lt;- rhdf5::h5read(path, &quot;matrix/features/feature_type&quot;)
+  bcs      &lt;- rhdf5::h5read(path, &quot;matrix/barcodes&quot;)
+  shape    &lt;- as.integer(rhdf5::h5read(path, &quot;matrix/shape&quot;))  # features x barcodes
+  x        &lt;- as.numeric(rhdf5::h5read(path, &quot;matrix/data&quot;))
+  i        &lt;- as.integer(rhdf5::h5read(path, &quot;matrix/indices&quot;))
+  p        &lt;- as.integer(rhdf5::h5read(path, &quot;matrix/indptr&quot;))
+
+  rn &lt;- make.unique(feats)
+  # sparseMatrix() takes 1-based row indices and returns a proper dgCMatrix
+  m &lt;- Matrix::sparseMatrix(i = i + 1L, p = p, x = x, dims = shape,
+                            dimnames = list(rn, bcs))
+
+  # Keep all features (CellBender output is gene expression only); avoid
+  # subsetting the sparse matrix, which fails on some Matrix installs.
+  SingleCellExperiment::SingleCellExperiment(
+    assays  = list(counts = m),
+    rowData = S4Vectors::DataFrame(ID = ids, symbol = feats,
+                                   feature_type = feat_typ, row.names = rn),
+    colData = S4Vectors::DataFrame(Barcode = bcs, row.names = bcs)
+  )
+}
+
+cb_filtered &lt;- lapply(samples, function(s) read_cb(s$cellbender))
+
+names(cb_filtered) &lt;- names(samples)</code></pre>
+</div>
+</div>
+<div id="emptydrops-on-cellranger-raw-matrices" class="section level1">
+<h1>EmptyDrops on CellRanger Raw Matrices</h1>
+<p>EmptyDrops is run on the CellRanger raw matrix (all barcodes) to make
+an independent cell call.</p>
+<pre class="r"><code>ed_results &lt;- lapply(names(samples), function(nm) {
+  sce_raw &lt;- cr_raw[[nm]]
+  set.seed(42)
+  ed &lt;- emptyDrops(
+    counts(sce_raw),
+    lower   = ed_lower,
+    niters  = ed_niters,
+    retain  = Inf,
+    BPPARAM = SerialParam()
+  )
+  ed &lt;- as.data.frame(ed)
+  ed$FDR_pass &lt;- !is.na(ed$FDR) &amp; ed$FDR &lt;= ed_fdr
+  ed$Barcode  &lt;- rownames(ed)
+  ed
+})
+names(ed_results) &lt;- names(samples)
+
+ed_summary &lt;- map_dfr(names(ed_results), function(nm) {
+  tibble(
+    sample           = nm,
+    tested           = sum(!is.na(ed_results[[nm]]$FDR)),
+    emptydrops_cells = sum(ed_results[[nm]]$FDR_pass, na.rm = TRUE),
+    cellranger_cells = ncol(cr_filtered[[nm]])
+  )
+})
+ed_summary</code></pre>
+<pre><code># A tibble: 2 × 4
+  sample     tested emptydrops_cells cellranger_cells
+  &lt;chr&gt;       &lt;int&gt;            &lt;int&gt;            &lt;int&gt;
+1 transplant   6940             3303             1505
+2 control     23580             4747             1760</code></pre>
+</div>
+<div id="building-a-unified-per-cell-table" class="section level1">
+<h1>Building a Unified Per-Cell Table</h1>
+<p>For each sample, we build a table with one row per barcode from the
+CellRanger and CellBender filtered sets, with QC metrics computed on the
+appropriate matrix.</p>
+<pre class="r"><code>compute_qc &lt;- function(sce, label) {
+  # read10xCounts(col.names = TRUE) stores gene symbols as &quot;Symbol&quot;;
+  # CellBender objects store them as &quot;symbol&quot;
+  sym &lt;- if (!is.null(rowData(sce)$symbol)) rowData(sce)$symbol else rowData(sce)$Symbol
+  stopifnot(!is.null(sym))
+  sce &lt;- addPerCellQCMetrics(
+    sce,
+    subsets = list(
+      mito = grep(mito_pattern, sym),
+      ribo = grep(ribo_pattern, sym)
+    )
+  )
+  df &lt;- as.data.frame(colData(sce))
+  df$barcode &lt;- colnames(sce)
+  df$method  &lt;- label
+  df
+}
+
+qc_cr &lt;- lapply(names(samples), function(nm) {
+  compute_qc(cr_filtered[[nm]], &quot;CellRanger&quot;) %&gt;% mutate(sample = nm)
+}) %&gt;% bind_rows()
+
+qc_cb &lt;- lapply(names(samples), function(nm) {
+  compute_qc(cb_filtered[[nm]], &quot;CellBender&quot;) %&gt;% mutate(sample = nm)
+}) %&gt;% bind_rows()
+
+qc_all &lt;- bind_rows(qc_cr, qc_cb)</code></pre>
+<div id="intron-exon-fractions-from-molecule_info.h5"
+class="section level2">
+<h2>Intron / exon fractions from molecule_info.h5</h2>
+<p>Unique UMIs are counted per barcode for each <code>umi_type</code>,
+where <code>umi_type</code> 0 is intronic and 1 is exonic. Only
+molecules with <code>count &gt; 0</code> are kept. Counts are summarised
+per barcode rather than per feature, so the full matrix never needs to
+be built. Exonic mitochondrial UMIs are also counted, for the apoptosis
+vs necrosis diagnostic in section 6.7.</p>
+<pre class="r"><code>read_molecule_splicing &lt;- function(mol_path, mito_pattern) {
+  feats &lt;- rhdf5::h5read(mol_path, &quot;features&quot;, bit64conversion = &quot;double&quot;)
+  bcs   &lt;- rhdf5::h5read(mol_path, &quot;barcodes&quot;, bit64conversion = &quot;double&quot;)
+
+  mi &lt;- data.table::data.table(
+    barcode_idx = rhdf5::h5read(mol_path, &quot;barcode_idx&quot;, bit64conversion = &quot;double&quot;),
+    gem_group   = rhdf5::h5read(mol_path, &quot;gem_group&quot;,   bit64conversion = &quot;double&quot;),
+    feature_idx = rhdf5::h5read(mol_path, &quot;feature_idx&quot;, bit64conversion = &quot;double&quot;),
+    umi         = rhdf5::h5read(mol_path, &quot;umi&quot;,         bit64conversion = &quot;double&quot;),
+    count       = rhdf5::h5read(mol_path, &quot;count&quot;,       bit64conversion = &quot;double&quot;),
+    umi_type    = rhdf5::h5read(mol_path, &quot;umi_type&quot;,    bit64conversion = &quot;double&quot;)
+  )
+
+  mi &lt;- mi[count &gt; 0]
+  if (nrow(mi) == 0) stop(&quot;No molecules with count &gt; 0 in &quot;, mol_path)
+
+  # Unique UMIs per barcode / feature / umi_type
+  mi &lt;- unique(mi[, .(barcode_idx, gem_group, feature_idx, umi, umi_type)])
+
+  # Unique UMIs per barcode, split by intron (0) and exon (1)
+  umi_wide &lt;- mi[, .N, by = .(barcode_idx, gem_group, umi_type)]
+  umi_wide &lt;- data.table::dcast(umi_wide, barcode_idx + gem_group ~ umi_type,
+                                value.var = &quot;N&quot;, fill = 0)
+  if (!&quot;0&quot; %in% names(umi_wide)) umi_wide[, `0` := 0L]
+  if (!&quot;1&quot; %in% names(umi_wide)) umi_wide[, `1` := 0L]
+  data.table::setnames(umi_wide, c(&quot;0&quot;, &quot;1&quot;), c(&quot;intron_umi&quot;, &quot;exon_umi&quot;))
+
+  # Exonic UMIs from mitochondrial genes
+  is_mito_feat &lt;- grepl(mito_pattern, feats$name)
+  mito_ex &lt;- mi[umi_type == 1 &amp; is_mito_feat[feature_idx + 1],
+                .N, by = .(barcode_idx, gem_group)]
+  data.table::setnames(mito_ex, &quot;N&quot;, &quot;exon_mito_umi&quot;)
+  umi_wide &lt;- merge(umi_wide, mito_ex, by = c(&quot;barcode_idx&quot;, &quot;gem_group&quot;), all.x = TRUE)
+  umi_wide[is.na(exon_mito_umi), exon_mito_umi := 0L]
+
+  # Barcode names matching read10xCounts output, e.g. &quot;AAACCTG...-1&quot;
+  umi_wide[, barcode := paste0(bcs[barcode_idx + 1], &quot;-&quot;, gem_group)]
+
+  umi_wide[, `:=`(
+    exon_fraction   = exon_umi / (exon_umi + intron_umi),  # splicing ratio
+    intron_fraction = intron_umi / (exon_umi + intron_umi),
+    pct_mito_exonic = 100 * exon_mito_umi / exon_umi
+  )]
+
+  if (sum(umi_wide$intron_umi) == 0) {
+    warning(&quot;No intronic UMIs in &quot;, mol_path,
+            &quot;. Check whether Cell Ranger was run with --include-introns; &quot;,
+            &quot;splicing metrics will be 0 or NaN.&quot;)
+  }
+
+  umi_wide[, .(barcode, intron_umi, exon_umi, exon_mito_umi,
+               exon_fraction, intron_fraction, pct_mito_exonic)]
+}
+
+molecule_metrics &lt;- lapply(names(samples), function(nm) {
+  read_molecule_splicing(samples[[nm]]$molecule_info, mito_pattern) %&gt;%
+    as_tibble() %&gt;%
+    mutate(sample = nm)
+}) %&gt;% bind_rows()
+
+# Barcodes are shared between CellRanger and CellBender, so the join covers both methods
+qc_all &lt;- qc_all %&gt;%
+  left_join(
+    molecule_metrics %&gt;%
+      select(barcode, sample, intron_umi, exon_umi, exon_mito_umi,
+             splicing_ratio = exon_fraction,
+             intron_fraction, pct_mito_exonic),
+    by = c(&quot;barcode&quot;, &quot;sample&quot;)
+  )</code></pre>
+</div>
+</div>
+<div id="qc-plots" class="section level1">
+<h1>QC Plots</h1>
+<p>Each plot compares CellRanger and CellBender filtered cells side by
+side for both samples.</p>
+<pre class="r"><code>qc_violin &lt;- function(df, metric, ylab) {
+  ggplot(df, aes(x = method, y = .data[[metric]], fill = method)) +
+    geom_violin(scale = &quot;width&quot;, alpha = 0.6) +
+    geom_boxplot(width = 0.12, outlier.size = 0.2, fill = &quot;white&quot;) +
+    facet_wrap(~sample) +
+    scale_fill_manual(values = c(CellRanger = &quot;#4C72B0&quot;, CellBender = &quot;#DD8452&quot;)) +
+    labs(x = NULL, y = ylab) +
+    plot_sizing_keep_legend +
+    theme(legend.position = &quot;none&quot;) +
+    strip_fix
+}
+
+qc_hist &lt;- function(df, metric, xlab, log_x = FALSE) {
+  p &lt;- ggplot(df, aes(x = .data[[metric]], fill = method)) +
+    geom_histogram(bins = 60, alpha = 0.6, position = &quot;identity&quot;) +
+    facet_grid(method ~ sample, scales = &quot;free_y&quot;) +
+    scale_fill_manual(values = c(CellRanger = &quot;#4C72B0&quot;, CellBender = &quot;#DD8452&quot;)) +
+    labs(x = xlab, y = &quot;Cells&quot;) +
+    plot_sizing_keep_legend +
+    theme(legend.position = &quot;none&quot;) +
+    strip_fix
+  if (log_x) p &lt;- p + scale_x_log10(labels = comma)
+  p
+}</code></pre>
+<div id="library-size" class="section level2">
+<h2>Library size</h2>
+<pre class="r"><code>qc_violin(qc_all, &quot;sum&quot;, &quot;Library size (UMIs per cell)&quot;) +
+  scale_y_log10(labels = comma)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/library_size-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>Histogram of the same metric, by method and sample:</p>
+<pre class="r"><code>qc_hist(qc_all, &quot;sum&quot;, &quot;Library size (UMIs per cell)&quot;, log_x = TRUE)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/library_size_hist-1.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+<div id="percent-mitochondrial" class="section level2">
+<h2>Percent mitochondrial</h2>
+<pre class="r"><code>qc_violin(qc_all, &quot;subsets_mito_percent&quot;, &quot;% mitochondrial UMIs&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/pct_mito-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>Histogram of the same metric, by method and sample:</p>
+<pre class="r"><code>qc_hist(qc_all, &quot;subsets_mito_percent&quot;, &quot;% mitochondrial UMIs&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/pct_mito_hist-1.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+<div id="percent-ribosomal" class="section level2">
+<h2>Percent ribosomal</h2>
+<pre class="r"><code>qc_violin(qc_all, &quot;subsets_ribo_percent&quot;, &quot;% ribosomal UMIs&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/pct_ribo-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>Histogram of the same metric, by method and sample:</p>
+<pre class="r"><code>qc_hist(qc_all, &quot;subsets_ribo_percent&quot;, &quot;% ribosomal UMIs&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/pct_ribo_hist-1.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+<div id="number-of-genes-detected" class="section level2">
+<h2>Number of genes detected</h2>
+<pre class="r"><code>qc_violin(qc_all, &quot;detected&quot;, &quot;Genes detected per cell&quot;) +
+  scale_y_log10(labels = comma)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/n_genes-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>Histogram of the same metric, by method and sample:</p>
+<pre class="r"><code>qc_hist(qc_all, &quot;detected&quot;, &quot;Genes detected per cell&quot;, log_x = TRUE)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/n_genes_hist-1.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+<div id="splicing-ratio" class="section level2">
+<h2>Splicing ratio</h2>
+<pre class="r"><code>qc_violin(qc_all, &quot;splicing_ratio&quot;, &quot;Exonic fraction (exon / (exon + intron) UMIs)&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/splicing_plot-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>Histogram of the same metric, by method and sample:</p>
+<pre class="r"><code>qc_hist(qc_all, &quot;splicing_ratio&quot;, &quot;Exonic fraction (exon / (exon + intron) UMIs)&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/splicing_hist-1.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+<div id="joint-scatter-library-size-vs-genes-detected"
+class="section level2">
+<h2>Joint scatter: library size vs genes detected</h2>
+<pre class="r"><code>ggplot(qc_all, aes(sum, detected, colour = subsets_mito_percent)) +
+  geom_point(size = 0.4, alpha = 0.6) +
+  scale_x_log10(labels = comma) +
+  scale_y_log10(labels = comma) +
+  scale_colour_viridis_c(name = &quot;% mito&quot;) +
+  facet_grid(method ~ sample) +
+  labs(x = &quot;UMIs per cell&quot;, y = &quot;Genes detected&quot;) +
+  plot_sizing_keep_legend +
+  strip_fix</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/scatter-1.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+<div id="intronexon-diagnostic-apoptosis-vs-necrosis"
+class="section level2">
+<h2>Intron/exon diagnostic: apoptosis vs necrosis</h2>
+<p>Following Lachlan Cain’s guidance, droplets with high intronic and
+low exonic UMIs suggest intact nuclei with lost cytoplasm (necrosis).
+Droplets with high exonic UMIs and low intronic fraction suggest intact
+cytoplasm with lost nuclear content (apoptosis). A rising exonic mito
+fraction alongside falling exonic UMIs suggests loss of nuclear
+integrity.</p>
+<pre class="r"><code>qc_cr_only &lt;- qc_all %&gt;% filter(method == &quot;CellRanger&quot;, !is.na(exon_umi))
+
+p1 &lt;- ggplot(qc_cr_only, aes(intron_umi, exon_umi, colour = intron_fraction)) +
+  geom_point(size = 0.3, alpha = 0.6) +
+  scale_x_log10(labels = comma) +
+  scale_y_log10(labels = comma) +
+  scale_colour_viridis_c(name = &quot;Intron\nfraction&quot;) +
+  facet_wrap(~sample) +
+  labs(x = &quot;Intronic UMIs&quot;, y = &quot;Exonic UMIs&quot;,
+       title = &quot;Intronic vs exonic UMIs (CellRanger cells)&quot;) +
+  plot_sizing_keep_legend +
+  strip_fix
+
+p2 &lt;- ggplot(qc_cr_only, aes(sum, intron_fraction, colour = intron_fraction)) +
+  geom_point(size = 0.3, alpha = 0.6) +
+  scale_x_log10(labels = comma) +
+  scale_colour_viridis_c(name = &quot;Intron\nfraction&quot;) +
+  facet_wrap(~sample) +
+  labs(x = &quot;Total UMIs&quot;, y = &quot;Intron fraction&quot;,
+       title = &quot;Intron fraction vs library size&quot;) +
+  plot_sizing_keep_legend +
+  strip_fix
+
+p3 &lt;- ggplot(qc_cr_only, aes(intron_umi, exon_umi, colour = splicing_ratio)) +
+  geom_point(size = 0.3, alpha = 0.6) +
+  scale_x_log10(labels = comma) +
+  scale_y_log10(labels = comma) +
+  scale_colour_viridis_c(name = &quot;Exon\nfraction&quot;) +
+  facet_wrap(~sample) +
+  labs(x = &quot;Intronic UMIs&quot;, y = &quot;Exonic UMIs&quot;,
+       title = &quot;Intronic vs exonic UMIs coloured by exon fraction (CellRanger cells)&quot;) +
+  plot_sizing_keep_legend +
+  strip_fix
+
+p1 / p3 / p2</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/intron_exon_diag-1.png" width="768" style="display: block; margin: auto;" /></p>
+</div>
+<div id="cells-with-intron-fraction-above-20-30-40-50"
+class="section level2">
+<h2>Cells with intron fraction above 20%, 30%, 40%, 50%</h2>
+<pre class="r"><code>intron_thresholds &lt;- c(0.2, 0.3, 0.4, 0.5)
+
+intron_summary &lt;- map_dfr(intron_thresholds, function(thr) {
+  qc_cr_only %&gt;%
+    filter(!is.na(intron_fraction)) %&gt;%
+    group_by(sample) %&gt;%
+    summarise(
+      threshold       = thr,
+      cells           = n(),
+      n_intron_gt     = sum(intron_fraction &gt; thr),
+      pct_intron_gt   = 100 * n_intron_gt / cells,
+      .groups = &quot;drop&quot;
+    )
+})
+intron_summary</code></pre>
+<pre><code># A tibble: 8 × 5
+  sample     threshold cells n_intron_gt pct_intron_gt
+  &lt;chr&gt;          &lt;dbl&gt; &lt;int&gt;       &lt;int&gt;         &lt;dbl&gt;
+1 control          0.2  1760         341         19.4 
+2 transplant       0.2  1505         205         13.6 
+3 control          0.3  1760         239         13.6 
+4 transplant       0.3  1505         109          7.24
+5 control          0.4  1760         183         10.4 
+6 transplant       0.4  1505          72          4.78
+7 control          0.5  1760         131          7.44
+8 transplant       0.5  1505          50          3.32</code></pre>
+<pre class="r"><code>ggplot(intron_summary, aes(factor(threshold), n_intron_gt, fill = sample)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  geom_text(aes(label = paste0(comma(n_intron_gt), &quot;\n(&quot;,
+                               round(pct_intron_gt, 1), &quot;%)&quot;)),
+            position = position_dodge(width = 0.8), vjust = -0.2, size = 3) +
+  scale_y_continuous(labels = comma, expand = expansion(mult = c(0, 0.15))) +
+  labs(x = &quot;Intron fraction threshold&quot;, y = &quot;CellRanger cells above threshold&quot;,
+       fill = &quot;Sample&quot;,
+       title = &quot;CellRanger cells with intron fraction above 20%, 30%, 40%, 50%&quot;) +
+  plot_sizing_keep_legend</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/intron_gt50-1.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="cell-calling-comparison" class="section level1">
+<h1>Cell-Calling Comparison</h1>
+<p>We compare three sets of barcodes for each sample:</p>
+<ul>
+<li><strong>CellRanger</strong>: barcodes in
+<code>filtered_feature_bc_matrix</code></li>
+<li><strong>CellBender</strong>: barcodes in the CellBender filtered
+H5</li>
+<li><strong>EmptyDrops</strong>: barcodes from the raw CellRanger matrix
+with FDR ≤ <code>ed_fdr</code></li>
+</ul>
+<pre class="r"><code>call_sets &lt;- lapply(names(samples), function(nm) {
+  cr_bc &lt;- colnames(cr_filtered[[nm]])
+  cb_bc &lt;- colnames(cb_filtered[[nm]])
+  ed_bc &lt;- ed_results[[nm]]$Barcode[ed_results[[nm]]$FDR_pass]
+  list(CellRanger = cr_bc, CellBender = cb_bc, EmptyDrops = ed_bc)
+})
+names(call_sets) &lt;- names(samples)</code></pre>
+<div id="cell-counts-per-method" class="section level2">
+<h2>Cell counts per method</h2>
+<pre class="r"><code>counts_tbl &lt;- map_dfr(names(call_sets), function(nm) {
+  tibble(
+    sample  = nm,
+    method  = names(call_sets[[nm]]),
+    n_cells = map_int(call_sets[[nm]], length)
+  )
+})
+counts_tbl</code></pre>
+<pre><code># A tibble: 6 × 3
+  sample     method     n_cells
+  &lt;chr&gt;      &lt;chr&gt;        &lt;int&gt;
+1 transplant CellRanger    1505
+2 transplant CellBender    2623
+3 transplant EmptyDrops    3303
+4 control    CellRanger    1760
+5 control    CellBender    2461
+6 control    EmptyDrops    4747</code></pre>
+<pre class="r"><code>ggplot(counts_tbl, aes(method, n_cells, fill = method)) +
+  geom_col() +
+  geom_text(aes(label = comma(n_cells)), vjust = -0.3) +
+  facet_wrap(~sample) +
+  scale_y_continuous(labels = comma, expand = expansion(mult = c(0, 0.1))) +
+  labs(x = NULL, y = &quot;Cells called&quot;) +
+  plot_sizing_keep_legend +
+  scale_fill_manual(values = method_colours)+
+  theme(legend.position = &quot;none&quot;) +
+  strip_fix</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/counts_table-1.png" width="960" style="display: block; margin: auto;" /></p>
+</div>
+<div id="overlap-upset" class="section level2">
+<h2>Overlap (UpSet)</h2>
+<pre class="r"><code>upset_plots &lt;- lapply(names(samples), function(nm) {
+  UpSetR::upset(
+    UpSetR::fromList(call_sets[[nm]]),
+    order.by        = &quot;freq&quot;,
+    main.bar.color  = &quot;#4C72B0&quot;,
+    sets.bar.color  = &quot;#55A868&quot;,
+    text.scale      = 1.3,
+    mainbar.y.label = paste(nm, &quot;intersection size&quot;)
+  )
+})
+names(upset_plots) &lt;- names(samples)
+upset_plots[[&quot;transplant&quot;]]</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/upset-1.png" width="672" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>upset_plots[[&quot;control&quot;]]</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/upset-2.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+<div id="pairwise-agreement" class="section level2">
+<h2>Pairwise agreement</h2>
+<p>Jaccard index and the counts of cells unique to each method.</p>
+<pre class="r"><code>jaccard &lt;- function(a, b) length(intersect(a, b)) / length(union(a, b))
+
+agreement &lt;- map_dfr(names(call_sets), function(nm) {
+  s     &lt;- call_sets[[nm]]
+  pairs &lt;- combn(names(s), 2, simplify = FALSE)
+  map_dfr(pairs, function(p) {
+    tibble(
+      sample      = nm,
+      comparison  = paste(p, collapse = &quot; vs &quot;),
+      jaccard     = jaccard(s[[p[1]]], s[[p[2]]]),
+      only_first  = length(setdiff(s[[p[1]]], s[[p[2]]])),
+      only_second = length(setdiff(s[[p[2]]], s[[p[1]]])),
+      shared      = length(intersect(s[[p[1]]], s[[p[2]]]))
+    )
+  })
+})
+agreement</code></pre>
+<pre><code># A tibble: 6 × 6
+  sample     comparison               jaccard only_first only_second shared
+  &lt;chr&gt;      &lt;chr&gt;                      &lt;dbl&gt;      &lt;int&gt;       &lt;int&gt;  &lt;int&gt;
+1 transplant CellRanger vs CellBender   0.574          0        1118   1505
+2 transplant CellRanger vs EmptyDrops   0.452          9        1807   1496
+3 transplant CellBender vs EmptyDrops   0.500        647        1327   1976
+4 control    CellRanger vs CellBender   0.715          0         701   1760
+5 control    CellRanger vs EmptyDrops   0.371          0        2987   1760
+6 control    CellBender vs EmptyDrops   0.407        375        2661   2086</code></pre>
+</div>
+<div id="barcodes-disagreeing-between-methods" class="section level2">
+<h2>Barcodes disagreeing between methods</h2>
+<p>Barcodes called by one method but not another, with their raw UMI
+counts, to see what kind of cells drive disagreement.</p>
+<pre class="r"><code>disagree &lt;- map_dfr(names(samples), function(nm) {
+  sets   &lt;- call_sets[[nm]]
+  all_bc &lt;- unique(unlist(sets))
+  tibble(barcode = all_bc) %&gt;%
+    mutate(
+      sample     = nm,
+      CellRanger = barcode %in% sets$CellRanger,
+      CellBender = barcode %in% sets$CellBender,
+      EmptyDrops = barcode %in% sets$EmptyDrops
+    ) %&gt;%
+    mutate(pattern = paste0(
+      ifelse(CellRanger, &quot;CR&quot;, &quot;--&quot;), &quot;/&quot;,
+      ifelse(CellBender, &quot;CB&quot;, &quot;--&quot;), &quot;/&quot;,
+      ifelse(EmptyDrops, &quot;ED&quot;, &quot;--&quot;)
+    ))
+})
+
+raw_umi &lt;- map_dfr(names(samples), function(nm) {
+  tibble(
+    sample  = nm,
+    barcode = colnames(cr_raw[[nm]]),
+    umi     = Matrix::colSums(counts(cr_raw[[nm]]))
+  )
+})
+
+disagree &lt;- disagree %&gt;%
+  left_join(raw_umi, by = c(&quot;sample&quot;, &quot;barcode&quot;)) %&gt;%
+  filter(pattern != &quot;CR/CB/ED&quot;)
+
+disagree %&gt;% count(sample, pattern, sort = TRUE)</code></pre>
+<pre><code># A tibble: 7 × 3
+  sample     pattern      n
+  &lt;chr&gt;      &lt;chr&gt;    &lt;int&gt;
+1 control    --/--/ED  2661
+2 transplant --/--/ED  1327
+3 transplant --/CB/--   638
+4 transplant --/CB/ED   480
+5 control    --/CB/--   375
+6 control    --/CB/ED   326
+7 transplant CR/CB/--     9</code></pre>
+<pre class="r"><code>ggplot(disagree, aes(pattern, umi, fill = pattern)) +
+  geom_boxplot(outlier.size = 0.3) +
+  scale_y_log10(labels = comma) +
+  facet_wrap(~sample) +
+  labs(x = &quot;Call pattern (CR / CB / ED)&quot;, y = &quot;Raw UMIs per barcode&quot;,
+       title = &quot;UMI distribution of barcodes with discordant calls&quot;) +
+  plot_sizing_keep_legend +
+  theme(legend.position = &quot;none&quot;, axis.text.x = element_text(angle = 45, hjust = 1)) +
+  strip_fix</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/disagreement-1.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+<div id="knee-plot-with-calls" class="section level2">
+<h2>Knee plot with calls</h2>
+<pre class="r"><code>knee_df &lt;- map_dfr(names(samples), function(nm) {
+  sce &lt;- cr_raw[[nm]]
+  umi &lt;- Matrix::colSums(counts(sce))
+  tibble(
+    sample  = nm,
+    barcode = colnames(sce),
+    umi     = umi,
+    rank    = rank(-umi, ties.method = &quot;first&quot;)
+  ) %&gt;%
+    mutate(
+      CellRanger = barcode %in% call_sets[[nm]]$CellRanger,
+      CellBender = barcode %in% call_sets[[nm]]$CellBender,
+      EmptyDrops = barcode %in% call_sets[[nm]]$EmptyDrops
+    )
+})
+
+call_methods &lt;- c(&quot;CellRanger&quot;, &quot;CellBender&quot;, &quot;EmptyDrops&quot;)
+method_cols  &lt;- c(CellRanger = &quot;#4C72B0&quot;, CellBender = &quot;#DD8452&quot;, EmptyDrops = &quot;#55A868&quot;)
+
+# One copy of every barcode per method, flagged by whether that method called it
+knee_long &lt;- bind_rows(lapply(call_methods, function(m) {
+  knee_df %&gt;% mutate(method = m, called = .data[[m]])
+}))
+
+ggplot(knee_long, aes(rank, umi)) +
+  geom_point(size = 0.3, colour = &quot;grey85&quot;) +
+  geom_point(data = filter(knee_long, called), aes(colour = method), size = 0.4) +
+  scale_colour_manual(values = method_cols, guide = &quot;none&quot;) +
+  scale_x_log10(labels = comma) +
+  scale_y_log10(labels = comma) +
+  facet_grid(method ~ sample) +
+  labs(x = &quot;Barcode rank&quot;, y = &quot;UMIs&quot;,
+       subtitle = &quot;Grey = all barcodes; coloured = cells called by that method&quot;) +
+  plot_sizing_keep_legend +
+  strip_fix</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/knee-1.png" width="1152" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="dimensionality-reduction-and-gene-expression-on-umap-seurat"
+class="section level1">
+<h1>Dimensionality Reduction and Gene Expression on UMAP (Seurat)</h1>
+<p>A basic Seurat workflow run separately on the CellRanger and
+CellBender filtered cells from both samples: normalisation, highly
+variable genes, PCA and UMAP, then gene expression overlaid on the
+UMAP.</p>
+<div id="settings" class="section level2">
+<h2>Settings</h2>
+<pre class="r"><code>n_hvg          &lt;- 2000   # number of variable features for PCA
+n_pcs          &lt;- 20     # PCs used for UMAP
+min_cells_expr &lt;- 10     # keep genes detected in at least this many cells
+
+# Edit to genes of interest (gene symbols, lowercase for zebrafish)
+genes_to_plot &lt;- c(&quot;kdrl&quot;, &quot;prox1a&quot;, &quot;ptprc&quot;, &quot;mpx&quot;, &quot;cdh5&quot;, &quot;cdh6&quot;, &quot;fli1a&quot;)</code></pre>
+</div>
+<div id="build-seurat-objects" class="section level2">
+<h2>Build Seurat objects</h2>
+<pre class="r"><code>make_seurat &lt;- function(sce_list) {
+  sce &lt;- do.call(cbind, sce_list)
+  sample_id &lt;- rep(names(sce_list), times = sapply(sce_list, ncol))
+  sym &lt;- if (!is.null(rowData(sce)$Symbol)) rowData(sce)$Symbol else rowData(sce)$symbol
+
+  cts &lt;- counts(sce)
+  rownames(cts) &lt;- make.unique(sym)
+  colnames(cts) &lt;- paste(sample_id, colnames(sce), sep = &quot;_&quot;)
+  cts &lt;- cts[Matrix::rowSums(cts &gt; 0) &gt;= min_cells_expr, ]
+
+  Seurat::CreateSeuratObject(counts = cts,
+                             meta.data = data.frame(sample = sample_id,
+                                                    row.names = colnames(cts)))
+}
+
+seu_cr &lt;- make_seurat(cr_filtered)
+seu_cb &lt;- make_seurat(cb_filtered)
+seu_cr</code></pre>
+<pre><code>An object of class Seurat 
+19169 features across 3265 samples within 1 assay 
+Active assay: RNA (19169 features, 0 variable features)
+ 1 layer present: counts</code></pre>
+<pre class="r"><code>seu_cb</code></pre>
+<pre><code>An object of class Seurat 
+19158 features across 5084 samples within 1 assay 
+Active assay: RNA (19158 features, 0 variable features)
+ 1 layer present: counts</code></pre>
+<p>Proportion of exonic and intronic reads for each cell, added to the
+Seurat metadata (<code>exon_fraction</code> and
+<code>intron_fraction</code>). EmptyDrops cells are not in the molecule
+table used for these metrics, so they are not included.</p>
+<pre class="r"><code>add_intron_exon_fractions &lt;- function(seu, method_name) {
+  frac_df &lt;- qc_all %&gt;%
+    filter(method == method_name) %&gt;%
+    mutate(cell_id = paste(sample, barcode, sep = &quot;_&quot;)) %&gt;%
+    select(cell_id, exon_fraction = splicing_ratio, intron_fraction)
+
+  idx &lt;- match(colnames(seu), frac_df$cell_id)
+  seu$exon_fraction   &lt;- frac_df$exon_fraction[idx]
+  seu$intron_fraction &lt;- frac_df$intron_fraction[idx]
+  seu
+}
+
+seu_cr &lt;- add_intron_exon_fractions(seu_cr, &quot;CellRanger&quot;)
+seu_cb &lt;- add_intron_exon_fractions(seu_cb, &quot;CellBender&quot;)</code></pre>
+</div>
+<div id="normalisation-variable-features-and-pca"
+class="section level2">
+<h2>Normalisation, variable features and PCA</h2>
+<pre class="r"><code>run_seurat_pca &lt;- function(seu) {
+  set.seed(42)
+  seu &lt;- Seurat::NormalizeData(seu, verbose = FALSE)
+  seu &lt;- Seurat::FindVariableFeatures(seu, selection.method = &quot;vst&quot;,
+                                      nfeatures = n_hvg, verbose = FALSE)
+  seu &lt;- Seurat::ScaleData(seu, features = Seurat::VariableFeatures(seu), verbose = FALSE)
+  Seurat::RunPCA(seu, features = Seurat::VariableFeatures(seu),
+                 npcs = n_pcs, verbose = FALSE)
+}
+
+seu_cr &lt;- run_seurat_pca(seu_cr)
+seu_cb &lt;- run_seurat_pca(seu_cb)
+
+Seurat::ElbowPlot(seu_cr, ndims = n_pcs) + ggplot2::ggtitle(&quot;CellRanger: elbow&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/umap_seurat_pca-1.png" width="672" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>Seurat::ElbowPlot(seu_cb, ndims = n_pcs) + ggplot2::ggtitle(&quot;CellBender: elbow&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/umap_seurat_pca-2.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+<div id="umap" class="section level2">
+<h2>UMAP</h2>
+<pre class="r"><code>run_seurat_umap &lt;- function(seu) {
+  set.seed(42)
+  Seurat::RunUMAP(seu, reduction = &quot;pca&quot;, dims = 1:n_pcs, verbose = FALSE)
+}
+
+seu_cr &lt;- run_seurat_umap(seu_cr)
+seu_cb &lt;- run_seurat_umap(seu_cb)</code></pre>
+<pre class="r"><code>p_cr &lt;- Seurat::DimPlot(seu_cr, reduction = &quot;umap&quot;, group.by = &quot;sample&quot;, shuffle = T) +
+  ggplot2::ggtitle(&quot;CellRanger filtered cells&quot;)
+p_cb &lt;- Seurat::DimPlot(seu_cb, reduction = &quot;umap&quot;, group.by = &quot;sample&quot;, shuffle = T) +
+  ggplot2::ggtitle(&quot;CellBender filtered cells&quot;)
+p_cr | p_cb</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-1-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>Exonic and intronic read proportions on the CellRanger and CellBender
+UMAPs.</p>
+<pre class="r"><code>fp_cr &lt;- Seurat::FeaturePlot(seu_cr, features = c(&quot;exon_fraction&quot;, &quot;intron_fraction&quot;),
+                             reduction = &quot;umap&quot;) +
+  patchwork::plot_annotation(title = &quot;CellRanger UMAP: exon and intron read proportion&quot;)
+fp_cb &lt;- Seurat::FeaturePlot(seu_cb, features = c(&quot;exon_fraction&quot;, &quot;intron_fraction&quot;),
+                             reduction = &quot;umap&quot;) +
+  patchwork::plot_annotation(title = &quot;CellBender UMAP: exon and intron read proportion&quot;)
+
+fp_cr / fp_cb</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/umap_fractions-1.png" width="1344" style="display: block; margin: auto;" /></p>
+</div>
+<div id="cellbender-only-cells-on-the-cellbender-umap"
+class="section level2">
+<h2>CellBender-only cells on the CellBender UMAP</h2>
+<p>Cells called by CellBender but not by CellRanger (from section 7),
+highlighted on the CellBender UMAP.</p>
+<pre class="r"><code>cb_only_ids &lt;- unlist(lapply(names(call_sets), function(nm) {
+  paste(nm, setdiff(call_sets[[nm]]$CellBender, call_sets[[nm]]$CellRanger), sep = &quot;_&quot;)
+}))
+
+seu_cb$cb_only &lt;- factor(colnames(seu_cb) %in% cb_only_ids,
+                         levels = c(FALSE, TRUE),
+                         labels = c(&quot;Other cells&quot;, &quot;CellBender only&quot;))
+table(seu_cb$sample, seu_cb$cb_only)</code></pre>
+<pre><code>            
+             Other cells CellBender only
+  control           1760             701
+  transplant        1505            1118</code></pre>
+<pre class="r"><code>Seurat::DimPlot(seu_cb, reduction = &quot;umap&quot;, group.by = &quot;cb_only&quot;,
+                cols = c(&quot;grey85&quot;, &quot;#DD8452&quot;), order = TRUE, split.by = &quot;sample&quot;) +
+  ggplot2::ggtitle(&quot;CellBender UMAP: cells called only by CellBender&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/umap_cb_only-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>Blood marker expression on the CellBender UMAP and in the
+CellBender-only cells compared with other cells. Zebrafish symbols are
+lowercase, and any gene not in the data is reported.</p>
+<pre class="r"><code>blood_genes &lt;- c(&quot;hbaa1&quot;, &quot;hbba1&quot;, &quot;hbae1.1&quot;, &quot;hbbe1.1&quot;,   # erythroid
+                 &quot;ptprc&quot;, &quot;lcp1&quot;, &quot;mpx&quot;, &quot;lyz&quot;)            # leukocyte
+
+present_blood &lt;- blood_genes[blood_genes %in% rownames(seu_cb)]
+missing_blood &lt;- setdiff(blood_genes, present_blood)
+if (length(missing_blood) &gt; 0) message(&quot;Blood genes not found: &quot;, paste(missing_blood, collapse = &quot;, &quot;))
+
+Seurat::FeaturePlot(seu_cb, features = present_blood, reduction = &quot;umap&quot;) +
+  patchwork::plot_annotation(title = &quot;Blood marker expression: CellBender UMAP&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cb_only_blood-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>Graph-based clustering of the CellBender cells (Seurat’s Louvain
+method on the first PCs), shown on the CellBender UMAP.</p>
+<pre class="r"><code>cb_cluster_res &lt;- 0.5   # increase for more clusters
+
+set.seed(42)
+seu_cb &lt;- Seurat::FindNeighbors(seu_cb, reduction = &quot;pca&quot;, dims = 1:n_pcs, verbose = FALSE)
+seu_cb &lt;- Seurat::FindClusters(seu_cb, resolution = cb_cluster_res, verbose = FALSE)
+
+table(seu_cb$seurat_clusters, seu_cb$sample)</code></pre>
+<pre><code>   
+    control transplant
+  0     612        902
+  1     379        440
+  2     457        296
+  3     227        432
+  4     329        147
+  5     171        146
+  6      94        141
+  7     116         53
+  8      68         34
+  9       8         32</code></pre>
+<pre class="r"><code>Seurat::DimPlot(seu_cb, reduction = &quot;umap&quot;, group.by = &quot;seurat_clusters&quot;, label = TRUE) +
+  ggplot2::ggtitle(&quot;CellBender UMAP: clusters&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-2-1.png" width="480" style="display: block; margin: auto;" /></p>
+<p>Marker genes for each CellBender cluster (Wilcoxon rank-sum test,
+positive markers only). Top markers per cluster are shown by log fold
+change.</p>
+<pre class="r"><code>Idents(seu_cb) &lt;- &quot;seurat_clusters&quot;
+
+cb_markers &lt;- Seurat::FindAllMarkers(seu_cb,
+                                     only.pos = TRUE,
+                                     test.use = &quot;wilcox&quot;,
+                                     min.pct = 0.1,
+                                     logfc.threshold = 0.25)
+
+cb_markers_top &lt;- cb_markers %&gt;%
+  group_by(cluster) %&gt;%
+  slice_max(order_by = avg_log2FC, n = 10) %&gt;%
+  ungroup()</code></pre>
+<p>Dot plot of the top marker genes for each cluster. Genes are ordered
+by the cluster they mark.</p>
+<pre class="r"><code>marker_genes &lt;- unique(cb_markers_top$gene[order(cb_markers_top$cluster)])
+
+Seurat::DotPlot(seu_cb, features = marker_genes) +
+  ggplot2::ggtitle(&quot;Top marker genes per CellBender cluster&quot;) +
+  ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cb_marker_dotplot-1.png" width="1920" style="display: block; margin: auto;" /></p>
+<p>Number of CellBender-only cells in each CellBender cluster, stacked
+with the other cells in that cluster. Labels show the percentage of each
+cluster that is CellBender-only.</p>
+<pre class="r"><code>cluster_counts &lt;- data.frame(cluster = seu_cb$seurat_clusters,
+                             group   = seu_cb$cb_only) %&gt;%
+  count(cluster, group) %&gt;%
+  group_by(cluster) %&gt;%
+  mutate(pct = 100 * n / sum(n)) %&gt;%
+  ungroup()
+
+cluster_counts</code></pre>
+<pre><code># A tibble: 17 × 4
+   cluster group               n     pct
+   &lt;fct&gt;   &lt;fct&gt;           &lt;int&gt;   &lt;dbl&gt;
+ 1 0       Other cells       727  48.0  
+ 2 0       CellBender only   787  52.0  
+ 3 1       Other cells       819 100    
+ 4 2       Other cells       422  56.0  
+ 5 2       CellBender only   331  44.0  
+ 6 3       Other cells        55   8.35 
+ 7 3       CellBender only   604  91.7  
+ 8 4       Other cells       475  99.8  
+ 9 4       CellBender only     1   0.210
+10 5       Other cells       242  76.3  
+11 5       CellBender only    75  23.7  
+12 6       Other cells       235 100    
+13 7       Other cells       153  90.5  
+14 7       CellBender only    16   9.47 
+15 8       Other cells       102 100    
+16 9       Other cells        35  87.5  
+17 9       CellBender only     5  12.5  </code></pre>
+<pre class="r"><code>ggplot(cluster_counts, aes(cluster, n, fill = group)) +
+  geom_col() +
+  geom_text(aes(label = ifelse(group == &quot;CellBender only&quot;, paste0(round(pct, 1), &quot;%&quot;), &quot;&quot;)),
+            position = position_stack(vjust = 0.5), size = 3) +
+  scale_fill_manual(values = c(&quot;Other cells&quot; = &quot;grey80&quot;, &quot;CellBender only&quot; = &quot;#DD8452&quot;)) +
+  scale_y_continuous(labels = comma) +
+  labs(x = &quot;CellBender cluster&quot;, y = &quot;Cells&quot;, fill = NULL,
+       title = &quot;CellBender clusters: CellBender-only cells&quot;) +
+  plot_sizing_keep_legend</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cb_cluster_stacked-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>Library size (UMIs per cell, <code>nCount_RNA</code>) for each
+CellBender cluster, then the same split by CellBender-only status.</p>
+<pre class="r"><code>lib_df &lt;- data.frame(cluster = seu_cb$seurat_clusters,
+                     group   = seu_cb$cb_only,
+                     lib     = seu_cb$nCount_RNA)
+
+p_lib_cluster &lt;- ggplot(lib_df, aes(cluster, lib, fill = cluster)) +
+  geom_violin(scale = &quot;width&quot;, alpha = 0.6) +
+  geom_boxplot(width = 0.12, outlier.size = 0.2, fill = &quot;white&quot;) +
+  scale_y_log10(labels = comma) +
+  labs(x = &quot;CellBender cluster&quot;, y = &quot;Library size (UMIs per cell)&quot;,
+       title = &quot;Library size by CellBender cluster&quot;) +
+  plot_sizing_keep_legend +
+  theme(legend.position = &quot;none&quot;)
+
+p_lib_group &lt;- ggplot(lib_df, aes(cluster, lib, fill = group)) +
+  geom_boxplot(outlier.size = 0.2, position = position_dodge(width = 0.8)) +
+  scale_y_log10(labels = comma) +
+  scale_fill_manual(values = c(&quot;Other cells&quot; = &quot;grey70&quot;, &quot;CellBender only&quot; = &quot;#DD8452&quot;)) +
+  labs(x = &quot;CellBender cluster&quot;, y = &quot;Library size (UMIs per cell)&quot;, fill = NULL,
+       title = &quot;Library size by cluster, split by CellBender-only status&quot;) +
+  plot_sizing_keep_legend
+
+p_lib_cluster</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cb_cluster_libsize-1.png" width="960" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>p_lib_group</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cb_cluster_libsize-2.png" width="960" style="display: block; margin: auto;" /></p>
+<p>It doesn’t really look like the increased number of cells CellBender
+calls actually capture anything of interest. On the contrary, looks like
+its just giving s a bunch of cells with high mito (cluster 3) or
+increases cluster 0 which doesn’t really have any biological signal.
+Also, the library size for those cells is quite small, I don’t see how
+that could be real signal.</p>
+</div>
+<div id="qc-metrics-cellbender-only-cells-vs-other-cellbender-cells"
+class="section level2">
+<h2>QC metrics: CellBender-only cells vs other CellBender cells</h2>
+<p>QC metrics for the CellBender cells, comparing cells called only by
+CellBender against all other CellBender-called cells.</p>
+<pre class="r"><code>cb_only_ids &lt;- unlist(lapply(names(call_sets), function(nm) {
+  paste(nm, setdiff(call_sets[[nm]]$CellBender, call_sets[[nm]]$CellRanger), sep = &quot;_&quot;)
+}))
+
+qc_cb_groups &lt;- qc_all %&gt;%
+  filter(method == &quot;CellBender&quot;) %&gt;%
+  mutate(group = factor(
+    ifelse(paste(sample, barcode, sep = &quot;_&quot;) %in% cb_only_ids,
+           &quot;CellBender only&quot;, &quot;Other CellBender cells&quot;),
+    levels = c(&quot;Other CellBender cells&quot;, &quot;CellBender only&quot;)))
+
+qc_cb_groups %&gt;% count(sample, group)</code></pre>
+<pre><code>      sample                  group    n
+1    control Other CellBender cells 1760
+2    control        CellBender only  701
+3 transplant Other CellBender cells 1505
+4 transplant        CellBender only 1118</code></pre>
+<pre class="r"><code>qc_cb_long &lt;- qc_cb_groups %&gt;%
+  select(sample, group, sum, detected, subsets_mito_percent,
+         subsets_ribo_percent, splicing_ratio, intron_fraction) %&gt;%
+  pivot_longer(-c(sample, group), names_to = &quot;metric&quot;, values_to = &quot;value&quot;)
+
+ggplot(qc_cb_long, aes(group, value, fill = group)) +
+  geom_violin(scale = &quot;width&quot;, alpha = 0.6) +
+  geom_boxplot(width = 0.12, outlier.size = 0.2, fill = &quot;white&quot;) +
+  facet_grid(metric ~ sample, scales = &quot;free_y&quot;) +
+  scale_fill_manual(values = c(&quot;Other CellBender cells&quot; = &quot;grey70&quot;,
+                               &quot;CellBender only&quot; = &quot;#DD8452&quot;)) +
+  labs(x = NULL, y = NULL,
+       title = &quot;QC metrics: CellBender-only cells vs other CellBender cells&quot;) +
+  plot_sizing_keep_legend +
+  theme(legend.position = &quot;none&quot;, axis.text.x = element_text(angle = 30, hjust = 1)) +
+  strip_fix</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cb_only_qc-1.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+<div id="emptydrops-called-cells" class="section level2">
+<h2>EmptyDrops-called cells</h2>
+<p>The same analysis as the CellBender section, for the cells called by
+DropletUtils’ <code>emptyDrops</code> on the raw CellRanger matrix. The
+EmptyDrops-only cells (called by <code>emptyDrops</code> but not by
+CellRanger) are compared with the rest.</p>
+<div id="emptydrops-umap" class="section level3">
+<h3>EmptyDrops UMAP</h3>
+<pre class="r"><code>ed_filtered &lt;- lapply(names(samples), function(nm) {
+  cr_raw[[nm]][, call_sets[[nm]]$EmptyDrops]
+})
+names(ed_filtered) &lt;- names(samples)
+
+seu_ed &lt;- make_seurat(ed_filtered)
+seu_ed &lt;- run_seurat_pca(seu_ed)
+seu_ed &lt;- run_seurat_umap(seu_ed)</code></pre>
+<pre class="r"><code>ed_only_ids &lt;- unlist(lapply(names(call_sets), function(nm) {
+  paste(nm, setdiff(call_sets[[nm]]$EmptyDrops, call_sets[[nm]]$CellRanger), sep = &quot;_&quot;)
+}))
+
+seu_ed$ed_only &lt;- factor(colnames(seu_ed) %in% ed_only_ids,
+                         levels = c(FALSE, TRUE),
+                         labels = c(&quot;Other cells&quot;, &quot;EmptyDrops only&quot;))
+table(seu_ed$sample, seu_ed$ed_only)</code></pre>
+<pre><code>            
+             Other cells EmptyDrops only
+  control           1760            2987
+  transplant        1496            1807</code></pre>
+<pre class="r"><code>Seurat::DimPlot(seu_ed, reduction = &quot;umap&quot;, group.by = &quot;ed_only&quot;,
+                cols = c(&quot;grey85&quot;, method_colours[[&quot;EmptyDrops&quot;]]), order = TRUE,
+                split.by = &quot;sample&quot;) +
+  ggplot2::ggtitle(&quot;EmptyDrops UMAP: cells called only by EmptyDrops&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_only_umap-1.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+<div id="emptydrops-clustering" class="section level3">
+<h3>EmptyDrops clustering</h3>
+<p>Graph-based clustering of the EmptyDrops cells (Seurat’s Louvain
+method on the first PCs), shown on the EmptyDrops UMAP.</p>
+<pre class="r"><code>ed_cluster_res &lt;- 0.5   # increase for more clusters
+
+set.seed(42)
+seu_ed &lt;- Seurat::FindNeighbors(seu_ed, reduction = &quot;pca&quot;, dims = 1:n_pcs, verbose = FALSE)
+seu_ed &lt;- Seurat::FindClusters(seu_ed, resolution = ed_cluster_res, verbose = FALSE)
+
+table(seu_ed$seurat_clusters, seu_ed$sample)</code></pre>
+<pre><code>    
+     control transplant
+  0     1600        663
+  1      398        514
+  2      473        337
+  3      340        406
+  4      236        314
+  5      385        123
+  6      281         93
+  7      181        144
+  8      117        160
+  9       95        104
+  10      88        111
+  11     111         78
+  12     121         15
+  13     112         22
+  14      68         34
+  15      24         65
+  16      19         51
+  17      48         13
+  18      18         33
+  19      29          4
+  20       3         19</code></pre>
+<pre class="r"><code>Seurat::DimPlot(seu_ed, reduction = &quot;umap&quot;, group.by = &quot;seurat_clusters&quot;, label = TRUE) +
+  ggplot2::ggtitle(&quot;EmptyDrops UMAP: clusters&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_clustering-1.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+<div id="emptydrops-cluster-markers" class="section level3">
+<h3>EmptyDrops cluster markers</h3>
+<p>Marker genes for each EmptyDrops cluster (Wilcoxon rank-sum test,
+positive markers only). Top markers per cluster are shown by log fold
+change.</p>
+<pre class="r"><code>Idents(seu_ed) &lt;- &quot;seurat_clusters&quot;
+
+ed_markers &lt;- Seurat::FindAllMarkers(seu_ed,
+                                     only.pos = TRUE,
+                                     test.use = &quot;wilcox&quot;,
+                                     min.pct = 0.1,
+                                     logfc.threshold = 0.25,
+                                     verbose = FALSE)
+
+ed_markers_top &lt;- ed_markers %&gt;%
+  group_by(cluster) %&gt;%
+  slice_max(order_by = avg_log2FC, n = 10) %&gt;%
+  ungroup()
+
+ed_markers_top %&gt;% select(cluster, gene, avg_log2FC, pct.1, pct.2, p_val_adj)</code></pre>
+<pre><code># A tibble: 210 × 6
+   cluster gene    avg_log2FC pct.1 pct.2 p_val_adj
+   &lt;fct&gt;   &lt;chr&gt;        &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;     &lt;dbl&gt;
+ 1 0       mt-nd4l       2.10 0.049 0.166  2.00e-34
+ 2 0       brpf3b        1.97 0.007 0.107  1.76e-45
+ 3 0       mt-nd4        1.89 0.128 0.405  4.00e-78
+ 4 0       mt-nd1        1.88 0.127 0.377  1.07e-64
+ 5 0       mt-atp6       1.85 0.203 0.475  7.20e-47
+ 6 0       gnl3l         1.83 0.007 0.105  1.60e-44
+ 7 0       mt-nd2        1.81 0.11  0.364  2.54e-74
+ 8 0       mt-cyb        1.72 0.23  0.488  4.22e-36
+ 9 0       mt-nd5        1.69 0.095 0.346  8.06e-80
+10 0       mt-co3        1.59 0.35  0.57   9.83e- 6
+# ℹ 200 more rows</code></pre>
+<p>Dot plot of the top marker genes for each EmptyDrops cluster, ordered
+by the cluster they mark.</p>
+<pre class="r"><code>ed_marker_genes &lt;- unique(ed_markers_top$gene[order(ed_markers_top$cluster)])
+
+Seurat::DotPlot(seu_ed, features = ed_marker_genes) +
+  ggplot2::ggtitle(&quot;Top marker genes per EmptyDrops cluster&quot;) +
+  ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_marker_dotplot-1.png" width="1152" style="display: block; margin: auto;" /></p>
+</div>
+<div id="emptydrops-only-cells-per-cluster" class="section level3">
+<h3>EmptyDrops-only cells per cluster</h3>
+<p>Number of EmptyDrops-only cells in each cluster, stacked with the
+other cells in that cluster. Labels show the percentage of each cluster
+that is EmptyDrops-only.</p>
+<pre class="r"><code>ed_cluster_counts &lt;- data.frame(cluster = seu_ed$seurat_clusters,
+                                group   = seu_ed$ed_only) %&gt;%
+  count(cluster, group) %&gt;%
+  group_by(cluster) %&gt;%
+  mutate(pct = 100 * n / sum(n)) %&gt;%
+  ungroup()
+
+ed_cluster_counts</code></pre>
+<pre><code># A tibble: 36 × 4
+   cluster group               n    pct
+   &lt;fct&gt;   &lt;fct&gt;           &lt;int&gt;  &lt;dbl&gt;
+ 1 0       Other cells        72   3.18
+ 2 0       EmptyDrops only  2191  96.8 
+ 3 1       Other cells       340  37.3 
+ 4 1       EmptyDrops only   572  62.7 
+ 5 2       Other cells       287  35.4 
+ 6 2       EmptyDrops only   523  64.6 
+ 7 3       Other cells       746 100   
+ 8 4       Other cells       192  34.9 
+ 9 4       EmptyDrops only   358  65.1 
+10 5       Other cells       232  45.7 
+# ℹ 26 more rows</code></pre>
+<pre class="r"><code>ggplot(ed_cluster_counts, aes(cluster, n, fill = group)) +
+  geom_col() +
+  geom_text(aes(label = ifelse(group == &quot;EmptyDrops only&quot;, paste0(round(pct, 1), &quot;%&quot;), &quot;&quot;)),
+            position = position_stack(vjust = 0.5), size = 3) +
+  scale_fill_manual(values = c(&quot;Other cells&quot; = &quot;grey80&quot;,
+                               &quot;EmptyDrops only&quot; = method_colours[[&quot;EmptyDrops&quot;]])) +
+  scale_y_continuous(labels = comma) +
+  labs(x = &quot;EmptyDrops cluster&quot;, y = &quot;Cells&quot;, fill = NULL,
+       title = &quot;EmptyDrops clusters: EmptyDrops-only cells&quot;) +
+  plot_sizing_keep_legend</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_cluster_stacked-1.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+<div id="emptydrops-library-size-by-cluster" class="section level3">
+<h3>EmptyDrops library size by cluster</h3>
+<pre class="r"><code>ed_lib_df &lt;- data.frame(cluster = seu_ed$seurat_clusters,
+                        group   = seu_ed$ed_only,
+                        lib     = seu_ed$nCount_RNA)
+
+p_ed_lib_cluster &lt;- ggplot(ed_lib_df, aes(cluster, lib, fill = cluster)) +
+  geom_violin(scale = &quot;width&quot;, alpha = 0.6) +
+  geom_boxplot(width = 0.12, outlier.size = 0.2, fill = &quot;white&quot;) +
+  scale_y_log10(labels = comma) +
+  labs(x = &quot;EmptyDrops cluster&quot;, y = &quot;Library size (UMIs per cell)&quot;,
+       title = &quot;Library size by EmptyDrops cluster&quot;) +
+  plot_sizing_keep_legend +
+  theme(legend.position = &quot;none&quot;)
+
+p_ed_lib_group &lt;- ggplot(ed_lib_df, aes(cluster, lib, fill = group)) +
+  geom_boxplot(outlier.size = 0.2, position = position_dodge(width = 0.8)) +
+  scale_y_log10(labels = comma) +
+  scale_fill_manual(values = c(&quot;Other cells&quot; = &quot;grey70&quot;,
+                               &quot;EmptyDrops only&quot; = method_colours[[&quot;EmptyDrops&quot;]])) +
+  labs(x = &quot;EmptyDrops cluster&quot;, y = &quot;Library size (UMIs per cell)&quot;, fill = NULL,
+       title = &quot;Library size by cluster, split by EmptyDrops-only status&quot;) +
+  plot_sizing_keep_legend
+
+p_ed_lib_cluster</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_cluster_libsize-1.png" width="960" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>p_ed_lib_group</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_cluster_libsize-2.png" width="960" style="display: block; margin: auto;" /></p>
+</div>
+<div id="emptydrops-only-qc-metrics" class="section level3">
+<h3>EmptyDrops-only QC metrics</h3>
+<p>QC metrics for the EmptyDrops cells, comparing EmptyDrops-only cells
+against all other EmptyDrops cells.</p>
+<pre class="r"><code>seu_ed$percent_mito &lt;- Seurat::PercentageFeatureSet(seu_ed, pattern = mito_pattern)
+seu_ed$percent_ribo &lt;- Seurat::PercentageFeatureSet(seu_ed, pattern = ribo_pattern)
+
+qc_ed_long &lt;- data.frame(sample  = seu_ed$sample,
+                         group   = seu_ed$ed_only,
+                         sum     = seu_ed$nCount_RNA,
+                         detected = seu_ed$nFeature_RNA,
+                         subsets_mito_percent = seu_ed$percent_mito,
+                         subsets_ribo_percent = seu_ed$percent_ribo) %&gt;%
+  pivot_longer(-c(sample, group), names_to = &quot;metric&quot;, values_to = &quot;value&quot;)
+
+ggplot(qc_ed_long, aes(group, value, fill = group)) +
+  geom_violin(scale = &quot;width&quot;, alpha = 0.6) +
+  geom_boxplot(width = 0.12, outlier.size = 0.2, fill = &quot;white&quot;) +
+  facet_grid(metric ~ sample, scales = &quot;free_y&quot;) +
+  scale_fill_manual(values = c(&quot;Other cells&quot; = &quot;grey70&quot;,
+                               &quot;EmptyDrops only&quot; = method_colours[[&quot;EmptyDrops&quot;]])) +
+  labs(x = NULL, y = NULL,
+       title = &quot;QC metrics: EmptyDrops-only cells vs other EmptyDrops cells&quot;) +
+  plot_sizing_keep_legend +
+  theme(legend.position = &quot;none&quot;, axis.text.x = element_text(angle = 30, hjust = 1)) +
+  strip_fix</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/ed_only_qc-1.png" width="672" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="gene-expression-on-umap" class="section level2">
+<h2>Gene expression on UMAP</h2>
+<p>Log-normalised expression for each gene in
+<code>genes_to_plot</code>, split by sample, for CellRanger (top) and
+CellBender (bottom).</p>
+<pre class="r"><code>present &lt;- genes_to_plot[genes_to_plot %in% rownames(seu_cr)]
+missing &lt;- setdiff(genes_to_plot, present)
+if (length(missing) &gt; 0) message(&quot;Genes not found: &quot;, paste(missing, collapse = &quot;, &quot;))
+
+fp_cr &lt;- Seurat::FeaturePlot(seu_cr, features = present, reduction = &quot;umap&quot;, ncol = 2) +
+  patchwork::plot_annotation(title = &quot;CellRanger filtered cells&quot;)
+fp_cb &lt;- Seurat::FeaturePlot(seu_cb, features = present, reduction = &quot;umap&quot;, ncol = 2) +
+  patchwork::plot_annotation(title = &quot;CellBender filtered cells&quot;, theme=theme(plot.title = element_text(size=20)))</code></pre>
+<pre class="r"><code>fp_cr</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-3-1.png" width="960" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>fp_cb</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-3-2.png" width="960" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="session-info" class="section level1">
+<h1>Session Info</h1>
+<pre class="r"><code>sessionInfo()</code></pre>
+<pre><code>R version 4.5.0 (2025-04-11)
+Platform: aarch64-apple-darwin20
+Running under: macOS 27.2.1
+
+Matrix products: default
+BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib 
+LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+
+locale:
+[1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
+
+time zone: Australia/Melbourne
+tzcode source: internal
+
+attached base packages:
+[1] stats4    stats     graphics  grDevices datasets  utils     methods  
+[8] base     
+
+other attached packages:
+ [1] Seurat_6.0.0                SeuratObject_5.4.0         
+ [3] sp_2.2-4                    scran_1.38.1               
+ [5] here_1.0.2                  BiocParallel_1.44.0        
+ [7] scales_1.4.0                UpSetR_1.4.1               
+ [9] patchwork_1.3.2             lubridate_1.9.5            
+[11] forcats_1.0.1               stringr_1.5.1              
+[13] dplyr_1.2.1                 purrr_1.2.2                
+[15] readr_2.2.0                 tidyr_1.3.2                
+[17] tibble_3.3.1                tidyverse_2.0.0            
+[19] data.table_1.18.6.1         rhdf5_2.54.1               
+[21] hdf5r_1.3.16                Matrix_1.7-6               
+[23] scater_1.38.1               ggplot2_4.0.4              
+[25] scuttle_1.20.0              DropletUtils_1.30.0        
+[27] SingleCellExperiment_1.32.0 SummarizedExperiment_1.40.0
+[29] Biobase_2.70.0              GenomicRanges_1.62.1       
+[31] Seqinfo_1.0.0               IRanges_2.44.0             
+[33] S4Vectors_0.48.1            BiocGenerics_0.56.0        
+[35] generics_0.1.4              MatrixGenerics_1.22.0      
+[37] matrixStats_1.5.0           workflowr_1.7.1            
+
+loaded via a namespace (and not attached):
+  [1] RcppAnnoy_0.0.23          later_1.4.2              
+  [3] R.oo_1.27.1               fastDummies_1.7.6        
+  [5] lifecycle_1.0.5           edgeR_4.8.2              
+  [7] rprojroot_2.1.1           globals_0.20.0           
+  [9] processx_3.8.6            lattice_0.22-6           
+ [11] MASS_7.3-65               magrittr_2.0.3           
+ [13] limma_3.66.0              sass_0.4.10              
+ [15] rmarkdown_2.29            jquerylib_0.1.4          
+ [17] yaml_2.3.10               metapod_1.18.0           
+ [19] httpuv_1.6.16             sctransform_0.4.3        
+ [21] spam_2.11-4               cowplot_1.2.0            
+ [23] pbapply_1.7-5             RColorBrewer_1.1-3       
+ [25] abind_1.4-8               Rtsne_0.17               
+ [27] presto_1.1.0              R.utils_2.13.0           
+ [29] git2r_0.36.2              ggrepel_0.9.8            
+ [31] irlba_2.4.1               listenv_1.1.0            
+ [33] RSpectra_0.16-2           dqrng_0.4.1              
+ [35] parallelly_1.50.0         DelayedMatrixStats_1.32.0
+ [37] codetools_0.2-20          DelayedArray_0.36.1      
+ [39] tidyselect_1.2.1          farver_2.1.2             
+ [41] ScaledMatrix_1.18.0       viridis_0.6.5            
+ [43] jsonlite_2.0.0            BiocNeighbors_2.4.0      
+ [45] progressr_1.1.0           ggridges_0.5.7           
+ [47] tools_4.5.0               ica_1.0-3                
+ [49] Rcpp_1.1.2                glue_1.8.0               
+ [51] gridExtra_2.3.1           SparseArray_1.10.10      
+ [53] xfun_0.52                 HDF5Array_1.38.0         
+ [55] withr_3.0.3               BiocManager_1.30.27      
+ [57] fastmap_1.2.0             rhdf5filters_1.22.0      
+ [59] bluster_1.20.0            callr_3.7.6              
+ [61] digest_0.6.37             rsvd_2.0.0               
+ [63] timechange_0.4.0          R6_2.6.1                 
+ [65] scattermore_1.2           R.methodsS3_1.8.2        
+ [67] h5mread_1.2.1             utf8_1.2.6               
+ [69] pls_2.9-0                 renv_1.1.4               
+ [71] httr_1.4.7                S4Arrays_1.10.1          
+ [73] whisker_0.4.1             uwot_0.2.5               
+ [75] pkgconfig_2.0.3           gtable_0.3.6             
+ [77] S7_1.0.0                  XVector_0.50.0           
+ [79] htmltools_0.5.8.1         dotCall64_1.2            
+ [81] png_0.1-9                 knitr_1.50               
+ [83] rstudioapi_0.17.1         reshape2_1.4.5           
+ [85] tzdb_0.5.0                cachem_1.1.0             
+ [87] KernSmooth_2.23-26        parallel_4.5.0           
+ [89] vipor_0.4.7               pillar_1.11.1            
+ [91] grid_4.5.0                vctrs_0.7.3              
+ [93] RANN_2.6.3                promises_1.3.3           
+ [95] BiocSingular_1.26.1       beachmat_2.26.0          
+ [97] cluster_2.1.8.1           beeswarm_0.4.0           
+ [99] evaluate_1.0.3            cli_3.6.5                
+[101] locfit_1.5-9.12           compiler_4.5.0           
+[103] rlang_1.3.0               future.apply_1.21.0      
+[105] labeling_0.4.3            ps_1.9.1                 
+[107] getPass_0.2-4             plyr_1.8.9               
+[109] fs_1.6.6                  ggbeeswarm_0.7.3         
+[111] stringi_1.8.7             viridisLite_0.4.3        
+[113] RcppHNSW_0.7.0            hms_1.1.4                
+[115] sparseMatrixStats_1.22.0  bit64_4.8.6              
+[117] future_1.82.0             Rhdf5lib_1.32.0          
+[119] statmod_1.5.2             igraph_2.3.4             
+[121] bslib_0.9.0               bit_4.6.0                </code></pre>
+<br>
+<p>
+<button type="button" class="btn btn-default btn-workflowr btn-workflowr-sessioninfo" data-toggle="collapse" data-target="#workflowr-sessioninfo" style="display: block;">
+<span class="glyphicon glyphicon-wrench" aria-hidden="true"></span>
+Session information
+</button>
+</p>
+<div id="workflowr-sessioninfo" class="collapse">
+<pre class="r"><code>sessionInfo()</code></pre>
+<pre><code>R version 4.5.0 (2025-04-11)
+Platform: aarch64-apple-darwin20
+Running under: macOS 27.2.1
+
+Matrix products: default
+BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib 
+LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+
+locale:
+[1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
+
+time zone: Australia/Melbourne
+tzcode source: internal
+
+attached base packages:
+[1] stats4    stats     graphics  grDevices datasets  utils     methods  
+[8] base     
+
+other attached packages:
+ [1] Seurat_6.0.0                SeuratObject_5.4.0         
+ [3] sp_2.2-4                    scran_1.38.1               
+ [5] here_1.0.2                  BiocParallel_1.44.0        
+ [7] scales_1.4.0                UpSetR_1.4.1               
+ [9] patchwork_1.3.2             lubridate_1.9.5            
+[11] forcats_1.0.1               stringr_1.5.1              
+[13] dplyr_1.2.1                 purrr_1.2.2                
+[15] readr_2.2.0                 tidyr_1.3.2                
+[17] tibble_3.3.1                tidyverse_2.0.0            
+[19] data.table_1.18.6.1         rhdf5_2.54.1               
+[21] hdf5r_1.3.16                Matrix_1.7-6               
+[23] scater_1.38.1               ggplot2_4.0.4              
+[25] scuttle_1.20.0              DropletUtils_1.30.0        
+[27] SingleCellExperiment_1.32.0 SummarizedExperiment_1.40.0
+[29] Biobase_2.70.0              GenomicRanges_1.62.1       
+[31] Seqinfo_1.0.0               IRanges_2.44.0             
+[33] S4Vectors_0.48.1            BiocGenerics_0.56.0        
+[35] generics_0.1.4              MatrixGenerics_1.22.0      
+[37] matrixStats_1.5.0           workflowr_1.7.1            
+
+loaded via a namespace (and not attached):
+  [1] RcppAnnoy_0.0.23          later_1.4.2              
+  [3] R.oo_1.27.1               fastDummies_1.7.6        
+  [5] lifecycle_1.0.5           edgeR_4.8.2              
+  [7] rprojroot_2.1.1           globals_0.20.0           
+  [9] processx_3.8.6            lattice_0.22-6           
+ [11] MASS_7.3-65               magrittr_2.0.3           
+ [13] limma_3.66.0              sass_0.4.10              
+ [15] rmarkdown_2.29            jquerylib_0.1.4          
+ [17] yaml_2.3.10               metapod_1.18.0           
+ [19] httpuv_1.6.16             sctransform_0.4.3        
+ [21] spam_2.11-4               cowplot_1.2.0            
+ [23] pbapply_1.7-5             RColorBrewer_1.1-3       
+ [25] abind_1.4-8               Rtsne_0.17               
+ [27] presto_1.1.0              R.utils_2.13.0           
+ [29] git2r_0.36.2              ggrepel_0.9.8            
+ [31] irlba_2.4.1               listenv_1.1.0            
+ [33] RSpectra_0.16-2           dqrng_0.4.1              
+ [35] parallelly_1.50.0         DelayedMatrixStats_1.32.0
+ [37] codetools_0.2-20          DelayedArray_0.36.1      
+ [39] tidyselect_1.2.1          farver_2.1.2             
+ [41] ScaledMatrix_1.18.0       viridis_0.6.5            
+ [43] jsonlite_2.0.0            BiocNeighbors_2.4.0      
+ [45] progressr_1.1.0           ggridges_0.5.7           
+ [47] tools_4.5.0               ica_1.0-3                
+ [49] Rcpp_1.1.2                glue_1.8.0               
+ [51] gridExtra_2.3.1           SparseArray_1.10.10      
+ [53] xfun_0.52                 HDF5Array_1.38.0         
+ [55] withr_3.0.3               BiocManager_1.30.27      
+ [57] fastmap_1.2.0             rhdf5filters_1.22.0      
+ [59] bluster_1.20.0            callr_3.7.6              
+ [61] digest_0.6.37             rsvd_2.0.0               
+ [63] timechange_0.4.0          R6_2.6.1                 
+ [65] scattermore_1.2           R.methodsS3_1.8.2        
+ [67] h5mread_1.2.1             utf8_1.2.6               
+ [69] pls_2.9-0                 renv_1.1.4               
+ [71] httr_1.4.7                S4Arrays_1.10.1          
+ [73] whisker_0.4.1             uwot_0.2.5               
+ [75] pkgconfig_2.0.3           gtable_0.3.6             
+ [77] S7_1.0.0                  XVector_0.50.0           
+ [79] htmltools_0.5.8.1         dotCall64_1.2            
+ [81] png_0.1-9                 knitr_1.50               
+ [83] rstudioapi_0.17.1         reshape2_1.4.5           
+ [85] tzdb_0.5.0                cachem_1.1.0             
+ [87] KernSmooth_2.23-26        parallel_4.5.0           
+ [89] vipor_0.4.7               pillar_1.11.1            
+ [91] grid_4.5.0                vctrs_0.7.3              
+ [93] RANN_2.6.3                promises_1.3.3           
+ [95] BiocSingular_1.26.1       beachmat_2.26.0          
+ [97] cluster_2.1.8.1           beeswarm_0.4.0           
+ [99] evaluate_1.0.3            cli_3.6.5                
+[101] locfit_1.5-9.12           compiler_4.5.0           
+[103] rlang_1.3.0               future.apply_1.21.0      
+[105] labeling_0.4.3            ps_1.9.1                 
+[107] getPass_0.2-4             plyr_1.8.9               
+[109] fs_1.6.6                  ggbeeswarm_0.7.3         
+[111] stringi_1.8.7             viridisLite_0.4.3        
+[113] RcppHNSW_0.7.0            hms_1.1.4                
+[115] sparseMatrixStats_1.22.0  bit64_4.8.6              
+[117] future_1.82.0             Rhdf5lib_1.32.0          
+[119] statmod_1.5.2             igraph_2.3.4             
+[121] bslib_0.9.0               bit_4.6.0                </code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+
+<!-- Adjust MathJax settings so that all math formulae are shown using
+TeX fonts only; see
+https://docs.mathjax.org/en/latest/web/configuration.html. This will make
+the presentation more consistent at the cost of the webpage sometimes
+taking slightly longer to load. Note that this only works because the
+footer is added to webpages before the MathJax javascript. -->
+<script type="text/x-mathjax-config">
+  MathJax.Hub.Config({
+    "HTML-CSS": { availableFonts: ["TeX"] }
+  });
+</script>
+
+
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2,h3",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = true;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

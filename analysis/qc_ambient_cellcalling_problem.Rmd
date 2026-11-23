@@ -1115,15 +1115,18 @@ missing <- setdiff(genes_to_plot, present)
 if (length(missing) > 0) message("Genes not found: ", paste(missing, collapse = ", "))
 
 fp_cr <- Seurat::FeaturePlot(seu_cr, features = present, reduction = "umap", ncol = 2) +
-  patchwork::plot_annotation(title = "CellRanger filtered cells")
+  patchwork::plot_annotation(title = "CellRanger filtered cells",theme=theme(plot.title = element_text(size=20, face="bold")))
 fp_cb <- Seurat::FeaturePlot(seu_cb, features = present, reduction = "umap", ncol = 2) +
-  patchwork::plot_annotation(title = "CellBender filtered cells", theme=theme(plot.title = element_text(size=20)))
+  patchwork::plot_annotation(title = "CellBender filtered cells", theme=theme(plot.title = element_text(size=20, face="bold")))
+fp_ed <- Seurat::FeaturePlot(seu_ed, features = present, reduction = "umap", ncol = 2) +
+  patchwork::plot_annotation(title = "CellBender filtered cells", theme=theme(plot.title = element_text(size=20, face="bold")))
 ```
 
 
-```{r, fig.height = 30, fig.width=10}
+```{r, fig.height = 15, fig.width=10}
 fp_cr
 fp_cb
+fp_ed
 ```
 
 

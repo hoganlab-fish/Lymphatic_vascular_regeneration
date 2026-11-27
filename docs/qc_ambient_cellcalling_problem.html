@@ -353,7 +353,7 @@ div.tocify {
 <h1 class="title toc-ignore">scRNA-seq QC and Cell Calling Comparison:
 CellRanger vs CellBender vs EmptyDrops</h1>
 <h4 class="author">Michelle Meier</h4>
-<h4 class="date">24. November 2026</h4>
+<h4 class="date">27. November 2026</h4>
 
 </div>
 
@@ -382,7 +382,7 @@ class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span>
 <div class="tab-content">
 <div id="summary" class="tab-pane fade in active">
 <p>
-<strong>Last updated:</strong> 2026-11-24
+<strong>Last updated:</strong> 2026-11-27
 </p>
 <p>
 <strong>Checks:</strong> <span
@@ -513,13 +513,13 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongf3a240c">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstronga6ba9c8">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> f3a240c
+aria-hidden="true"></span> <strong>Repository version:</strong> a6ba9c8
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrongf3a240c"
+<div id="strongRepositoryversionstronga6ba9c8"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -528,7 +528,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version f3a240c.
+The results in this page were generated with repository version a6ba9c8.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -546,16 +546,19 @@ Ignored files:
     Ignored:    .DS_Store
     Ignored:    .Rhistory
     Ignored:    .Rproj.user/
-    Ignored:    data/.DS_Store
+    Ignored:    data/cellbender/
+    Ignored:    data/cellranger/
+    Ignored:    output/.DS_Store
+    Ignored:    output/data/
+    Ignored:    renv/
 
 Untracked files:
-    Untracked:  data/cellbender/
-    Untracked:  data/cellranger/
+    Untracked:  analysis/pre_processing_lymphatic_regeneration_level_01.Rmd
     Untracked:  renv.lock
-    Untracked:  renv/
 
 Unstaged changes:
     Modified:   .Rprofile
+    Modified:   .gitignore
 
 </code></pre>
 <p>
@@ -601,6 +604,40 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+a6ba9c8
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+<td>
+wflow_publish("analysis/qc_ambient_cellcalling_problem.Rmd")
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+51ea6a4
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -1540,6 +1577,17 @@ Date
 <tbody>
 <tr>
 <td>
+51ea6a4
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+<tr>
+<td>
 d1d4535
 </td>
 <td>
@@ -2269,6 +2317,103 @@ Michelle Meier
 </table>
 </div>
 </div>
+<p>Graph-based clustering of the CellRanger cells (Seurat’s Louvain
+method on the first PCs), shown on the CellRanger UMAP.</p>
+<pre class="r"><code>cr_cluster_res &lt;- 0.5   # increase for more clusters
+
+set.seed(42)
+seu_cr &lt;- Seurat::FindNeighbors(seu_cr, reduction = &quot;pca&quot;, dims = 1:n_pcs, verbose = FALSE)
+seu_cr &lt;- Seurat::FindClusters(seu_cr, resolution = cr_cluster_res, verbose = FALSE)</code></pre>
+<pre class="r"><code>Seurat::DimPlot(seu_cr, reduction = &quot;umap&quot;, group.by = &quot;seurat_clusters&quot;, label = TRUE) +
+  ggplot2::ggtitle(&quot;CellRanger UMAP: clusters&quot;)</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-2-1.png" width="480" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-2-1">
+Past versions of unnamed-chunk-2-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-2-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+d1d4535
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<pre class="r"><code>known_markers &lt;- c(&quot;fli1a&quot;, &quot;kdrl&quot;, &quot;dll4&quot;,&quot;flt1&quot;,  &quot;cdh5&quot;, &quot;cdh6&quot;, &quot;lyve1b&quot;, &quot;prox1a&quot;, &quot;flt4&quot;, &quot;mki67&quot;, &quot;pcna&quot;)
+
+present_known &lt;- known_markers[known_markers %in% rownames(seu_cb)]
+missing_known &lt;- setdiff(known_markers, present_known)
+if (length(missing_known) &gt; 0) message(&quot;Markers not found: &quot;, paste(missing_known, collapse = &quot;, &quot;))
+
+Idents(seu_cr) &lt;- &quot;seurat_clusters&quot;
+
+Seurat::DotPlot(seu_cr, features = present_known) +
+  ggplot2::ggtitle(&quot;Lymphatic and endothelial markers per CellBender cluster&quot;) +
+  ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cb_known_marker_dotplot-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>Number of CellRanger cells in each cluster.</p>
+<pre class="r"><code>cr_cluster_n &lt;- as.data.frame(table(cluster = seu_cr$seurat_clusters,
+                                    sample  = seu_cr$sample))
+
+ggplot(cr_cluster_n, aes(cluster, Freq, fill = sample)) +
+  geom_col() +
+  geom_text(aes(label = comma(Freq)), position = position_stack(vjust = 0.5), size = 3.5) +
+  scale_y_continuous(labels = comma, expand = expansion(mult = c(0, 0.1))) +
+  labs(x = &quot;CellRanger cluster&quot;, y = &quot;Cells&quot;, fill = NULL,
+       title = &quot;Cells per CellRanger cluster&quot;) +
+  plot_sizing_keep_legend</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cr_cluster_barplot-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>Library size (UMIs per cell, <code>nCount_RNA</code>) for each
+CellRanger cluster, then the same split by sample.</p>
+<pre class="r"><code>cr_lib_df &lt;- data.frame(cluster = seu_cr$seurat_clusters,
+                        sample  = seu_cr$sample,
+                        lib     = seu_cr$nCount_RNA)
+
+p_cr_lib_cluster &lt;- ggplot(cr_lib_df, aes(cluster, lib, fill = cluster)) +
+  geom_violin(scale = &quot;width&quot;, alpha = 0.6) +
+  geom_boxplot(width = 0.12, outlier.size = 0.2, fill = &quot;white&quot;) +
+  scale_y_log10(labels = comma) +
+  labs(x = &quot;CellRanger cluster&quot;, y = &quot;Library size (UMIs per cell)&quot;,
+       title = &quot;Library size by CellRanger cluster&quot;) +
+  plot_sizing_keep_legend +
+  theme(legend.position = &quot;none&quot;)
+
+p_cr_lib_sample &lt;- ggplot(cr_lib_df, aes(cluster, lib, fill = sample)) +
+  geom_boxplot(outlier.size = 0.2, position = position_dodge(width = 0.8)) +
+  scale_y_log10(labels = comma) +
+  labs(x = &quot;CellRanger cluster&quot;, y = &quot;Library size (UMIs per cell)&quot;, fill = NULL,
+       title = &quot;Library size by CellRanger cluster, split by sample&quot;) +
+  plot_sizing_keep_legend
+
+p_cr_lib_cluster</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cr_cluster_libsize-1.png" width="960" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>p_cr_lib_sample</code></pre>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/cr_cluster_libsize-2.png" width="960" style="display: block; margin: auto;" /></p>
 </div>
 <div id="cellbender-only-cells-on-the-cellbender-umap"
 class="section level2">
@@ -2401,13 +2546,13 @@ table(seu_cb$seurat_clusters, seu_cb$sample)</code></pre>
   9       8         32</code></pre>
 <pre class="r"><code>Seurat::DimPlot(seu_cb, reduction = &quot;umap&quot;, group.by = &quot;seurat_clusters&quot;, label = TRUE) +
   ggplot2::ggtitle(&quot;CellBender UMAP: clusters&quot;)</code></pre>
-<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-2-1.png" width="480" style="display: block; margin: auto;" /></p>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-3-1.png" width="480" style="display: block; margin: auto;" /></p>
 <p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-2-1">
-Past versions of unnamed-chunk-2-1.png
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-3-1">
+Past versions of unnamed-chunk-3-1.png
 </button>
 </p>
-<div id="fig-unnamed-chunk-2-1" class="collapse">
+<div id="fig-unnamed-chunk-3-1" class="collapse">
 <div class="table-responsive">
 <table class="table table-condensed table-hover">
 <thead>
@@ -2426,6 +2571,17 @@ Date
 <tbody>
 <tr>
 <td>
+e8b3dfb
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+</tr>
+<tr>
+<td>
 d1d4535
 </td>
 <td>
@@ -2442,7 +2598,7 @@ Michelle Meier
 <p>Marker genes for each CellBender cluster (Wilcoxon rank-sum test,
 positive markers only). Top markers per cluster are shown by log fold
 change.</p>
-<pre class="r"><code>Idents(seu_cb) &lt;- &quot;seurat_clusters&quot;
+<pre class="r"><code>Idents(seu_cb) &lt;- seu_cb$seurat_clusters
 
 cb_markers &lt;- Seurat::FindAllMarkers(seu_cb,
                                      only.pos = TRUE,
@@ -2577,6 +2733,12 @@ Michelle Meier
 </table>
 </div>
 </div>
+<p>It doesn’t really look like the increased number of cells CellBender
+calls actually capture anything of interest. On the contrary, looks like
+its just giving s a bunch of cells with high mito (cluster 3) or
+increases cluster 0 which doesn’t really have any biological signal.
+Also, the library size for those cells is quite small, I don’t see how
+that could be real signal.</p>
 <p>Library size (UMIs per cell, <code>nCount_RNA</code>) for each
 CellBender cluster, then the same split by CellBender-only status.</p>
 <pre class="r"><code>lib_df &lt;- data.frame(cluster = seu_cb$seurat_clusters,
@@ -2678,12 +2840,6 @@ Michelle Meier
 </table>
 </div>
 </div>
-<p>It doesn’t really look like the increased number of cells CellBender
-calls actually capture anything of interest. On the contrary, looks like
-its just giving s a bunch of cells with high mito (cluster 3) or
-increases cluster 0 which doesn’t really have any biological signal.
-Also, the library size for those cells is quite small, I don’t see how
-that could be real signal.</p>
 </div>
 <div id="qc-metrics-cellbender-only-cells-vs-other-cellbender-cells"
 class="section level2">
@@ -2913,7 +3069,7 @@ Michelle Meier
 <p>Marker genes for each EmptyDrops cluster (Wilcoxon rank-sum test,
 positive markers only). Top markers per cluster are shown by log fold
 change.</p>
-<pre class="r"><code>Idents(seu_ed) &lt;- &quot;seurat_clusters&quot;
+<pre class="r"><code>Idents(seu_ed) &lt;- seu_ed$seurat_clusters
 
 ed_markers &lt;- Seurat::FindAllMarkers(seu_ed,
                                      only.pos = TRUE,
@@ -3249,144 +3405,11 @@ fp_cb &lt;- Seurat::FeaturePlot(seu_cb, features = present, reduction = &quot;um
 fp_ed &lt;- Seurat::FeaturePlot(seu_ed, features = present, reduction = &quot;umap&quot;, ncol = 2) +
   patchwork::plot_annotation(title = &quot;CellBender filtered cells&quot;, theme=theme(plot.title = element_text(size=20, face=&quot;bold&quot;)))</code></pre>
 <pre class="r"><code>fp_cr</code></pre>
-<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-3-1.png" width="960" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-3-1">
-Past versions of unnamed-chunk-3-1.png
-</button>
-</p>
-<div id="fig-unnamed-chunk-3-1" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-e8b3dfb
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-11-24
-</td>
-</tr>
-<tr>
-<td>
-d1d4535
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-11-24
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-4-1.png" width="960" style="display: block; margin: auto;" /></p>
 <pre class="r"><code>fp_cb</code></pre>
-<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-3-2.png" width="960" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-3-2">
-Past versions of unnamed-chunk-3-2.png
-</button>
-</p>
-<div id="fig-unnamed-chunk-3-2" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-e8b3dfb
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-11-24
-</td>
-</tr>
-<tr>
-<td>
-d1d4535
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-11-24
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-4-2.png" width="960" style="display: block; margin: auto;" /></p>
 <pre class="r"><code>fp_ed</code></pre>
-<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-3-3.png" width="960" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-3-3">
-Past versions of unnamed-chunk-3-3.png
-</button>
-</p>
-<div id="fig-unnamed-chunk-3-3" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-e8b3dfb
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-11-24
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
+<p><img src="figure/qc_ambient_cellcalling_problem.Rmd/unnamed-chunk-4-3.png" width="960" style="display: block; margin: auto;" /></p>
 </div>
 </div>
 <div id="session-info" class="section level1">

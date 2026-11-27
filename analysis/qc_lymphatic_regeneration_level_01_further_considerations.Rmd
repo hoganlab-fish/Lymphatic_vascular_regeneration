@@ -1,0 +1,1470 @@
+---
+title: "Pre-processing of lymphatic regeneration dataset to level 01"
+author: "Michelle Meier"
+date: "`r format(Sys.time(), '%d. %B %Y')`"
+output: workflowr::wflow_html
+editor_options:
+  chunk_output_type: inline
+---
+
+
+# Introduction
+
+This markdown processes the cellranger output for the lymphatic regeneration dataset to level 01 (all cells, QC filtered). 
+
+Dataset specs:
+
+- 2 animals with transplants -> 1 sample ("transplant" or "MUT")
+
+- 2 control animals -> 1 sample ("control" or "WT")
+
+- 21dpf
+
+- FACS: transplant: -70prox1a:eGFP+, lyve1b+ ; control: -70prox1a:eGFP+
+
+Note: There were some cellranger warnings about potential ambient RNA + poor cell calling. We did an investigation into this by looking at CellBender cleaned data, and exploring alternative methods of cell calling [here](qc_ambient_cellcalling_problem.Rmd). CellBender also produced warnings, not giving us confidence that the correction worked well. As using ambient RNA correction or a different cell calling tool did not appear to improve the selected cells, we decided to move on using cellranger provided output. 
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center"
+)
+```
+
+## Libraries
+
+```{r libraries}
+suppressPackageStartupMessages({
+  library(DropletUtils)
+  library(SingleCellExperiment)
+  library(scater)
+  library(scuttle)
+  library(Matrix)
+  library(hdf5r)
+  library(rhdf5)
+  library(data.table)
+  library(tidyverse)
+  library(patchwork)
+  library(UpSetR)
+  library(scales)
+  library(BiocParallel)
+  library(here)
+  library(scran)
+  library(Seurat)
+  library(ggpubr)
+  library(scDblFinder)
+})
+```
+
+## Plotting settings
+
+```{r plotting_settings}
+plot_sizing <- theme_bw() + theme(axis.title = element_text(size = 18),
+        axis.text = element_text(size = 16, colour = "black"),
+        plot.title = element_text(size = 20, face = "italic"),
+        plot.subtitle = element_text(size = 18, face = "bold"),
+        legend.text = element_text(size = 14),
+        legend.title = element_blank())
+
+plot_sizing_keep_legend <- theme_bw() + theme(axis.title = element_text(size = 18),
+        axis.text = element_text(size = 16, colour = "black"),
+        plot.title = element_text(size = 22),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16))
+
+rotate_x <- theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+
+strip_fix <- theme(strip.background = element_rect(fill = "white"),
+                   strip.text = element_text(size = 14))
+```
+
+
+## Data paths
+
+Edit the paths and parameters in this block only.
+
+```{r config}
+# ---- Sample definitions ----
+
+samples <- list(
+  transplant = list(
+    name           = "transplant",
+    cellranger     = here(here("data/cellranger/transplant/filtered_feature_bc_matrix")),
+    cellranger_raw     = here(here("data/cellranger/transplant/raw_feature_bc_matrix")),
+    molecule_info  = here(here("data/cellranger/transplant/molecule_info.h5")) #for splicing
+  ),
+  control = list(
+    name           = "control",
+    cellranger     = here(here("data/cellranger/control/filtered_feature_bc_matrix")),
+    cellranger_raw     = here(here("data/cellranger/control/raw_feature_bc_matrix")),
+    molecule_info  = here(here("data/cellranger/control/molecule_info.h5")) #for splicing
+  )
+)
+
+# Gene annotation for mito / ribo detection (zebrafish, lowercase symbols)
+mito_pattern <- "^mt-"        # mt-nd1, mt-co1, mt-atp6, etc.
+ribo_pattern <- "^rp[sl]"     # rpl*, rps* (also catches rpsa, rplp0, rplp2l)
+
+out_dir <- here("output/data/")
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+```
+
+
+# Read data
+
+## CellRanger
+
+```{r read_cellranger}
+read_cr <- function(path) {
+  counts <- Read10X(path)
+  seurat <- Seurat::CreateSeuratObject(counts = counts)
+}
+
+cr_filtered <- lapply(samples, function(s) read_cr(s$cellranger))
+
+names(cr_filtered) <- names(samples)
+```
+
+## Intron / exon fractions from molecule_info.h5
+
+As we've got some QC concerns around cell calling and potential ambient RNA, we will include an additional QC metric for filtering of cells which is the intron and exon fractions. They can help guide whether a cell has undergone apoptosis or necrosis. 
+
+Unique UMIs are counted per barcode for each `umi_type`, where `umi_type` 0 is intronic and 1 is exonic. Only molecules with `count > 0` are kept. Counts are summarised per barcode rather than per feature.
+
+```{r molecule_splicing}
+#function by lachlan cain
+read_molecule_splicing <- function(mol_path, mito_pattern) {
+  feats <- rhdf5::h5read(mol_path, "features", bit64conversion = "double")
+  bcs   <- rhdf5::h5read(mol_path, "barcodes", bit64conversion = "double")
+
+  mi <- data.table::data.table(
+    barcode_idx = rhdf5::h5read(mol_path, "barcode_idx", bit64conversion = "double"),
+    gem_group   = rhdf5::h5read(mol_path, "gem_group",   bit64conversion = "double"),
+    feature_idx = rhdf5::h5read(mol_path, "feature_idx", bit64conversion = "double"),
+    umi         = rhdf5::h5read(mol_path, "umi",         bit64conversion = "double"),
+    count       = rhdf5::h5read(mol_path, "count",       bit64conversion = "double"),
+    umi_type    = rhdf5::h5read(mol_path, "umi_type",    bit64conversion = "double")
+  )
+
+  mi <- mi[count > 0]
+  if (nrow(mi) == 0) stop("No molecules with count > 0 in ", mol_path)
+
+  # Unique UMIs per barcode / feature / umi_type
+  mi <- unique(mi[, .(barcode_idx, gem_group, feature_idx, umi, umi_type)])
+
+  # Unique UMIs per barcode, split by intron (0) and exon (1)
+  umi_wide <- mi[, .N, by = .(barcode_idx, gem_group, umi_type)]
+  umi_wide <- data.table::dcast(umi_wide, barcode_idx + gem_group ~ umi_type,
+                                value.var = "N", fill = 0)
+  if (!"0" %in% names(umi_wide)) umi_wide[, `0` := 0L]
+  if (!"1" %in% names(umi_wide)) umi_wide[, `1` := 0L]
+  data.table::setnames(umi_wide, c("0", "1"), c("intron_umi", "exon_umi"))
+
+  # Exonic UMIs from mitochondrial genes
+  is_mito_feat <- grepl(mito_pattern, feats$name)
+  mito_ex <- mi[umi_type == 1 & is_mito_feat[feature_idx + 1],
+                .N, by = .(barcode_idx, gem_group)]
+  data.table::setnames(mito_ex, "N", "exon_mito_umi")
+  umi_wide <- merge(umi_wide, mito_ex, by = c("barcode_idx", "gem_group"), all.x = TRUE)
+  umi_wide[is.na(exon_mito_umi), exon_mito_umi := 0L]
+
+  # Barcode names matching read10xCounts output, e.g. "AAACCTG...-1"
+  umi_wide[, barcode := paste0(bcs[barcode_idx + 1], "-", gem_group)]
+
+  umi_wide[, `:=`(
+    exon_fraction   = exon_umi / (exon_umi + intron_umi),  # splicing ratio
+    intron_fraction = intron_umi / (exon_umi + intron_umi),
+    pct_mito_exonic = 100 * exon_mito_umi / exon_umi
+  )]
+
+  if (sum(umi_wide$intron_umi) == 0) {
+    warning("No intronic UMIs in ", mol_path,
+            ". Check whether Cell Ranger was run with --include-introns; ",
+            "splicing metrics will be 0 or NaN.")
+  }
+
+  umi_wide[, .(barcode, intron_umi, exon_umi, exon_mito_umi,
+               exon_fraction, intron_fraction, pct_mito_exonic)]
+}
+
+molecule_metrics <- lapply(names(samples), function(nm) {
+  read_molecule_splicing(samples[[nm]]$molecule_info, mito_pattern) %>%
+    as_tibble() %>%
+    mutate(sample = nm)
+}) %>% bind_rows()
+
+# Add splicing / intron-exon metrics to each Seurat object in cr_filtered.
+# Barcodes are matched per sample; cells with no molecule_info entry get NA.
+add_splicing_metadata <- function(seu, sample_name) {
+  met <- molecule_metrics %>%
+    filter(sample == sample_name) %>%
+    select(barcode, intron_umi, exon_umi, exon_mito_umi,
+           splicing_ratio = exon_fraction,
+           intron_fraction, pct_mito_exonic)
+
+  md <- tibble(barcode = colnames(seu)) %>%
+    left_join(met, by = "barcode") %>%
+    column_to_rownames("barcode")
+
+  n_missing <- sum(is.na(md$exon_umi))
+  if (n_missing > 0) {
+    warning(n_missing, " cells in '", sample_name,
+            "' have no molecule_info match and will have NA splicing metrics.")
+  }
+
+  AddMetaData(seu, metadata = md)
+}
+
+cr_filtered <- lapply(names(cr_filtered), function(nm) {
+  add_splicing_metadata(cr_filtered[[nm]], nm)
+})
+names(cr_filtered) <- names(samples)
+```
+
+## add % mito and ribo
+
+```{r}
+
+cr_filtered <- lapply(cr_filtered, function(seurat){
+  seurat$`percent.mt` <- PercentageFeatureSet(seurat,
+                                                pattern = mito_pattern)
+  seurat$`percent.ribo` <- PercentageFeatureSet(seurat,
+                                                pattern = ribo_pattern)
+  
+  return(seurat)
+})
+
+```
+
+## Add sample name
+
+```{r}
+cr_filtered$transplant$SampleName <- "transplant"
+cr_filtered$control$SampleName <- "control"
+```
+
+
+
+# Visualisation of QC metrics
+
+## Density plots
+
+```{r}
+make_density_plots <- function(seurat){
+  plot_list <- list()
+
+  #ncount
+  p1 <- ggplot(seurat@meta.data, aes(x=log10(nCount_RNA))) + 
+    geom_histogram(aes(y = after_stat(density)), colour="black", fill="white")+
+    geom_density(alpha=.2, fill="#FF6666")+ xlab('log10(count)') +
+    plot_sizing + ggtitle(sprintf("Library size, %s", seurat$SampleName))
+  
+  #nfeat
+  p2 <- ggplot(seurat@meta.data, aes(x=log10(nFeature_RNA))) + 
+    geom_histogram(aes(y = after_stat(density)), colour="black", fill="white")+
+    geom_density(alpha=.2, fill="#FF6666")+ xlab('log10(nfeature)') +
+    plot_sizing + ggtitle(sprintf("#features, %s", seurat$SampleName))
+  
+  #mito
+  p3 <- ggplot(seurat@meta.data, aes(x=percent.mt)) + 
+    geom_histogram(aes(y = after_stat(density)), colour="black", fill="white")+
+    geom_density(alpha=.2, fill="#FF6666")+ xlab('percent.mt') +
+    plot_sizing + ggtitle(sprintf("mito, %s", seurat$SampleName))
+  
+  #ribo
+  p4 <- ggplot(seurat@meta.data, aes(x=percent.ribo)) + 
+    geom_histogram(aes(y = after_stat(density)), colour="black", fill="white")+
+    geom_density(alpha=.2, fill="#FF6666")+ xlab('percent.mt') +
+    plot_sizing + ggtitle(sprintf("ribo, %s", seurat$SampleName))
+  
+  #exon
+  p5 <- ggplot(seurat@meta.data, aes(x=splicing_ratio)) + 
+    geom_histogram(aes(y = after_stat(density)), colour="black", fill="white")+
+    geom_density(alpha=.2, fill="#FF6666")+ xlab('exon fraction') +
+    plot_sizing + ggtitle(sprintf("exon fraction, %s", seurat$SampleName))
+  
+  return(p1+p2+p3+p4+p5+ plot_layout(ncol=1))
+  
+}
+```
+
+
+```{r, fig.width=10, fig.height=20}
+plot_list <- lapply(cr_filtered, make_density_plots)
+
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = "collect")
+```
+
+## Scatter plots
+
+```{r}
+make_correlation_plots <- function(seurat){
+  meta <- seurat@meta.data %>% 
+    mutate(., log10ncount = log10(nCount_RNA),
+              log10nfeat = log10(nFeature_RNA))
+  
+  #ncount
+  p1 <- ggscatter(meta, x = "log10ncount", y = "log10nfeat",
+          add = "reg.line",                                 
+          conf.int = TRUE,                                
+          add.params = list(color = "red4",
+                            fill = "lightgray")) +
+    plot_sizing + ylab("log10(#features)") + xlab("log10(nCount)") +
+    stat_cor(method = "spearman", label.x = 2.5, label.y = 4, size = 5) +
+    ggtitle(sprintf("Lib size vs #features", seurat$SampleName))
+  
+  #mito
+  p2 <- ggscatter(meta, x = "log10ncount", y = "percent.mt",
+          add = "reg.line",                                 
+          conf.int = TRUE,                                
+          add.params = list(color = "red4",
+                            fill = "lightgray")) +
+    plot_sizing + ylab("%mito") + xlab("log10(nCount)") +
+    stat_cor(method = "spearman", label.x = 2.5, label.y = 35, size = 5) +
+    ggtitle(sprintf("Lib size vs mito", seurat$SampleName))
+  
+  #ribo
+  p3 <- ggscatter(meta, x = "log10ncount", y = "percent.ribo",
+          add = "reg.line",                                 
+          conf.int = TRUE,                                
+          add.params = list(color = "red4",
+                            fill = "lightgray")) +
+    plot_sizing + ylab("%ribo") + xlab("log10(nCount)") +
+    stat_cor(method = "spearman", label.x = 2.5, label.y = 45, size = 5) +
+    ggtitle(sprintf("Lib size vs ribo", seurat$SampleName))
+
+  
+  return(p1+p2+p3+ plot_layout(ncol=1))
+  
+}
+```
+
+
+```{r, fig.width=10, fig.height=15}
+plot_list <- lapply(cr_filtered, make_correlation_plots)
+
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = "collect")
+```
+
+
+Make splicing scatterplots
+
+```{r}
+make_splicing_plots <- function(seurat){
+  meta <- seurat@meta.data
+  
+  p1 <- ggplot(meta, aes(intron_umi, exon_umi, colour = intron_fraction)) +
+  geom_point(size = 0.3, alpha = 0.6) +
+  scale_x_log10(labels = comma) +
+  scale_y_log10(labels = comma) +
+  scale_colour_viridis_c(name = "Intron\nfraction") +
+  labs(x = "Intronic UMIs", y = "Exonic UMIs",
+       title = "Intronic vs exonic UMIs") +
+  plot_sizing_keep_legend +
+  strip_fix
+
+  p2 <- ggplot(meta, aes(nCount_RNA, intron_fraction, colour = intron_fraction)) +
+    geom_point(size = 0.3, alpha = 0.6) +
+    scale_x_log10(labels = comma) +
+    scale_colour_viridis_c(name = "Intron\nfraction") +
+    labs(x = "Total UMIs", y = "Intron fraction",
+         title = "Intron fraction vs library size") +
+    plot_sizing_keep_legend +
+    strip_fix
+
+  p3 <- ggplot(meta, aes(intron_umi, exon_umi, colour = splicing_ratio)) +
+    geom_point(size = 0.3, alpha = 0.6) +
+    scale_x_log10(labels = comma) +
+    scale_y_log10(labels = comma) +
+    scale_colour_viridis_c(name = "Exon\nfraction") +
+    labs(x = "Intronic UMIs", y = "Exonic UMIs",
+         title = "Intronic vs exonic UMIs coloured by exon fraction") +
+    plot_sizing_keep_legend +
+    strip_fix
+  
+  p4 <- ggplot(meta, aes(intron_umi, exon_umi, colour = percent.mt)) +
+    geom_point(size = 0.3, alpha = 0.6) +
+    scale_x_log10(labels = comma) +
+    scale_y_log10(labels = comma) +
+    scale_colour_viridis_c(name = "% mito\n(overall)") +
+    labs(x = "Intronic UMIs", y = "Exonic UMIs",
+         title = "Intronic vs exonic UMIs coloured by % mito") +
+    plot_sizing_keep_legend +
+    strip_fix
+  
+  p5 <- ggplot(meta, aes(intron_umi, exon_umi, colour = percent.ribo)) +
+    geom_point(size = 0.3, alpha = 0.6) +
+    scale_x_log10(labels = comma) +
+    scale_y_log10(labels = comma) +
+    scale_colour_viridis_c(name = "% ribo\n(overall)") +
+    labs(x = "Intronic UMIs", y = "Exonic UMIs",
+         title = "Intronic vs exonic UMIs coloured by % ribo") +
+    plot_sizing_keep_legend +
+    strip_fix
+
+  return(p1+p2+p3+p4+p5+ plot_layout(ncol=1))
+}
+
+
+```
+
+```{r, fig.width=12, fig.height=18}
+plot_list <- lapply(cr_filtered, make_splicing_plots)
+
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = "collect")
+```
+
+
+# Filter cells
+
+## Add thresholds 
+
+I like using isOutlier function to detect thresholds and then check whether they make sense. Thresholding should also be applied for each sample.
+
+```{r}
+add_thresholds <- function(seurat, nmads = 3) {
+  suffix <- paste0("_", nmads, "mad")
+  
+  # counts
+  lib_size_outliers <- isOutlier(seurat$nCount_RNA, nmads = nmads, log = TRUE)
+  seurat@misc[[paste0("T_lib_low",  suffix)]] <- attr(lib_size_outliers, "thresholds")[1]
+  seurat@misc[[paste0("T_lib_high", suffix)]] <- attr(lib_size_outliers, "thresholds")[2]
+  
+  # features
+  feat_size_outliers <- isOutlier(seurat$nFeature_RNA, nmads = nmads, log = TRUE)
+  seurat@misc[[paste0("T_feat_low",  suffix)]] <- attr(feat_size_outliers, "thresholds")[1]
+  seurat@misc[[paste0("T_feat_high", suffix)]] <- attr(feat_size_outliers, "thresholds")[2]
+  
+  # mito
+  mito_size_outliers <- isOutlier(seurat$percent.mt, nmads = nmads, type = "higher")
+  seurat@misc[[paste0("T_mito_high", suffix)]] <- attr(mito_size_outliers, "thresholds")[2]
+  
+  # exon
+  exon_outliers <- isOutlier(seurat$splicing_ratio, nmads = nmads, type = "lower")
+  seurat@misc[[paste0("T_exon_low", suffix)]] <- attr(exon_outliers, "thresholds")[1]
+
+  return(seurat)
+}
+
+cr_filtered <- lapply(cr_filtered, add_thresholds)
+```
+
+
+## Visualise
+
+```{r}
+make_density_plots_with_thresholds <- function(seurat, nmads = 3) {
+  suffix <- paste0("_", nmads, "mad")
+  
+  get_T <- function(name) {
+    key <- paste0(name, suffix)
+    if (is.null(seurat@misc[[key]])) {
+      stop(sprintf("'%s' not found in seurat@misc; run add_thresholds(seurat, nmads = %s) first", key, nmads))
+    }
+    seurat@misc[[key]]
+  }
+  
+  lib_low   <- get_T("T_lib_low");   lib_high  <- get_T("T_lib_high")
+  feat_low  <- get_T("T_feat_low");  feat_high <- get_T("T_feat_high")
+  mito_high <- get_T("T_mito_high")
+  exon_low <- get_T("T_exon_low")
+  
+  sample_name <- unique(seurat$SampleName)[1]
+  
+  # ncount
+  p1 <- ggplot(seurat@meta.data, aes(x = log10(nCount_RNA))) +
+    geom_histogram(aes(y = after_stat(density)), colour = "black", fill = "white") +
+    geom_density(alpha = .2, fill = "#FF6666") + xlab("log10(count)") +
+    geom_vline(xintercept = log10(c(lib_low, lib_high)), linewidth = 2) +
+    plot_sizing +
+    ggtitle(sprintf("Library size, %s (%s MADs)", sample_name, nmads),
+            subtitle = sprintf("low = %0.2f, high = %0.2f", lib_low, lib_high))
+  
+  # nfeat
+  p2 <- ggplot(seurat@meta.data, aes(x = log10(nFeature_RNA))) +
+    geom_histogram(aes(y = after_stat(density)), colour = "black", fill = "white") +
+    geom_density(alpha = .2, fill = "#FF6666") + xlab("log10(nfeature)") +
+    geom_vline(xintercept = log10(c(feat_low, feat_high)), linewidth = 2) +
+    plot_sizing +
+    ggtitle(sprintf("#features, %s (%s MADs)", sample_name, nmads),
+            subtitle = sprintf("low = %0.2f, high = %0.2f", feat_low, feat_high))
+  
+  # mito
+  p3 <- ggplot(seurat@meta.data, aes(x = percent.mt)) +
+    geom_histogram(aes(y = after_stat(density)), colour = "black", fill = "white") +
+    geom_density(alpha = .2, fill = "#FF6666") + xlab("percent.mt") +
+    geom_vline(xintercept = mito_high, linewidth = 2) +
+    plot_sizing +
+    ggtitle(sprintf("mito, %s (%s MADs)", sample_name, nmads),
+            subtitle = sprintf("high = %0.2f", mito_high))
+  
+  # exon
+  p4 <- ggplot(seurat@meta.data, aes(x = splicing_ratio)) +
+    geom_histogram(aes(y = after_stat(density)), colour = "black", fill = "white") +
+    geom_density(alpha = .2, fill = "#FF6666") + xlab("exon ratio") +
+    geom_vline(xintercept = exon_low, linewidth = 2) +
+    plot_sizing +
+    ggtitle(sprintf("exon ratio, %s (%s MADs)", sample_name, nmads),
+            subtitle = sprintf("low = %0.2f", exon_low))
+  
+  return(p1 + p2 + p3 + p4 + plot_layout(ncol = 1))
+}
+```
+
+
+```{r, fig.width=10, fig.height=15}
+plot_list <- lapply(cr_filtered, make_density_plots_with_thresholds)
+
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = "collect")
+```
+
+Okay, nmads=3 (default) does not work. Adjust to lower nmads
+
+```{r}
+cr_filtered <- lapply(cr_filtered, function(input) add_thresholds(seurat = input, nmads = 2))
+
+```
+
+
+```{r, fig.width=10, fig.height=15}
+plot_list <- lapply(cr_filtered, function(input) make_density_plots_with_thresholds(seurat = input, nmads = 2))
+
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = "collect")
+```
+
+The nmads for %mito is getting too strict, but lets check nmads 1 for the rest. 
+
+
+
+```{r, fig.width=10, fig.height=15}
+
+cr_filtered <- lapply(cr_filtered, function(input) add_thresholds(seurat = input, nmads = 1))
+plot_list <- lapply(cr_filtered, function(input) make_density_plots_with_thresholds(seurat = input, nmads = 1))
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = "collect")
+
+```
+
+
+Visualising lab thresholds for MGC. Also, the expected exon fraction in single cell is about 70-90%. 
+
+```{r}
+make_density_plots_with_labthresholds <- function(seurat,
+                                               lib_low = 1000, lib_high = NULL,
+                                               feat_low = 500, feat_high = NULL,
+                                               mito_high=5, exon_low = 0.7) {
+  sample_name <- unique(seurat$SampleName)[1]
+  
+  # ncount
+  p1 <- ggplot(seurat@meta.data, aes(x = log10(nCount_RNA))) +
+    geom_histogram(aes(y = after_stat(density)), colour = "black", fill = "white") +
+    geom_density(alpha = .2, fill = "#FF6666") + xlab("log10(count)") +
+    geom_vline(xintercept = log10(c(lib_low, lib_high)), linewidth = 2) +
+    plot_sizing +
+    ggtitle(sprintf("Library size, %s", sample_name),
+            subtitle = sprintf("low = %0.2f, high = %0.2f", lib_low, lib_high))
+  
+  # nfeat
+  p2 <- ggplot(seurat@meta.data, aes(x = log10(nFeature_RNA))) +
+    geom_histogram(aes(y = after_stat(density)), colour = "black", fill = "white") +
+    geom_density(alpha = .2, fill = "#FF6666") + xlab("log10(nfeature)") +
+    geom_vline(xintercept = log10(c(feat_low, feat_high)), linewidth = 2) +
+    plot_sizing +
+    ggtitle(sprintf("#features, %s", sample_name),
+            subtitle = sprintf("low = %0.2f, high = %0.2f", feat_low, feat_high))
+  
+  # mito
+  p3 <- ggplot(seurat@meta.data, aes(x = percent.mt)) +
+    geom_histogram(aes(y = after_stat(density)), colour = "black", fill = "white") +
+    geom_density(alpha = .2, fill = "#FF6666") + xlab("percent.mt") +
+    geom_vline(xintercept = mito_high, linewidth = 2) +
+    plot_sizing +
+    ggtitle(sprintf("mito, %s", sample_name),
+            subtitle = sprintf("high = %0.2f", mito_high))
+  
+  # exon
+  p4 <- ggplot(seurat@meta.data, aes(x = splicing_ratio)) +
+    geom_histogram(aes(y = after_stat(density)), colour = "black", fill = "white") +
+    geom_density(alpha = .2, fill = "#FF6666") + xlab("exon ratio") +
+    geom_vline(xintercept = exon_low, linewidth = 2) +
+    plot_sizing +
+    ggtitle(sprintf("exon ratio, %s", sample_name),
+            subtitle = sprintf("low = %0.2f", exon_low))
+  
+  return(p1 + p2 + p3 + p4 + plot_layout(ncol = 1))
+}
+```
+
+
+```{r, fig.width=10, fig.height=15}
+plot_list <- lapply(cr_filtered, make_density_plots_with_labthresholds)
+
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = "collect")
+```
+
+They actually look quite close to 1 MAD. 
+
+Okay, 2 MADs thresholds for lib size and features, 3 MADs for %mito and exon ratio. 
+
+## Filter
+
+Cells are removed if they fall outside the thresholds from `add_thresholds()`, or if they are called as doublets (see the doublet removal section): library size and number of features use 2 MADs, and %mito and exon ratio use 3 MADs. A cell can fail more than one criterion, so the UpSet plots show every combination. 
+
+```{r filter_function}
+filter_cells <- function(seurat, lib_feat_nmads = 2, mito_exon_nmads = 3) {
+  get_T <- function(name, nmads) {
+    key <- paste0(name, "_", nmads, "mad")
+    if (is.null(seurat@misc[[key]])) {
+      stop(sprintf("'%s' not found in seurat@misc; run add_thresholds(seurat, nmads = %s) first",
+                   key, nmads))
+    }
+    seurat@misc[[key]]
+  }
+
+  thr <- list(
+    lib_low   = get_T("T_lib_low",   lib_feat_nmads),
+    lib_high  = get_T("T_lib_high",  lib_feat_nmads),
+    feat_low  = get_T("T_feat_low",  lib_feat_nmads),
+    feat_high = get_T("T_feat_high", lib_feat_nmads),
+    mito_high = get_T("T_mito_high", mito_exon_nmads),
+    exon_low  = get_T("T_exon_low",  mito_exon_nmads)
+  )
+
+  md <- seurat@meta.data
+  flags <- data.frame(
+    lib_size_outlier = md$nCount_RNA < thr$lib_low | md$nCount_RNA > thr$lib_high,
+    feature_outlier  = md$nFeature_RNA < thr$feat_low | md$nFeature_RNA > thr$feat_high,
+    mito_outlier     = md$percent.mt > thr$mito_high,
+    exon_outlier     = is.na(md$splicing_ratio) | md$splicing_ratio < thr$exon_low,
+    row.names        = colnames(seurat)
+  )
+  flags$qc_removed <- rowSums(flags) > 0
+
+  seurat <- AddMetaData(seurat, metadata = flags)
+  seurat@misc$filter_thresholds <- thr
+
+  list(
+    flagged = seurat,                          # all cells, with per-criterion flags
+    kept    = seurat[, !flags$qc_removed]      # filtered cells only
+  )
+}
+```
+
+```{r filter_run}
+# Thresholds for both MAD levels are needed: 2 MADs (library size, features) and 3 MADs (%mito, exon ratio)
+cr_filtered <- lapply(cr_filtered, function(s) {
+  s <- add_thresholds(s, nmads = 2)
+  add_thresholds(s, nmads = 3)
+})
+
+filter_results <- lapply(cr_filtered, filter_cells)
+flagged_list   <- lapply(filter_results, `[[`, "flagged")
+cr_qc          <- lapply(filter_results, `[[`, "kept")
+```
+
+
+## Doublet calling
+
+We will use scDblFinder to identify doublets.  
+
+```{r}
+
+run_scDblFinder <- function(seurat){
+  sce <- as.SingleCellExperiment(seurat) #convert
+  
+  sce <- logNormCounts(sce) %>% #run steps
+  runPCA() %>%
+  runUMAP()
+  
+  set.seed(1997)#for reproducibility
+  sce <- scDblFinder(sce, clusters = T) #run scDblFinder with clusters
+  
+  #add to seurat
+  seurat$scDblFinder.class <- sce$scDblFinder.class #actual label
+  seurat$scDblFinder.cxds_score <- sce$scDblFinder.cxds_score #co-expression score
+  
+  return(seurat)
+}
+```
+
+```{r}
+cr_qc <- lapply(cr_qc,run_scDblFinder)
+```
+
+
+```{r doublet_proportion}
+expected_doublet_pct_per_10k <- 8   # expected doublet rate (%) per 10,000 cells loaded
+
+doublet_table <- lapply(names(cr_qc), function(nm) {
+  cls <- cr_qc[[nm]]$scDblFinder.class
+  tibble(
+    sample                = nm,
+    n_cells               = length(cls),
+    n_doublets            = sum(cls == "doublet"),
+    predicted_doublet_pct = 100 * sum(cls == "doublet") / length(cls),
+    expected_doublet_pct  = expected_doublet_pct_per_10k * length(cls) / 10000
+  )
+}) %>% bind_rows()
+
+knitr::kable(doublet_table, digits = 2,
+             col.names = c("Sample", "Cells (QC passed)", "Predicted doublets",
+                           "Predicted doublet %", "Expected doublet %"))
+```
+
+
+At this low cell number, I wouldn't expect doublets to cause a massive issue. We'll still remove them anyway
+
+
+## Doublet removal
+
+Doublets were called on the QC-passed cells, so they are flagged on the QC-flagged objects and removed here. They appear as their own removal reason in the UpSet plot below.
+
+```{r doublet_removal}
+doublet_results <- lapply(names(flagged_list), function(nm) {
+  flagged <- flagged_list[[nm]]
+  kept    <- cr_qc[[nm]]
+
+  dbl_cells <- colnames(kept)[kept$scDblFinder.class == "doublet"]
+  flagged$doublet_outlier <- colnames(flagged) %in% dbl_cells
+  flagged$qc_removed      <- flagged$qc_removed | flagged$doublet_outlier
+
+  list(
+    flagged = flagged,
+    kept    = flagged[, !flagged$qc_removed]
+  )
+})
+names(doublet_results) <- names(flagged_list)
+
+flagged_list <- lapply(doublet_results, `[[`, "flagged")
+cr_qc        <- lapply(doublet_results, `[[`, "kept")
+```
+
+
+## UpSet plot of removal reasons
+
+An UpSet plot shows each combination of removal reasons (bars) and which criteria make up each combination (dots below). It is drawn with ggplot2 so that it renders reliably in knitr.
+
+```{r filter_upset, fig.width=10, fig.height=7}
+reason_labels <- c(
+  lib_size_outlier = "Library size",
+  feature_outlier  = "Features",
+  mito_outlier     = "% mito",
+  exon_outlier     = "Exon ratio",
+  doublet_outlier  = "Doublet"
+)
+
+upset_plot_gg <- function(md, sample_name) {
+  flags <- as.data.frame(md[, names(reason_labels), drop = FALSE])
+  colnames(flags) <- unname(reason_labels)
+  flags <- flags[rowSums(flags) > 0, , drop = FALSE]
+
+  if (nrow(flags) == 0) {
+    return(ggplot() + labs(title = sample_name, subtitle = "No cells removed") + theme_bw())
+  }
+
+  # One label per cell describing which criteria it failed
+  combo <- apply(flags, 1, function(x) paste(colnames(flags)[x], collapse = " + "))
+  counts <- as.data.frame(table(combo), stringsAsFactors = FALSE)
+  names(counts) <- c("combo", "n")
+  counts <- counts[order(-counts$n), , drop = FALSE]
+  counts$x <- seq_len(nrow(counts))
+
+  # Membership matrix: which criteria make up each combination
+  mem <- expand.grid(x = counts$x, set = colnames(flags), stringsAsFactors = FALSE)
+  mem$member <- factor(
+    ifelse(mapply(function(x, s) grepl(s, counts$combo[x], fixed = TRUE), mem$x, mem$set),
+           "yes", "no"),
+    levels = c("no", "yes")
+  )
+  mem$set <- factor(mem$set, levels = rev(colnames(flags)))
+
+  p_bar <- ggplot(counts, aes(x = x, y = n)) +
+    geom_col(fill = "steelblue") +
+    geom_text(aes(label = n), vjust = -0.4, size = 5) +
+    scale_x_continuous(breaks = NULL, limits = c(0.5, nrow(counts) + 0.5), expand = c(0, 0)) +
+    expand_limits(y = max(counts$n) * 1.1) +
+    labs(x = NULL, y = "Cells removed", title = sample_name) +
+    theme_bw() +
+    theme(axis.text = element_text(size = 14), axis.title = element_text(size = 16),
+          plot.title = element_text(size = 18))
+
+  p_mat <- ggplot(mem, aes(x = x, y = set)) +
+    geom_line(data = subset(mem, member == "yes"), aes(group = x),
+              colour = "black", linewidth = 1) +
+    geom_point(aes(colour = member), size = 4) +
+    scale_colour_manual(values = c(no = "grey85", yes = "black"), guide = "none") +
+    scale_x_continuous(breaks = NULL, limits = c(0.5, nrow(counts) + 0.5), expand = c(0, 0)) +
+    labs(x = NULL, y = NULL) +
+    theme_bw() +
+    theme(axis.text = element_text(size = 14))
+
+  p_bar / p_mat + plot_layout(heights = c(3, 2))
+}
+
+for (nm in names(flagged_list)) {
+  print(upset_plot_gg(flagged_list[[nm]]@meta.data, nm))
+}
+```
+
+### Cells removed
+
+```{r filter_summary}
+n_total <- sum(sapply(flagged_list, ncol))
+
+sample_rows <- lapply(names(flagged_list), function(nm) {
+  md <- flagged_list[[nm]]@meta.data
+  tibble(
+    sample     = nm,
+    n_original = nrow(md),
+    n_removed  = sum(md$qc_removed),
+    n_retained = sum(!md$qc_removed)
+  )
+}) %>% bind_rows()
+
+filter_summary <- sample_rows %>%
+  mutate(pct_of_sample_removed = 100 * n_removed / n_original)
+
+knitr::kable(filter_summary, digits = 2,
+             col.names = c("Sample", "Original cells", "Cells removed", "Cells retained",
+                           "% of sample removed"))
+```
+
+We may remove more cells in a second round of QC.
+
+# Run Workflow 
+
+Combine samples. 
+
+```{r}
+Level_01_seuratObject <- merge(cr_qc$transplant, cr_qc$control,
+                               project = "AllSamples", 
+                               merge.data = TRUE)
+Level_01_seuratObject<- JoinLayers(Level_01_seuratObject) #seurat v5/6 things
+```
+
+
+## Normalisation, variable features, PCA, UMAP, clustering
+
+```{r umap_seurat_pca}
+run_seurat_workflow<- function(seu, n_hvg = 2000, n_pcs=20, res = seq(0,1,0.1)) {
+  set.seed(1997)
+  seu <- NormalizeData(seu, verbose = FALSE) %>% 
+    FindVariableFeatures(., selection.method = "vst",
+                                      nfeatures = n_hvg, verbose = FALSE) %>% 
+    ScaleData(., verbose = FALSE) %>% 
+    RunPCA(.,npcs = n_pcs, verbose = FALSE) %>% 
+    RunUMAP(., reduction = "pca", dims = 1:n_pcs, verbose = FALSE) %>% 
+    FindNeighbors(., reduction = "pca", dims = 1:n_pcs, verbose = FALSE) %>% 
+    FindClusters(., resolution = res, verbose = FALSE)
+  
+  return(seu)
+}
+
+```
+
+
+```{r}
+Level_01_seuratObject <- run_seurat_workflow(Level_01_seuratObject)
+```
+
+## Make overview plots
+
+```{r}
+# PCA correlations
+run_pca_correlations <- function(seurat){
+  plot_list <- list()
+
+  meta <- seurat@meta.data %>% 
+    mutate(., log10ncount = log10(nCount_RNA),
+              log10nfeat = log10(nFeature_RNA)) %>% 
+    select(., log10ncount, log10nfeat) %>% 
+    rownames_to_column("Barcode") %>% 
+    full_join(., seurat@reductions$pca@cell.embeddings %>% as.data.frame() %>% rownames_to_column("Barcode") %>% select(., Barcode, PC_1, PC_2,PC_3))
+  
+  #ncount
+  plot_list[[1]] <- ggscatter(meta, x = "PC_1", y = "log10ncount",
+          add = "reg.line",                                 
+          conf.int = TRUE,                                
+          add.params = list(color = "red4",
+                            fill = "lightgray")) +
+    plot_sizing + ylab("log10(nCount)") + xlab("PC1") +
+    stat_cor(method = "pearson", size = 5, colour = "red4") +
+    ggtitle("PC1 vs library size")
+  
+  #nfeat
+  plot_list[[2]] <- ggscatter(meta, x = "PC_2", y = "log10ncount",
+          add = "reg.line",                                 
+          conf.int = TRUE,                                
+          add.params = list(color = "red4",
+                            fill = "lightgray")) +
+    plot_sizing + ylab("log10(nCount)") + xlab("PC1") +
+    stat_cor(method = "pearson", size = 5, colour = "red4") +
+    ggtitle("PC2 vs library size")
+  
+  #mito
+  plot_list[[3]] <- ggscatter(meta, x = "PC_3", y = "log10ncount",
+          add = "reg.line",                                 
+          conf.int = TRUE,                                
+          add.params = list(color = "red4",
+                            fill = "lightgray")) +
+    plot_sizing + ylab("log10(nCount)") + xlab("PC1") +
+    stat_cor(method = "pearson", size = 5, colour = "red4") +
+    ggtitle("PC3 vs library size,")
+  
+  return(plot_list)
+}
+
+
+# PCA dim reduction plots
+run_pca_dim_reduc <- function(seurat){
+  p1 <- DimPlot(seurat,  group.by = c("SampleName"), shuffle = T, reduction = "pca")
+  p2 <- FeaturePlot(seurat,  features = "nCount_RNA", reduction = "pca")
+  p3 <- FeaturePlot(seurat,  features = "nFeature_RNA", reduction = "pca")
+  p4 <- FeaturePlot(seurat,  features = "percent.mt", reduction = "pca")
+  p5 <- FeaturePlot(seurat,  features = "percent.ribo", reduction = "pca")
+  p6 <- FeaturePlot(seurat,  features = "splicing_ratio", reduction = "pca")
+  p7 <- FeaturePlot(seurat,  features = "intron_fraction", reduction = "pca")
+
+  return(p1+p2+p3+p4+p5+p6+p7)
+}
+
+
+# UMAP dim reduction plots
+run_umap_dim_reduc <- function(seurat){
+  p1 <- DimPlot(seurat,  group.by = c("SampleName"), shuffle = T, reduction = "umap")
+  p2 <- DimPlot(seurat,  group.by = c("RNA_snn_res.0.1"), shuffle = T, reduction = "umap")
+  p3 <- DimPlot(seurat,  group.by = c("RNA_snn_res.0.8"), shuffle = T, reduction = "umap")
+  p4 <- FeaturePlot(seurat,  features = "nCount_RNA", reduction = "umap")
+  p5 <- FeaturePlot(seurat,  features = "nFeature_RNA", reduction = "umap")
+  p6 <- FeaturePlot(seurat,  features = "percent.mt", reduction = "umap")
+  p7 <- FeaturePlot(seurat,  features = "percent.ribo", reduction = "umap")
+  p8 <- FeaturePlot(seurat,  features = "splicing_ratio", reduction = "umap")
+  p9 <- FeaturePlot(seurat,  features = "intron_fraction", reduction = "umap")
+
+  return(p1+p2+p3+p4+p5+p6+p7+p8)
+  
+}
+```
+
+
+```{r, fig.height=15, fig.width=15}
+run_pca_dim_reduc(seurat = Level_01_seuratObject)
+
+```
+
+```{r, fig.height=5, fig.width=15}
+wrap_plots(run_pca_correlations(seurat = Level_01_seuratObject))
+
+```
+
+```{r, fig.height=15, fig.width=15}
+run_umap_dim_reduc(seurat = Level_01_seuratObject)
+
+```
+
+
+## Cluster QC violin plots
+
+Violin and boxplots of the QC metrics for each cluster at a chosen clustering resolution. Set `violin_res` to one of the resolutions calculated in `run_seurat_workflow()` (the `res` argument, default `seq(0, 1, 0.1)`).
+
+```{r cluster_violin_function}
+plot_cluster_violins <- function(seu, res,
+                                 metrics = c(nCount_RNA      = "Library size (log10 UMIs)",
+                                             nFeature_RNA    = "Features (log10)",
+                                             percent.mt      = "% mito",
+                                             percent.ribo    = "% ribo",
+                                             splicing_ratio  = "Exon ratio"),
+                                 log_metrics = c("nCount_RNA", "nFeature_RNA")) {
+  cluster_col <- paste0("RNA_snn_res.", res)
+  md <- seu@meta.data
+
+  if (!cluster_col %in% colnames(md)) {
+    stop(sprintf("'%s' not found in metadata; run FindClusters with resolution = %s first",
+                 cluster_col, res))
+  }
+
+  # Order clusters numerically (0, 1, ..., 10) rather than alphabetically
+  cl <- as.numeric(as.character(md[[cluster_col]]))
+  md$cluster <- factor(cl, levels = sort(unique(cl)))
+
+  long <- md %>%
+    select(cluster, all_of(names(metrics))) %>%
+    pivot_longer(-cluster, names_to = "metric", values_to = "value") %>%
+    mutate(value  = if_else(metric %in% log_metrics, log10(value), value),
+           metric = factor(unname(metrics[metric]), levels = unname(metrics)))
+
+  ggplot(long, aes(x = cluster, y = value, fill = cluster)) +
+    geom_violin(scale = "width", linewidth = 0.3) +
+    geom_boxplot(width = 0.15, outlier.shape = NA, fill = "white",
+                 colour = "black", linewidth = 0.4) +
+    facet_wrap(~metric, scales = "free_y", ncol = 2,
+               axes = "all", axis.labels = "all") +
+    labs(x = "Cluster", y = NULL,
+         title = sprintf("QC metrics per cluster (resolution %s)", res)) +
+    plot_sizing + strip_fix +
+    theme(legend.position = "none")
+}
+```
+
+```{r cluster_umap_function}
+plot_cluster_umap <- function(seu, res) {
+  cluster_col <- paste0("RNA_snn_res.", res)
+
+  if (!cluster_col %in% colnames(seu@meta.data)) {
+    stop(sprintf("'%s' not found in metadata; run FindClusters with resolution = %s first",
+                 cluster_col, res))
+  }
+
+  # Order clusters numerically so the labels read 0, 1, ..., 10
+  cl <- as.numeric(as.character(seu@meta.data[[cluster_col]]))
+  seu@meta.data$cluster <- factor(cl, levels = sort(unique(cl)))
+  Idents(seu) <- "cluster"
+
+  DimPlot(seu, reduction = "umap", group.by = "cluster", label = TRUE,
+          label.size = 6, label.box = TRUE, repel = TRUE, shuffle = TRUE) +
+    NoLegend() +
+    labs(title = sprintf("UMAP clusters (resolution %s)", res)) +
+    theme_bw() +
+    theme(axis.title = element_text(size = 16),
+          axis.text = element_text(size = 14, colour = "black"),
+          plot.title = element_text(size = 18))
+}
+```
+
+```{r cluster_violins, fig.width=14, fig.height=24}
+violin_res <- 0.5   # change to any resolution used in run_seurat_workflow()
+
+p_umap   <- plot_cluster_umap(seu = Level_01_seuratObject, res = violin_res)
+p_violin <- plot_cluster_violins(seu = Level_01_seuratObject, res = violin_res)
+
+p_umap / p_violin + plot_layout(heights = c(1, 2))
+```
+
+The clusters with low counts, low mito and very high exon worry me. We see these a lot in our datasets recently, and they almost always turn out to be failed cell capture- droplets just capturing part of a cell or just ambient. This is also why we see this weird two peak distribution usually.
+
+
+## Sample composition per cluster
+
+Stacked barplots of cell numbers per cluster, coloured by sample. The left panel shows cell counts and the right panel shows the proportion of each cluster from each sample.
+
+```{r cluster_sample_barplots, fig.width=14, fig.height=6}
+bar_res <- 0.5   # clustering resolution; must match one used in run_seurat_workflow()
+
+cluster_col <- paste0("RNA_snn_res.", bar_res)
+if (!cluster_col %in% colnames(Level_01_seuratObject@meta.data)) {
+  stop(sprintf("'%s' not found; run FindClusters with resolution = %s first", cluster_col, bar_res))
+}
+
+bar_df <- Level_01_seuratObject@meta.data %>%
+  transmute(sample  = SampleName,
+            cluster = factor(as.numeric(as.character(.data[[cluster_col]]))))
+
+counts_df <- bar_df %>%
+  count(cluster, sample, name = "n")
+
+sample_cols <- c(transplant = "#D55E00", control = "#0072B2")
+
+p_count <- ggplot(counts_df, aes(x = cluster, y = n, fill = sample)) +
+  geom_col() +
+  scale_fill_manual(values = sample_cols, name = NULL) +
+  scale_y_continuous(labels = comma) +
+  labs(x = "Cluster", y = "Cells", title = sprintf("Cells per cluster (resolution %s)", bar_res)) +
+  plot_sizing
+
+p_prop <- ggplot(counts_df, aes(x = cluster, y = n, fill = sample)) +
+  geom_col(position = "fill") +
+  scale_fill_manual(values = sample_cols, name = NULL) +
+  scale_y_continuous(labels = percent) +
+  labs(x = "Cluster", y = "Proportion of cells", title = "Sample proportion per cluster") +
+  plot_sizing
+
+(p_count | p_prop) + plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+```
+
+
+In the big clusters, the distribution is quite equal. 
+
+
+## Dotplot for genes
+
+These are some of our most commonly used genes - the main goal here is to see if the clusters with questionable QC metrics have a clear celltype signal associated with them.
+
+```{r}
+dotplot.level.01 <- c(
+  "fli1a", 
+  "cdh6",
+  "prox1a",
+  "stab2",
+  "lyve1b",
+  "mrc1a",
+  "cdh5",
+  "flt1",
+  "dll4",
+  "esm1",
+  "hlx1",
+  "pcna",
+  "mki67",
+  "hand2",
+  "fn1a",
+  "gata2b",
+  "runx1",
+  "alas2",
+  "blvrb",
+  "spi1b",
+  "mpx",
+  "neurod4",
+  "nova2",
+  "cdh1",
+  "epcam",
+  "myod1",
+  "myog",
+  "pmela",
+  "dct",
+  "lum",
+  "col1a1a",
+  "krt4",
+  "cyt1",
+  "cryba1b",
+  "crybb1",
+  "ednrba",
+  "pnp4a",
+  "gch2",
+  "aox5")
+```
+
+Make dotplot function:
+
+```{r, fig.width=15, fig.height=5}
+DotPlot(Level_01_seuratObject, features = dotplot.level.01, group.by = "RNA_snn_res.0.5") + rotate_x
+
+```
+
+
+The dotplot from above, with per-cluster boxplots of library size and exon ratio alongside each cluster row. The boxplots use the same cluster order as the dotplot, so each box lines up with its row.
+
+```{r dotplot_qc_annotations, fig.width=17, fig.height=6}
+dot_res <- 0.5   # clustering resolution; must match one used in run_seurat_workflow()
+dot_col <- paste0("RNA_snn_res.", dot_res)
+
+p_dot <- DotPlot(Level_01_seuratObject, features = dotplot.level.01, group.by = dot_col) +
+  rotate_x + theme(legend.position = "bottom")
+
+# Use the dotplot's own cluster order so the rows match
+cl_levels <- as.character(sort(unique(as.numeric(as.character(p_dot$data$id)))))
+
+qc_df <- Level_01_seuratObject@meta.data %>%
+  transmute(cluster     = factor(as.character(as.numeric(as.character(.data[[dot_col]]))),
+                                 levels = cl_levels),
+            lib_size    = log10(nCount_RNA),
+            exon_ratio  = splicing_ratio)
+
+box_theme <- theme_bw() +
+  theme(axis.text.y  = element_blank(),
+        axis.ticks.y = element_blank(),
+        axis.title.y = element_blank(),
+        axis.text.x  = element_text(size = 12, colour = "black"),
+        axis.title.x = element_text(size = 12))
+
+p_lib <- ggplot(qc_df, aes(x = cluster, y = lib_size)) +
+  geom_boxplot(fill = "grey85", outlier.size = 0.5) +
+  coord_flip() +
+  labs(y = "log10(library size)") +
+  box_theme
+
+p_exon <- ggplot(qc_df, aes(x = cluster, y = exon_ratio)) +
+  geom_boxplot(fill = "grey85", outlier.size = 0.5) +
+  coord_flip() +
+  labs(y = "Exon ratio") +
+  box_theme
+
+p_dot + p_lib + p_exon + plot_layout(widths = c(10, 1, 1))
+```
+
+
+# Filter cells - round 2: remove clusters with low quality cells
+
+While the clusters show some level marker gene expression, the other QC factors suggest that these cells were not captured correctly. We'll therefore remove the low-QC clusters before continuing.
+
+```{r remove_clusters_function}
+remove_clusters <- function(seurat, resolution, clusters) {
+  cluster_col <- paste0("RNA_snn_res.", resolution)
+  if (!cluster_col %in% colnames(seurat@meta.data)) {
+    stop(sprintf("'%s' not found; run FindClusters with resolution = %s first",
+                 cluster_col, resolution))
+  }
+
+  cl <- as.numeric(as.character(seurat@meta.data[[cluster_col]]))
+  available <- sort(unique(cl))
+  missing <- setdiff(clusters, available)
+  if (length(missing) > 0) {
+    stop(sprintf("Cluster(s) %s not found at resolution %s. Available clusters: %s",
+                 paste(missing, collapse = ", "), resolution,
+                 paste(available, collapse = ", ")))
+  }
+
+  remove <- cl %in% clusters
+  message(sprintf("Removing %d cells from cluster(s) %s at resolution %s (%d cells kept)",
+                  sum(remove), paste(clusters, collapse = ", "), resolution, sum(!remove)))
+
+  seurat[, !remove]
+}
+```
+
+```{r remove_clusters_run}
+clusters_to_remove <- c(1,5,7,9,10)   
+cluster_res <- 0.5        
+
+Level_01_seuratObject <- remove_clusters(
+    Level_01_seuratObject,
+    resolution = cluster_res,
+    clusters   = clusters_to_remove
+  )
+```
+
+# Run Workflow, round 2
+
+## Normalisation, variable features, PCA, UMAP, clustering
+
+```{r}
+Level_01_seuratObject <- run_seurat_workflow(Level_01_seuratObject)
+```
+
+## Make overview plots
+
+```{r, fig.height=15, fig.width=15}
+run_pca_dim_reduc(seurat = Level_01_seuratObject)
+
+```
+
+```{r, fig.height=5, fig.width=15}
+wrap_plots(run_pca_correlations(seurat = Level_01_seuratObject))
+
+```
+
+```{r, fig.height=15, fig.width=15}
+run_umap_dim_reduc(seurat = Level_01_seuratObject)
+
+```
+
+
+## Cluster QC violin plots
+
+Violin and boxplots of the QC metrics for each cluster at a chosen clustering resolution. Set `violin_res` to one of the resolutions calculated in `run_seurat_workflow()` (the `res` argument, default `seq(0, 1, 0.1)`).
+
+```{r cluster_violin_function_r2}
+plot_cluster_violins <- function(seu, res,
+                                 metrics = c(nCount_RNA      = "Library size (log10 UMIs)",
+                                             nFeature_RNA    = "Features (log10)",
+                                             percent.mt      = "% mito",
+                                             percent.ribo    = "% ribo",
+                                             splicing_ratio  = "Exon ratio"),
+                                 log_metrics = c("nCount_RNA", "nFeature_RNA")) {
+  cluster_col <- paste0("RNA_snn_res.", res)
+  md <- seu@meta.data
+
+  if (!cluster_col %in% colnames(md)) {
+    stop(sprintf("'%s' not found in metadata; run FindClusters with resolution = %s first",
+                 cluster_col, res))
+  }
+
+  # Order clusters numerically (0, 1, ..., 10) rather than alphabetically
+  cl <- as.numeric(as.character(md[[cluster_col]]))
+  md$cluster <- factor(cl, levels = sort(unique(cl)))
+
+  long <- md %>%
+    select(cluster, all_of(names(metrics))) %>%
+    pivot_longer(-cluster, names_to = "metric", values_to = "value") %>%
+    mutate(value  = if_else(metric %in% log_metrics, log10(value), value),
+           metric = factor(unname(metrics[metric]), levels = unname(metrics)))
+
+  ggplot(long, aes(x = cluster, y = value, fill = cluster)) +
+    geom_violin(scale = "width", linewidth = 0.3) +
+    geom_boxplot(width = 0.15, outlier.shape = NA, fill = "white",
+                 colour = "black", linewidth = 0.4) +
+    facet_wrap(~metric, scales = "free_y", ncol = 2,
+               axes = "all", axis.labels = "all") +
+    labs(x = "Cluster", y = NULL,
+         title = sprintf("QC metrics per cluster (resolution %s)", res)) +
+    plot_sizing + strip_fix +
+    theme(legend.position = "none")
+}
+```
+
+```{r cluster_umap_function_r2}
+plot_cluster_umap <- function(seu, res) {
+  cluster_col <- paste0("RNA_snn_res.", res)
+
+  if (!cluster_col %in% colnames(seu@meta.data)) {
+    stop(sprintf("'%s' not found in metadata; run FindClusters with resolution = %s first",
+                 cluster_col, res))
+  }
+
+  # Order clusters numerically so the labels read 0, 1, ..., 10
+  cl <- as.numeric(as.character(seu@meta.data[[cluster_col]]))
+  seu@meta.data$cluster <- factor(cl, levels = sort(unique(cl)))
+  Idents(seu) <- "cluster"
+
+  DimPlot(seu, reduction = "umap", group.by = "cluster", label = TRUE,
+          label.size = 6, label.box = TRUE, repel = TRUE, shuffle = TRUE) +
+    NoLegend() +
+    labs(title = sprintf("UMAP clusters (resolution %s)", res)) +
+    theme_bw() +
+    theme(axis.title = element_text(size = 16),
+          axis.text = element_text(size = 14, colour = "black"),
+          plot.title = element_text(size = 18))
+}
+```
+
+```{r cluster_violins_r2, fig.width=14, fig.height=24}
+violin_res <- 0.5   # change to any resolution used in run_seurat_workflow()
+
+p_umap   <- plot_cluster_umap(seu = Level_01_seuratObject, res = violin_res)
+p_violin <- plot_cluster_violins(seu = Level_01_seuratObject, res = violin_res)
+
+p_umap / p_violin + plot_layout(heights = c(1, 2))
+```
+
+The clusters with low counts, low mito and very high exon worry me. We see these a lot in our datasets recently, and they almost always turn out to be failed cell capture- droplets just capturing part of a cell or just ambient. This is also why we see this weird two peak distribution usually.
+
+
+## Sample composition per cluster
+
+Stacked barplots of cell numbers per cluster, coloured by sample. The left panel shows cell counts and the right panel shows the proportion of each cluster from each sample.
+
+```{r cluster_sample_barplots_r2, fig.width=14, fig.height=6}
+bar_res <- 0.5   # clustering resolution; must match one used in run_seurat_workflow()
+
+cluster_col <- paste0("RNA_snn_res.", bar_res)
+if (!cluster_col %in% colnames(Level_01_seuratObject@meta.data)) {
+  stop(sprintf("'%s' not found; run FindClusters with resolution = %s first", cluster_col, bar_res))
+}
+
+bar_df <- Level_01_seuratObject@meta.data %>%
+  transmute(sample  = SampleName,
+            cluster = factor(as.numeric(as.character(.data[[cluster_col]]))))
+
+counts_df <- bar_df %>%
+  count(cluster, sample, name = "n")
+
+sample_cols <- c(transplant = "#D55E00", control = "#0072B2")
+
+p_count <- ggplot(counts_df, aes(x = cluster, y = n, fill = sample)) +
+  geom_col() +
+  scale_fill_manual(values = sample_cols, name = NULL) +
+  scale_y_continuous(labels = comma) +
+  labs(x = "Cluster", y = "Cells", title = sprintf("Cells per cluster (resolution %s)", bar_res)) +
+  plot_sizing
+
+p_prop <- ggplot(counts_df, aes(x = cluster, y = n, fill = sample)) +
+  geom_col(position = "fill") +
+  scale_fill_manual(values = sample_cols, name = NULL) +
+  scale_y_continuous(labels = percent) +
+  labs(x = "Cluster", y = "Proportion of cells", title = "Sample proportion per cluster") +
+  plot_sizing
+
+(p_count | p_prop) + plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+```
+
+
+In the big clusters, the distribution is quite equal. 
+
+
+## Dotplot for genes
+
+These are some of our most commonly used genes - the main goal here is to see if the clusters with questionable QC metrics have a clear celltype signal associated with them.
+
+```{r}
+dotplot.level.01 <- c(
+  "fli1a", 
+  "cdh6",
+  "prox1a",
+  "stab2",
+  "lyve1b",
+  "mrc1a",
+  "cdh5",
+  "flt1",
+  "dll4",
+  "esm1",
+  "hlx1",
+  "pcna",
+  "mki67",
+  "hand2",
+  "fn1a",
+  "gata2b",
+  "runx1",
+  "alas2",
+  "blvrb",
+  "spi1b",
+  "mpx",
+  "neurod4",
+  "nova2",
+  "cdh1",
+  "epcam",
+  "myod1",
+  "myog",
+  "pmela",
+  "dct",
+  "lum",
+  "col1a1a",
+  "krt4",
+  "cyt1",
+  "cryba1b",
+  "crybb1",
+  "ednrba",
+  "pnp4a",
+  "gch2",
+  "aox5")
+```
+
+Make dotplot function:
+
+```{r, fig.width=15, fig.height=5}
+DotPlot(Level_01_seuratObject, features = dotplot.level.01, group.by = "RNA_snn_res.0.5") + rotate_x
+
+```
+
+
+The dotplot from above, with per-cluster boxplots of library size and exon ratio alongside each cluster row. The boxplots use the same cluster order as the dotplot, so each box lines up with its row.
+
+```{r dotplot_qc_annotations_r2, fig.width=17, fig.height=6}
+dot_res <- 0.5   # clustering resolution; must match one used in run_seurat_workflow()
+dot_col <- paste0("RNA_snn_res.", dot_res)
+
+p_dot <- DotPlot(Level_01_seuratObject, features = dotplot.level.01, group.by = dot_col) +
+  rotate_x + theme(legend.position = "bottom")
+
+# Use the dotplot's own cluster order so the rows match
+cl_levels <- as.character(sort(unique(as.numeric(as.character(p_dot$data$id)))))
+
+qc_df <- Level_01_seuratObject@meta.data %>%
+  transmute(cluster     = factor(as.character(as.numeric(as.character(.data[[dot_col]]))),
+                                 levels = cl_levels),
+            lib_size    = log10(nCount_RNA),
+            exon_ratio  = splicing_ratio)
+
+box_theme <- theme_bw() +
+  theme(axis.text.y  = element_blank(),
+        axis.ticks.y = element_blank(),
+        axis.title.y = element_blank(),
+        axis.text.x  = element_text(size = 12, colour = "black"),
+        axis.title.x = element_text(size = 12))
+
+p_lib <- ggplot(qc_df, aes(x = cluster, y = lib_size)) +
+  geom_boxplot(fill = "grey85", outlier.size = 0.5) +
+  coord_flip() +
+  labs(y = "log10(library size)") +
+  box_theme
+
+p_exon <- ggplot(qc_df, aes(x = cluster, y = exon_ratio)) +
+  geom_boxplot(fill = "grey85", outlier.size = 0.5) +
+  coord_flip() +
+  labs(y = "Exon ratio") +
+  box_theme
+
+p_dot + p_lib + p_exon + plot_layout(widths = c(10, 1, 1))
+```
+
+Unfortunately, there are still some trends in some clusters. I think we might be better off implementing more stringent feature and exon ratio filters from the start. To keep things clean, we will start a new document and link to this to explain choice of parameters. 

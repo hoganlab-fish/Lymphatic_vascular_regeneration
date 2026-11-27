@@ -55,6 +55,7 @@ suppressPackageStartupMessages({
   library(Seurat)
   library(ggpubr)
   library(scDblFinder)
+  library(DropletQC)
 })
 ```
 
@@ -832,6 +833,7 @@ knitr::kable(filter_summary, digits = 2,
 
 We may remove more cells in a second round of QC.
 
+
 # Run Workflow 
 
 Combine samples. 
@@ -1183,6 +1185,274 @@ p_dot + p_lib + p_exon + plot_layout(widths = c(10, 1, 1))
 ```
 
 
+## Wilcox marker genes for clusters
+
+This is just to double up 
+
+Markers for each cluster at resolution 0.1 (Wilcoxon rank-sum test, positive markers only). The object is copied so the identity change does not affect later chunks.
+
+```{r}
+markers_obj <- Level_01_seuratObject
+Idents(markers_obj) <- "RNA_snn_res.0.5"
+
+cluster_markers_res0.1 <- FindAllMarkers(
+  markers_obj,
+  only.pos = TRUE,
+  min.pct = 0.25,
+  logfc.threshold = 0.25,
+  test.use = "wilcox"
+)
+
+cluster_markers_res0.1 <- cluster_markers_res0.1 %>%
+  relocate(cluster, gene) %>%
+  arrange(cluster, p_val_adj, desc(avg_log2FC))
+
+# top 10 markers per cluster by log fold change
+top10_markers_res0.1 <- cluster_markers_res0.1 %>%
+  group_by(cluster) %>%
+  slice_max(order_by = avg_log2FC, n = 10) %>%
+  ungroup()
+
+knitr::kable(top10_markers_res0.1, digits = 3,
+             caption = "Top 10 marker genes per cluster (resolution 0.1)")
+```
+
+
+### What are the differences between clusters 0 and 1?
+
+Both of them are likely LEC-y ; but are there real differences, or is it all just low library size? 
+
+```{r}
+
+c0_vs_c1 <- FindMarkers(
+  markers_obj,
+  ident.1 = "0", ident.2 = "1",
+  only.pos = FALSE,
+  min.pct = 0.25,
+  logfc.threshold = 0.25,
+  test.use = "wilcox"
+) %>% 
+  rownames_to_column("gene")
+
+
+c0_vs_c1 <- c0_vs_c1 %>%
+  relocate(gene) %>%
+  arrange(p_val_adj, desc(avg_log2FC))
+
+```
+
+# DropletQC predictions
+
+Droplet QC operates based on nuclear fraction, which is intron reads/all reads. As we've already computed the intron reads, we can use that is input for the `identify_empty_drops` function. Based on the vignette's, some our "dodgy" clusters look pretty much like their empty cells do. 
+
+<details>
+<summary>Sanity check: our intron fraction vs DropletQC nuclear fraction</summary>
+
+Just to do a quick sanity check that their estimates roughly align with ours, I've run their function to get nuclear fraction (which they derive from the bam file). Let's make a scatterplot comparing the two
+
+```{r}
+original_function_values <- read.csv(here("data", "checking_transplants_output.csv")) %>% 
+  rename(Barcode=X)
+meta_ours <- flagged_list$transplant@meta.data %>% 
+  mutate(Barcode = rownames(.))
+
+#combine with our calls
+df_plot <- left_join(original_function_values, meta_ours, by="Barcode") %>% 
+  select(., nuclear_fraction, intron_fraction)
+
+
+ggscatter(df_plot, x = "nuclear_fraction", y = "intron_fraction",
+          add = "reg.line",                                 
+          conf.int = TRUE,                                
+          add.params = list(color = "red4",
+                            fill = "lightgray")) +
+    plot_sizing + ylab("our estimates") + xlab("dropletQC estimates") +
+    stat_cor(method = "pearson", size = 5, colour = "red4") +
+    ggtitle("Compare intron ratio estimates")
+
+```
+
+Likely explanation for the difference:
+
+ **Reads vs UMIs (usually the biggest factor)**
+
+- DropletQC calculates intronic / (intronic + exonic) from the RE tag on every read with a CB tag. It doesn't collapse duplicates.
+
+- molecule_info.h5 stores one entry per UMI. Its count field holds the number of reads per UMI.
+
+- Intronic and exonic molecules often get sequenced to different depths. Intronic UMIs tend to have fewer reads each. When that happens, the read-based and UMI-based fractions drift apart, and the gap gets bigger as sequencing gets deeper.
+
+The overall correlation is still relatively high. Its still worth checking results for both approaches in the future. 
+
+</details>
+
+
+Will need to adjust the column names to fit for the function.
+
+*nf_umi	 = data frame, containing two columns; the nuclear fraction estimates in the first column and the total UMI count for each barcode in the second column*
+
+
+Run on both samples, using the unfiltered `flagged_list` objects. Nuclear fraction is `intron_fraction` and the UMI count is `nCount_RNA`, passed in the order `nf_umi` expects. Cells with no intron fraction are dropped before running.
+
+```{r dropletqc_run}
+run_dropletqc <- function(flagged) {
+  md <- flagged@meta.data[, c("intron_fraction", "nCount_RNA")]
+  colnames(md) <- c("nf", "umi")
+  md <- md[!is.na(md$nf) & md$umi > 0, , drop = FALSE]
+
+  res <- as.data.frame(identify_empty_drops(nf_umi = md))
+  stopifnot(nrow(res) == nrow(md))
+  rownames(res) <- rownames(md)
+  res
+}
+
+dropletqc_res <- lapply(flagged_list, run_dropletqc)
+```
+
+```{r dropletqc_add_status}
+sample_names <- names(flagged_list)
+
+flagged_list <- setNames(lapply(sample_names, function(nm) {
+  f   <- flagged_list[[nm]]
+  res <- dropletqc_res[[nm]]
+
+  status <- setNames(rep(NA_character_, ncol(f)), colnames(f))
+  status[rownames(res)] <- as.character(res$cell_status)
+
+  f$cell_status <- unname(status)
+  f
+}), sample_names)
+```
+
+```{r dropletqc_add_to_level01}
+# Barcodes in the merged object may carry a "_1"/"_2" suffix, so strip it before matching
+status_lookup <- lapply(sample_names, function(nm) {
+  f <- flagged_list[[nm]]
+  tibble(key = paste(nm, colnames(f), sep = "_"), cell_status = f$cell_status)
+}) %>% bind_rows()
+
+level01_key <- paste(Level_01_seuratObject$SampleName,
+                     sub("_[0-9]+$", "", colnames(Level_01_seuratObject)), sep = "_")
+
+Level_01_seuratObject$cell_status <- status_lookup$cell_status[match(level01_key, status_lookup$key)]
+
+table(Level_01_seuratObject$cell_status, Level_01_seuratObject$SampleName, useNA = "ifany")
+```
+
+```{r, fig.width=6, fig.height=5}
+
+ggplot(Level_01_seuratObject@meta.data, aes(nCount_RNA, intron_fraction, colour = cell_status)) +
+    geom_point(size = 0.3, alpha = 0.6) +
+    scale_x_log10(labels = comma) +
+    labs(x = "Total UMIs", y = "Intron fraction",
+         title = "Intron fraction vs library size") +
+    plot_sizing_keep_legend +
+    strip_fix
+
+
+
+```
+
+UMAP + stacked barplots to connect this back to the clusters
+
+```{r cell_status_umap, fig.width=10, fig.height=8}
+status_res <- 0.5   # clustering resolution used for the cluster numbers below
+if (!paste0("RNA_snn_res.", status_res) %in% colnames(Level_01_seuratObject@meta.data)) {
+  stop(sprintf("'RNA_snn_res.%s' not found; run FindClusters with resolution = %s first", status_res, status_res))
+}
+
+# Work on a copy so the level 01 object is not changed by the plotting code
+status_obj <- Level_01_seuratObject
+status_obj$cell_status_plot <- ifelse(is.na(status_obj$cell_status), "not assigned",
+                                      as.character(status_obj$cell_status))
+
+DimPlot(status_obj, reduction = "umap", group.by = "cell_status_plot", shuffle = TRUE) +
+  labs(title = "DropletQC cell status on UMAP") +
+  plot_sizing
+```
+
+```{r cell_status_barplot, fig.width=14, fig.height=6}
+status_df <- Level_01_seuratObject@meta.data %>%
+  transmute(cluster = factor(as.numeric(as.character(.data[[paste0("RNA_snn_res.", status_res)]]))),
+            status  = ifelse(is.na(cell_status), "not assigned", as.character(cell_status))) %>%
+  count(cluster, status, name = "n")
+
+p_status_n <- ggplot(status_df, aes(x = cluster, y = n, fill = status)) +
+  geom_col() +
+  scale_y_continuous(labels = comma) +
+  scale_fill_discrete(name = NULL) +
+  labs(x = "Cluster", y = "Cells", title = sprintf("Cell status per cluster (resolution %s)", status_res)) +
+  plot_sizing
+
+p_status_p <- ggplot(status_df, aes(x = cluster, y = n, fill = status)) +
+  geom_col(position = "fill") +
+  scale_y_continuous(labels = percent) +
+  scale_fill_discrete(name = NULL) +
+  labs(x = "Cluster", y = "Proportion of cells", title = "Cell status proportion per cluster") +
+  plot_sizing
+
+(p_status_n | p_status_p) + plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+```
+
+Yep, the clusters are definitively concerning.
+
+<details>
+<summary>Sanity check 2: identify_empty_drops on DropletQC nuclear fraction (transplant)</summary>
+
+Second sanity check: we run `identify_empty_drops` again, this time using the DropletQC nuclear fraction in place of our `intron_fraction`, with the same UMI counts. The cell_status calls from the two inputs are then compared.
+
+```{r dropletqc_nf_check}
+dqc_nf <- read.csv(here("data", "checking_transplants_output.csv")) %>%
+  rename(Barcode = X)
+
+t_df <- flagged_list$transplant@meta.data %>%
+  mutate(Barcode = rownames(.)) %>%
+  select(Barcode, nCount_RNA) %>%
+  inner_join(dqc_nf, by = "Barcode")
+
+input_nf <- data.frame(nf  = t_df$nuclear_fraction,
+                       umi = t_df$nCount_RNA,
+                       row.names = t_df$Barcode)
+input_nf <- input_nf[!is.na(input_nf$nf) & input_nf$umi > 0, , drop = FALSE]
+
+dqc_nf_res <- as.data.frame(identify_empty_drops(nf_umi = input_nf))
+stopifnot(nrow(dqc_nf_res) == nrow(input_nf))
+rownames(dqc_nf_res) <- rownames(input_nf)
+
+comp <- tibble(Barcode = rownames(dqc_nf_res),
+               nf_status = as.character(dqc_nf_res$cell_status)) %>%
+  inner_join(tibble(Barcode = rownames(dropletqc_res$transplant),
+                    our_status = as.character(dropletqc_res$transplant$cell_status)),
+             by = "Barcode")
+
+agreement <- mean(comp$our_status == comp$nf_status, na.rm = TRUE)
+cat(sprintf("Cells compared: %d\nAgreement: %.1f%%\n", nrow(comp), 100 * agreement))
+
+comp %>% count(our_status, nf_status, name = "n") %>%
+  knitr::kable(col.names = c("Status (our intron fraction)", "Status (DropletQC nuclear fraction)", "Cells"))
+```
+
+```{r dropletqc_nf_check_plot, fig.width=14, fig.height=6}
+plot_df <- comp %>%
+  inner_join(input_nf %>% tibble::rownames_to_column("Barcode"), by = "Barcode")
+
+p_ours <- ggplot(plot_df, aes(x = nf, y = log10(umi), colour = our_status)) +
+  geom_point(size = 0.4, alpha = 0.6) +
+  labs(x = "DropletQC nuclear fraction", y = "log10(UMIs)", title = "Status: our intron fraction") +
+  plot_sizing_keep_legend
+
+p_nf <- ggplot(plot_df, aes(x = nf, y = log10(umi), colour = nf_status)) +
+  geom_point(size = 0.4, alpha = 0.6) +
+  labs(x = "DropletQC nuclear fraction", y = "log10(UMIs)", title = "Status: DropletQC nuclear fraction") +
+  plot_sizing_keep_legend
+
+p_ours | p_nf
+```
+
+</details>
+
+
 # Filter cells - round 2: remove clusters with low quality cells
 
 While the clusters show some level marker gene expression, the other QC factors suggest that these cells were not captured correctly. We'll therefore remove the low-QC clusters before continuing.
@@ -1368,7 +1638,6 @@ p_prop <- ggplot(counts_df, aes(x = cluster, y = n, fill = sample)) +
   theme(legend.position = "bottom")
 ```
 
-
 In the big clusters, the distribution is quite equal. 
 
 
@@ -1467,4 +1736,9 @@ p_exon <- ggplot(qc_df, aes(x = cluster, y = exon_ratio)) +
 p_dot + p_lib + p_exon + plot_layout(widths = c(10, 1, 1))
 ```
 
-Unfortunately, there are still some trends in some clusters. I think we might be better off implementing more stringent feature and exon ratio filters from the start. To keep things clean, we will start a new document and link to this to explain choice of parameters. 
+
+I think the best way forward is to implement dropletQC from the start. To keep things clean, I will re-run this in a new markdown and link to here for explanations on why we do things.
+
+
+
+

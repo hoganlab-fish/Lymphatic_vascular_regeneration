@@ -22,7 +22,7 @@ Dataset specs:
 
 - FACS: transplant: -70prox1a:eGFP+, lyve1b+ ; control: -70prox1a:eGFP+
 
-Note: There were some cellranger warnings about potential ambient RNA + poor cell calling. We did an investigation into this by looking at CellBender cleaned data, and exploring alternative methods of cell calling [here](qc_ambient_cellcalling_problem.Rmd). CellBender also produced warnings, not giving us confidence that the correction worked well. As using ambient RNA correction or a different cell calling tool did not appear to improve the selected cells, we decided to move on using cellranger provided output. 
+Note: There were some cellranger warnings about potential ambient RNA + poor cell calling. We did an investigation into this by looking at CellBender cleaned data, and exploring alternative methods of cell calling [here](qc_ambient_cellcalling_problem.html). CellBender also produced warnings, not giving us confidence that the correction worked well. As using ambient RNA correction or a different cell calling tool did not appear to improve the selected cells, we decided to move on using cellranger provided output. 
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(
@@ -1213,7 +1213,7 @@ remove_clusters <- function(seurat, resolution, clusters) {
 ```
 
 ```{r remove_clusters_run}
-clusters_to_remove <- c(1,5,7,9,10)   
+clusters_to_remove <- c(1,4,7,8,10)   
 cluster_res <- 0.5        
 
 Level_01_seuratObject <- remove_clusters(

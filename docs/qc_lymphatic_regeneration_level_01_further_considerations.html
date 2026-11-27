@@ -513,13 +513,13 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong33f7b4e">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstronge29f99a">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> 33f7b4e
+aria-hidden="true"></span> <strong>Repository version:</strong> e29f99a
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrong33f7b4e"
+<div id="strongRepositoryversionstronge29f99a"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -528,7 +528,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version 33f7b4e.
+The results in this page were generated with repository version e29f99a.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -546,18 +546,19 @@ Ignored files:
     Ignored:    .DS_Store
     Ignored:    .Rhistory
     Ignored:    .Rproj.user/
-    Ignored:    data/.DS_Store
+    Ignored:    data/cellbender/
+    Ignored:    data/cellranger/
+    Ignored:    output/.DS_Store
     Ignored:    output/data/
+    Ignored:    renv/
 
 Untracked files:
-    Untracked:  analysis/pre_processing_lymphatic_regeneration_level_01_new.Rmd
-    Untracked:  data/cellbender/
-    Untracked:  data/cellranger/
+    Untracked:  analysis/pre_processing_lymphatic_regeneration_level_01.Rmd
     Untracked:  renv.lock
-    Untracked:  renv/
 
 Unstaged changes:
     Modified:   .Rprofile
+    Modified:   .gitignore
     Modified:   analysis/qc_ambient_cellcalling_problem.Rmd
 
 </code></pre>
@@ -610,6 +611,40 @@ Message
 Rmd
 </td>
 <td>
+e29f99a
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+<td>
+wflow_publish("analysis/qc_lymphatic_regeneration_level_01_further_considerations.Rmd")
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+<td>
+Build site.
+</td>
+</tr>
+<tr>
+<td>
+Rmd
+</td>
+<td>
 33f7b4e
 </td>
 <td>
@@ -645,7 +680,7 @@ regeneration dataset to level 01 (all cells, QC filtered).</p>
 <p>Note: There were some cellranger warnings about potential ambient RNA
 + poor cell calling. We did an investigation into this by looking at
 CellBender cleaned data, and exploring alternative methods of cell
-calling <a href="qc_ambient_cellcalling_problem.Rmd">here</a>.
+calling <a href="qc_ambient_cellcalling_problem.html">here</a>.
 CellBender also produced warnings, not giving us confidence that the
 correction worked well. As using ambient RNA correction or a different
 cell calling tool did not appear to improve the selected cells, we
@@ -894,6 +929,43 @@ cr_filtered$control$SampleName &lt;- &quot;control&quot;</code></pre>
 
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-4-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-4-1">
+Past versions of unnamed-chunk-4-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-4-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="scatter-plots" class="section level2">
 <h2>Scatter plots</h2>
@@ -940,6 +1012,43 @@ wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</
 
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-6-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-6-1">
+Past versions of unnamed-chunk-6-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-6-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Make splicing scatterplots</p>
 <pre class="r"><code>make_splicing_plots &lt;- function(seurat){
   meta &lt;- seurat@meta.data
@@ -999,6 +1108,43 @@ wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</
 
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-8-1.png" width="1152" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-8-1">
+Past versions of unnamed-chunk-8-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-8-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 </div>
 <div id="filter-cells" class="section level1">
@@ -1096,18 +1242,129 @@ cr_filtered &lt;- lapply(cr_filtered, add_thresholds)</code></pre>
 
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-11-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-11-1">
+Past versions of unnamed-chunk-11-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-11-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Okay, nmads=3 (default) does not work. Adjust to lower nmads</p>
 <pre class="r"><code>cr_filtered &lt;- lapply(cr_filtered, function(input) add_thresholds(seurat = input, nmads = 2))</code></pre>
 <pre class="r"><code>plot_list &lt;- lapply(cr_filtered, function(input) make_density_plots_with_thresholds(seurat = input, nmads = 2))
 
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-13-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-13-1">
+Past versions of unnamed-chunk-13-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-13-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>The nmads for %mito is getting too strict, but lets check nmads 1 for
 the rest.</p>
 <pre class="r"><code>cr_filtered &lt;- lapply(cr_filtered, function(input) add_thresholds(seurat = input, nmads = 1))
 plot_list &lt;- lapply(cr_filtered, function(input) make_density_plots_with_thresholds(seurat = input, nmads = 1))
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-14-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-14-1">
+Past versions of unnamed-chunk-14-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-14-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Visualising lab thresholds for MGC. Also, the expected exon fraction
 in single cell is about 70-90%.</p>
 <pre class="r"><code>make_density_plots_with_labthresholds &lt;- function(seurat,
@@ -1158,6 +1415,43 @@ in single cell is about 70-90%.</p>
 
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-16-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-16-1">
+Past versions of unnamed-chunk-16-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-16-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>They actually look quite close to 1 MAD.</p>
 <p>Okay, 2 MADs thresholds for lib size and features, 3 MADs for %mito
 and exon ratio.</p>
@@ -1376,7 +1670,82 @@ upset_plot_gg &lt;- function(md, sample_name) {
 for (nm in names(flagged_list)) {
   print(upset_plot_gg(flagged_list[[nm]]@meta.data, nm))
 }</code></pre>
-<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/filter_upset-1.png" width="960" style="display: block; margin: auto;" /><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/filter_upset-2.png" width="960" style="display: block; margin: auto;" /></p>
+<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/filter_upset-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-filter_upset-1">
+Past versions of filter_upset-1.png
+</button>
+</p>
+<div id="fig-filter_upset-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/filter_upset-2.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-filter_upset-2">
+Past versions of filter_upset-2.png
+</button>
+</p>
+<div id="fig-filter_upset-2" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <div id="cells-removed" class="section level3">
 <h3>Cells removed</h3>
 <pre class="r"><code>n_total &lt;- sum(sapply(flagged_list, ncol))
@@ -1538,10 +1907,121 @@ run_umap_dim_reduc &lt;- function(seurat){
 }</code></pre>
 <pre class="r"><code>run_pca_dim_reduc(seurat = Level_01_seuratObject)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-22-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-22-1">
+Past versions of unnamed-chunk-22-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-22-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>wrap_plots(run_pca_correlations(seurat = Level_01_seuratObject))</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-23-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-23-1">
+Past versions of unnamed-chunk-23-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-23-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>run_umap_dim_reduc(seurat = Level_01_seuratObject)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-24-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-24-1">
+Past versions of unnamed-chunk-24-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-24-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="cluster-qc-violin-plots" class="section level2">
 <h2>Cluster QC violin plots</h2>
@@ -1614,6 +2094,43 @@ p_violin &lt;- plot_cluster_violins(seu = Level_01_seuratObject, res = violin_re
 
 p_umap / p_violin + plot_layout(heights = c(1, 2))</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/cluster_violins-1.png" width="1344" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cluster_violins-1">
+Past versions of cluster_violins-1.png
+</button>
+</p>
+<div id="fig-cluster_violins-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>The clusters with low counts, low mito and very high exon worry me.
 We see these a lot in our datasets recently, and they almost always turn
 out to be failed cell capture- droplets just capturing part of a cell or
@@ -1658,6 +2175,43 @@ p_prop &lt;- ggplot(counts_df, aes(x = cluster, y = n, fill = sample)) +
 (p_count | p_prop) + plot_layout(guides = &quot;collect&quot;) &amp;
   theme(legend.position = &quot;bottom&quot;)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/cluster_sample_barplots-1.png" width="1344" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cluster_sample_barplots-1">
+Past versions of cluster_sample_barplots-1.png
+</button>
+</p>
+<div id="fig-cluster_sample_barplots-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>In the big clusters, the distribution is quite equal.</p>
 </div>
 <div id="dotplot-for-genes" class="section level2">
@@ -1708,6 +2262,43 @@ celltype signal associated with them.</p>
 <p>Make dotplot function:</p>
 <pre class="r"><code>DotPlot(Level_01_seuratObject, features = dotplot.level.01, group.by = &quot;RNA_snn_res.0.5&quot;) + rotate_x</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-26-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-26-1">
+Past versions of unnamed-chunk-26-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-26-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>The dotplot from above, with per-cluster boxplots of library size and
 exon ratio alongside each cluster row. The boxplots use the same cluster
 order as the dotplot, so each box lines up with its row.</p>
@@ -1747,6 +2338,43 @@ p_exon &lt;- ggplot(qc_df, aes(x = cluster, y = exon_ratio)) +
 
 p_dot + p_lib + p_exon + plot_layout(widths = c(10, 1, 1))</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/dotplot_qc_annotations-1.png" width="1632" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-dotplot_qc_annotations-1">
+Past versions of dotplot_qc_annotations-1.png
+</button>
+</p>
+<div id="fig-dotplot_qc_annotations-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 </div>
 <div id="filter-cells---round-2-remove-clusters-with-low-quality-cells"
@@ -1777,7 +2405,7 @@ therefore remove the low-QC clusters before continuing.</p>
 
   seurat[, !remove]
 }</code></pre>
-<pre class="r"><code>clusters_to_remove &lt;- c(1,5,7,9,10)   
+<pre class="r"><code>clusters_to_remove &lt;- c(1,4,7,8,10)   
 cluster_res &lt;- 0.5        
 
 Level_01_seuratObject &lt;- remove_clusters(
@@ -1797,10 +2425,121 @@ class="section level2">
 <h2>Make overview plots</h2>
 <pre class="r"><code>run_pca_dim_reduc(seurat = Level_01_seuratObject)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-28-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-28-1">
+Past versions of unnamed-chunk-28-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-28-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>wrap_plots(run_pca_correlations(seurat = Level_01_seuratObject))</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-29-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-29-1">
+Past versions of unnamed-chunk-29-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-29-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>run_umap_dim_reduc(seurat = Level_01_seuratObject)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-30-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-30-1">
+Past versions of unnamed-chunk-30-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-30-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="cluster-qc-violin-plots-1" class="section level2">
 <h2>Cluster QC violin plots</h2>
@@ -1873,6 +2612,43 @@ p_violin &lt;- plot_cluster_violins(seu = Level_01_seuratObject, res = violin_re
 
 p_umap / p_violin + plot_layout(heights = c(1, 2))</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/cluster_violins_r2-1.png" width="1344" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cluster_violins_r2-1">
+Past versions of cluster_violins_r2-1.png
+</button>
+</p>
+<div id="fig-cluster_violins_r2-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>The clusters with low counts, low mito and very high exon worry me.
 We see these a lot in our datasets recently, and they almost always turn
 out to be failed cell capture- droplets just capturing part of a cell or
@@ -1917,6 +2693,43 @@ p_prop &lt;- ggplot(counts_df, aes(x = cluster, y = n, fill = sample)) +
 (p_count | p_prop) + plot_layout(guides = &quot;collect&quot;) &amp;
   theme(legend.position = &quot;bottom&quot;)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/cluster_sample_barplots_r2-1.png" width="1344" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cluster_sample_barplots_r2-1">
+Past versions of cluster_sample_barplots_r2-1.png
+</button>
+</p>
+<div id="fig-cluster_sample_barplots_r2-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>In the big clusters, the distribution is quite equal.</p>
 </div>
 <div id="dotplot-for-genes-1" class="section level2">
@@ -1967,6 +2780,43 @@ celltype signal associated with them.</p>
 <p>Make dotplot function:</p>
 <pre class="r"><code>DotPlot(Level_01_seuratObject, features = dotplot.level.01, group.by = &quot;RNA_snn_res.0.5&quot;) + rotate_x</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-32-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-32-1">
+Past versions of unnamed-chunk-32-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-32-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>The dotplot from above, with per-cluster boxplots of library size and
 exon ratio alongside each cluster row. The boxplots use the same cluster
 order as the dotplot, so each box lines up with its row.</p>
@@ -2006,6 +2856,43 @@ p_exon &lt;- ggplot(qc_df, aes(x = cluster, y = exon_ratio)) +
 
 p_dot + p_lib + p_exon + plot_layout(widths = c(10, 1, 1))</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/dotplot_qc_annotations_r2-1.png" width="1632" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-dotplot_qc_annotations_r2-1">
+Past versions of dotplot_qc_annotations_r2-1.png
+</button>
+</p>
+<div id="fig-dotplot_qc_annotations_r2-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Unfortunately, there are still some trends in some clusters. I think
 we might be better off implementing more stringent feature and exon
 ratio filters from the start. To keep things clean, we will start a new

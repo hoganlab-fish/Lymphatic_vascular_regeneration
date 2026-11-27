@@ -513,13 +513,13 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstronge29f99a">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongb20251b">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> e29f99a
+aria-hidden="true"></span> <strong>Repository version:</strong> b20251b
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstronge29f99a"
+<div id="strongRepositoryversionstrongb20251b"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -528,7 +528,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version e29f99a.
+The results in this page were generated with repository version b20251b.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -559,7 +559,6 @@ Untracked files:
 Unstaged changes:
     Modified:   .Rprofile
     Modified:   .gitignore
-    Modified:   analysis/qc_ambient_cellcalling_problem.Rmd
 
 </code></pre>
 <p>
@@ -606,6 +605,40 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+b20251b
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+<td>
+wflow_publish("analysis/qc_lymphatic_regeneration_level_01_further_considerations.Rmd")
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+f179b6d
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -706,6 +739,7 @@ decided to move on using cellranger provided output.</p>
   library(Seurat)
   library(ggpubr)
   library(scDblFinder)
+  library(DropletQC)
 })</code></pre>
 </div>
 <div id="plotting-settings" class="section level2">
@@ -2376,6 +2410,1943 @@ Michelle Meier
 </div>
 </div>
 </div>
+<div id="wilcox-marker-genes-for-clusters" class="section level2">
+<h2>Wilcox marker genes for clusters</h2>
+<p>This is just to double up</p>
+<p>Markers for each cluster at resolution 0.1 (Wilcoxon rank-sum test,
+positive markers only). The object is copied so the identity change does
+not affect later chunks.</p>
+<pre class="r"><code>markers_obj &lt;- Level_01_seuratObject
+Idents(markers_obj) &lt;- &quot;RNA_snn_res.0.5&quot;
+
+cluster_markers_res0.1 &lt;- FindAllMarkers(
+  markers_obj,
+  only.pos = TRUE,
+  min.pct = 0.25,
+  logfc.threshold = 0.25,
+  test.use = &quot;wilcox&quot;
+)
+
+cluster_markers_res0.1 &lt;- cluster_markers_res0.1 %&gt;%
+  relocate(cluster, gene) %&gt;%
+  arrange(cluster, p_val_adj, desc(avg_log2FC))
+
+# top 10 markers per cluster by log fold change
+top10_markers_res0.1 &lt;- cluster_markers_res0.1 %&gt;%
+  group_by(cluster) %&gt;%
+  slice_max(order_by = avg_log2FC, n = 10) %&gt;%
+  ungroup()
+
+knitr::kable(top10_markers_res0.1, digits = 3,
+             caption = &quot;Top 10 marker genes per cluster (resolution 0.1)&quot;)</code></pre>
+<table>
+<caption>Top 10 marker genes per cluster (resolution 0.1)</caption>
+<colgroup>
+<col width="12%" />
+<col width="28%" />
+<col width="9%" />
+<col width="16%" />
+<col width="9%" />
+<col width="9%" />
+<col width="15%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">cluster</th>
+<th align="left">gene</th>
+<th align="right">p_val</th>
+<th align="right">avg_log2FC</th>
+<th align="right">pct.1</th>
+<th align="right">pct.2</th>
+<th align="right">p_val_adj</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">0</td>
+<td align="left">il1rapl2</td>
+<td align="right">0.000</td>
+<td align="right">4.792</td>
+<td align="right">0.752</td>
+<td align="right">0.064</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">0</td>
+<td align="left">abcc8</td>
+<td align="right">0.000</td>
+<td align="right">3.453</td>
+<td align="right">0.360</td>
+<td align="right">0.023</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">0</td>
+<td align="left">si:ch211-176g6.2</td>
+<td align="right">0.000</td>
+<td align="right">3.275</td>
+<td align="right">0.257</td>
+<td align="right">0.027</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">0</td>
+<td align="left">celsr1b</td>
+<td align="right">0.000</td>
+<td align="right">3.250</td>
+<td align="right">0.848</td>
+<td align="right">0.088</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">0</td>
+<td align="left">mgat4b</td>
+<td align="right">0.000</td>
+<td align="right">3.163</td>
+<td align="right">0.970</td>
+<td align="right">0.175</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">0</td>
+<td align="left"><a href="im:7151449" class="uri">im:7151449</a></td>
+<td align="right">0.000</td>
+<td align="right">3.115</td>
+<td align="right">0.920</td>
+<td align="right">0.127</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">0</td>
+<td align="left">MAN1C1</td>
+<td align="right">0.000</td>
+<td align="right">3.098</td>
+<td align="right">0.651</td>
+<td align="right">0.129</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">0</td>
+<td align="left">zfpm2a</td>
+<td align="right">0.000</td>
+<td align="right">3.019</td>
+<td align="right">0.780</td>
+<td align="right">0.101</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">0</td>
+<td align="left">ntn1b</td>
+<td align="right">0.000</td>
+<td align="right">2.951</td>
+<td align="right">0.793</td>
+<td align="right">0.076</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">0</td>
+<td align="left">hapln3</td>
+<td align="right">0.000</td>
+<td align="right">2.910</td>
+<td align="right">0.980</td>
+<td align="right">0.215</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">dab2</td>
+<td align="right">0.000</td>
+<td align="right">1.790</td>
+<td align="right">0.520</td>
+<td align="right">0.339</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">si:dkey-28n18.9</td>
+<td align="right">0.000</td>
+<td align="right">1.674</td>
+<td align="right">0.404</td>
+<td align="right">0.332</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">nmt1a</td>
+<td align="right">0.000</td>
+<td align="right">1.608</td>
+<td align="right">0.109</td>
+<td align="right">0.256</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">zgc:113363</td>
+<td align="right">0.000</td>
+<td align="right">1.533</td>
+<td align="right">0.183</td>
+<td align="right">0.318</td>
+<td align="right">1.000</td>
+</tr>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">lgals9l3</td>
+<td align="right">0.007</td>
+<td align="right">1.532</td>
+<td align="right">0.288</td>
+<td align="right">0.463</td>
+<td align="right">1.000</td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">selenop</td>
+<td align="right">0.000</td>
+<td align="right">1.524</td>
+<td align="right">0.757</td>
+<td align="right">0.732</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">si:ch211-152c2.3</td>
+<td align="right">0.000</td>
+<td align="right">1.459</td>
+<td align="right">0.587</td>
+<td align="right">0.336</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">arpc5lb</td>
+<td align="right">0.000</td>
+<td align="right">1.400</td>
+<td align="right">0.163</td>
+<td align="right">0.349</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">tmem106a</td>
+<td align="right">0.000</td>
+<td align="right">1.393</td>
+<td align="right">0.096</td>
+<td align="right">0.267</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">atp6v1d</td>
+<td align="right">0.000</td>
+<td align="right">1.392</td>
+<td align="right">0.127</td>
+<td align="right">0.306</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">2</td>
+<td align="left">hist1h2a11.2</td>
+<td align="right">0.000</td>
+<td align="right">8.623</td>
+<td align="right">0.453</td>
+<td align="right">0.009</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="left">CR762436.2</td>
+<td align="right">0.000</td>
+<td align="right">8.617</td>
+<td align="right">0.325</td>
+<td align="right">0.004</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">2</td>
+<td align="left">zgc:171759.4</td>
+<td align="right">0.000</td>
+<td align="right">8.524</td>
+<td align="right">0.295</td>
+<td align="right">0.003</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="left">zgc:163061</td>
+<td align="right">0.000</td>
+<td align="right">8.398</td>
+<td align="right">0.299</td>
+<td align="right">0.005</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">2</td>
+<td align="left">FP325123.2</td>
+<td align="right">0.000</td>
+<td align="right">8.320</td>
+<td align="right">0.295</td>
+<td align="right">0.003</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="left">hist1h4l.14</td>
+<td align="right">0.000</td>
+<td align="right">7.935</td>
+<td align="right">0.308</td>
+<td align="right">0.005</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">2</td>
+<td align="left">zgc:153405</td>
+<td align="right">0.000</td>
+<td align="right">7.818</td>
+<td align="right">0.526</td>
+<td align="right">0.016</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="left">si:ch211-113a14.18</td>
+<td align="right">0.000</td>
+<td align="right">7.669</td>
+<td align="right">0.650</td>
+<td align="right">0.022</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">2</td>
+<td align="left">hist1h4l.15</td>
+<td align="right">0.000</td>
+<td align="right">7.566</td>
+<td align="right">0.312</td>
+<td align="right">0.009</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="left">si:ch211-113a14.11</td>
+<td align="right">0.000</td>
+<td align="right">7.545</td>
+<td align="right">0.325</td>
+<td align="right">0.004</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="left">unc5a</td>
+<td align="right">0.000</td>
+<td align="right">5.676</td>
+<td align="right">0.386</td>
+<td align="right">0.046</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">3</td>
+<td align="left">igsf5b</td>
+<td align="right">0.000</td>
+<td align="right">5.202</td>
+<td align="right">0.382</td>
+<td align="right">0.016</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="left">usp43a</td>
+<td align="right">0.000</td>
+<td align="right">5.173</td>
+<td align="right">0.251</td>
+<td align="right">0.008</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">3</td>
+<td align="left">plvapa</td>
+<td align="right">0.000</td>
+<td align="right">4.944</td>
+<td align="right">0.444</td>
+<td align="right">0.023</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="left">thsd7aa</td>
+<td align="right">0.000</td>
+<td align="right">4.514</td>
+<td align="right">0.377</td>
+<td align="right">0.014</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">3</td>
+<td align="left">galnt18b</td>
+<td align="right">0.000</td>
+<td align="right">4.484</td>
+<td align="right">0.527</td>
+<td align="right">0.017</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="left">agtr1b</td>
+<td align="right">0.000</td>
+<td align="right">4.337</td>
+<td align="right">0.391</td>
+<td align="right">0.029</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">3</td>
+<td align="left">si:ch211-263k4.2</td>
+<td align="right">0.000</td>
+<td align="right">3.978</td>
+<td align="right">0.266</td>
+<td align="right">0.022</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="left">plekho1a</td>
+<td align="right">0.000</td>
+<td align="right">3.925</td>
+<td align="right">0.256</td>
+<td align="right">0.016</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">3</td>
+<td align="left">myrfl</td>
+<td align="right">0.000</td>
+<td align="right">3.832</td>
+<td align="right">0.556</td>
+<td align="right">0.036</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">4</td>
+<td align="left">prss35</td>
+<td align="right">0.000</td>
+<td align="right">4.704</td>
+<td align="right">0.292</td>
+<td align="right">0.059</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="left">ucmaa</td>
+<td align="right">0.000</td>
+<td align="right">4.621</td>
+<td align="right">0.399</td>
+<td align="right">0.106</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">4</td>
+<td align="left">lum</td>
+<td align="right">0.000</td>
+<td align="right">4.447</td>
+<td align="right">0.375</td>
+<td align="right">0.109</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="left">coch</td>
+<td align="right">0.000</td>
+<td align="right">4.431</td>
+<td align="right">0.274</td>
+<td align="right">0.063</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">4</td>
+<td align="left">col1a1a</td>
+<td align="right">0.000</td>
+<td align="right">4.105</td>
+<td align="right">0.744</td>
+<td align="right">0.471</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="left">col1a2</td>
+<td align="right">0.000</td>
+<td align="right">4.046</td>
+<td align="right">0.774</td>
+<td align="right">0.425</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">4</td>
+<td align="left">sparc</td>
+<td align="right">0.000</td>
+<td align="right">3.967</td>
+<td align="right">0.827</td>
+<td align="right">0.445</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="left">emilin1a</td>
+<td align="right">0.000</td>
+<td align="right">3.899</td>
+<td align="right">0.256</td>
+<td align="right">0.048</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">4</td>
+<td align="left">tnmd</td>
+<td align="right">0.000</td>
+<td align="right">3.848</td>
+<td align="right">0.363</td>
+<td align="right">0.065</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="left">crabp2b</td>
+<td align="right">0.000</td>
+<td align="right">3.665</td>
+<td align="right">0.321</td>
+<td align="right">0.081</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">5</td>
+<td align="left">igdcc3</td>
+<td align="right">0.000</td>
+<td align="right">7.123</td>
+<td align="right">0.307</td>
+<td align="right">0.009</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">5</td>
+<td align="left">lrp1ba.1</td>
+<td align="right">0.000</td>
+<td align="right">6.850</td>
+<td align="right">0.515</td>
+<td align="right">0.010</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">5</td>
+<td align="left">col14a1a</td>
+<td align="right">0.000</td>
+<td align="right">6.062</td>
+<td align="right">0.252</td>
+<td align="right">0.016</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">5</td>
+<td align="left">gdf10a</td>
+<td align="right">0.000</td>
+<td align="right">6.050</td>
+<td align="right">0.436</td>
+<td align="right">0.009</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">5</td>
+<td align="left">six1a</td>
+<td align="right">0.000</td>
+<td align="right">5.875</td>
+<td align="right">0.356</td>
+<td align="right">0.009</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">5</td>
+<td align="left">six2a</td>
+<td align="right">0.000</td>
+<td align="right">5.685</td>
+<td align="right">0.387</td>
+<td align="right">0.010</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">5</td>
+<td align="left">nlgn1</td>
+<td align="right">0.000</td>
+<td align="right">5.302</td>
+<td align="right">0.380</td>
+<td align="right">0.016</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">5</td>
+<td align="left">si:ch211-254n4.3</td>
+<td align="right">0.000</td>
+<td align="right">5.290</td>
+<td align="right">0.350</td>
+<td align="right">0.013</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">5</td>
+<td align="left">gas2a</td>
+<td align="right">0.000</td>
+<td align="right">5.084</td>
+<td align="right">0.448</td>
+<td align="right">0.025</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">5</td>
+<td align="left">si:ch73-52p7.1</td>
+<td align="right">0.000</td>
+<td align="right">4.864</td>
+<td align="right">0.393</td>
+<td align="right">0.029</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">6</td>
+<td align="left">gdpd2</td>
+<td align="right">0.000</td>
+<td align="right">9.011</td>
+<td align="right">0.318</td>
+<td align="right">0.005</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">6</td>
+<td align="left">colq</td>
+<td align="right">0.000</td>
+<td align="right">8.313</td>
+<td align="right">0.260</td>
+<td align="right">0.003</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">6</td>
+<td align="left">si:ch211-270g19.5</td>
+<td align="right">0.000</td>
+<td align="right">7.397</td>
+<td align="right">0.474</td>
+<td align="right">0.011</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">6</td>
+<td align="left">CABZ01073265.1</td>
+<td align="right">0.000</td>
+<td align="right">6.608</td>
+<td align="right">0.286</td>
+<td align="right">0.007</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">6</td>
+<td align="left">cxcl8b.3</td>
+<td align="right">0.000</td>
+<td align="right">6.377</td>
+<td align="right">0.279</td>
+<td align="right">0.014</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">6</td>
+<td align="left">angpt4</td>
+<td align="right">0.000</td>
+<td align="right">6.005</td>
+<td align="right">0.286</td>
+<td align="right">0.013</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">6</td>
+<td align="left">mylkb</td>
+<td align="right">0.000</td>
+<td align="right">5.852</td>
+<td align="right">0.279</td>
+<td align="right">0.008</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">6</td>
+<td align="left">foxd1</td>
+<td align="right">0.000</td>
+<td align="right">5.794</td>
+<td align="right">0.260</td>
+<td align="right">0.006</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">6</td>
+<td align="left">kcne4</td>
+<td align="right">0.000</td>
+<td align="right">5.729</td>
+<td align="right">0.357</td>
+<td align="right">0.018</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">6</td>
+<td align="left">rasl12</td>
+<td align="right">0.000</td>
+<td align="right">5.710</td>
+<td align="right">0.435</td>
+<td align="right">0.041</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">7</td>
+<td align="left">pdgfbb</td>
+<td align="right">0.000</td>
+<td align="right">3.428</td>
+<td align="right">0.475</td>
+<td align="right">0.114</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">7</td>
+<td align="left">cavin1b</td>
+<td align="right">0.000</td>
+<td align="right">2.784</td>
+<td align="right">0.755</td>
+<td align="right">0.317</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">7</td>
+<td align="left">pecam1</td>
+<td align="right">0.000</td>
+<td align="right">2.592</td>
+<td align="right">0.576</td>
+<td align="right">0.227</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">7</td>
+<td align="left">bcl6b</td>
+<td align="right">0.000</td>
+<td align="right">2.512</td>
+<td align="right">0.353</td>
+<td align="right">0.229</td>
+<td align="right">0.022</td>
+</tr>
+<tr class="odd">
+<td align="left">7</td>
+<td align="left">CABZ01030107.1</td>
+<td align="right">0.000</td>
+<td align="right">2.489</td>
+<td align="right">0.504</td>
+<td align="right">0.140</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">7</td>
+<td align="left">ehd2b</td>
+<td align="right">0.000</td>
+<td align="right">2.416</td>
+<td align="right">0.511</td>
+<td align="right">0.265</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">7</td>
+<td align="left">gpm6aa</td>
+<td align="right">0.000</td>
+<td align="right">2.393</td>
+<td align="right">0.295</td>
+<td align="right">0.086</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">7</td>
+<td align="left">mcamb</td>
+<td align="right">0.000</td>
+<td align="right">2.284</td>
+<td align="right">0.597</td>
+<td align="right">0.234</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">7</td>
+<td align="left">rgcc</td>
+<td align="right">0.000</td>
+<td align="right">2.284</td>
+<td align="right">0.633</td>
+<td align="right">0.363</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">7</td>
+<td align="left">myl9a</td>
+<td align="right">0.000</td>
+<td align="right">2.276</td>
+<td align="right">0.317</td>
+<td align="right">0.234</td>
+<td align="right">1.000</td>
+</tr>
+<tr class="odd">
+<td align="left">8</td>
+<td align="left">cavin2a</td>
+<td align="right">0.000</td>
+<td align="right">4.257</td>
+<td align="right">0.312</td>
+<td align="right">0.061</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">8</td>
+<td align="left">mgll</td>
+<td align="right">0.000</td>
+<td align="right">4.023</td>
+<td align="right">0.688</td>
+<td align="right">0.148</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">8</td>
+<td align="left">LRATD2</td>
+<td align="right">0.000</td>
+<td align="right">3.674</td>
+<td align="right">0.292</td>
+<td align="right">0.102</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">8</td>
+<td align="left">mb</td>
+<td align="right">0.000</td>
+<td align="right">3.612</td>
+<td align="right">0.448</td>
+<td align="right">0.077</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">8</td>
+<td align="left">ehd3</td>
+<td align="right">0.000</td>
+<td align="right">3.483</td>
+<td align="right">0.719</td>
+<td align="right">0.358</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">8</td>
+<td align="left">lmo4a</td>
+<td align="right">0.000</td>
+<td align="right">3.193</td>
+<td align="right">0.510</td>
+<td align="right">0.287</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">8</td>
+<td align="left">oit3</td>
+<td align="right">0.000</td>
+<td align="right">3.147</td>
+<td align="right">0.312</td>
+<td align="right">0.044</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">8</td>
+<td align="left">myo1hb</td>
+<td align="right">0.000</td>
+<td align="right">2.991</td>
+<td align="right">0.354</td>
+<td align="right">0.186</td>
+<td align="right">0.004</td>
+</tr>
+<tr class="odd">
+<td align="left">8</td>
+<td align="left">exoc3l2b</td>
+<td align="right">0.000</td>
+<td align="right">2.887</td>
+<td align="right">0.375</td>
+<td align="right">0.196</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="even">
+<td align="left">8</td>
+<td align="left">epas1b</td>
+<td align="right">0.000</td>
+<td align="right">2.685</td>
+<td align="right">0.365</td>
+<td align="right">0.147</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">9</td>
+<td align="left">vipr1a</td>
+<td align="right">0.000</td>
+<td align="right">7.212</td>
+<td align="right">0.284</td>
+<td align="right">0.003</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">9</td>
+<td align="left">tmem98</td>
+<td align="right">0.000</td>
+<td align="right">6.169</td>
+<td align="right">0.326</td>
+<td align="right">0.002</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">9</td>
+<td align="left">bmper</td>
+<td align="right">0.000</td>
+<td align="right">6.003</td>
+<td align="right">0.421</td>
+<td align="right">0.013</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">9</td>
+<td align="left">wt1b</td>
+<td align="right">0.000</td>
+<td align="right">5.677</td>
+<td align="right">0.305</td>
+<td align="right">0.013</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">9</td>
+<td align="left">pcdh7b</td>
+<td align="right">0.000</td>
+<td align="right">5.436</td>
+<td align="right">0.421</td>
+<td align="right">0.025</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">9</td>
+<td align="left">rxfp2a</td>
+<td align="right">0.000</td>
+<td align="right">5.422</td>
+<td align="right">0.253</td>
+<td align="right">0.018</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">9</td>
+<td align="left">eda</td>
+<td align="right">0.000</td>
+<td align="right">5.402</td>
+<td align="right">0.432</td>
+<td align="right">0.028</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">9</td>
+<td align="left">si:ch211-198c19.3</td>
+<td align="right">0.000</td>
+<td align="right">5.383</td>
+<td align="right">0.558</td>
+<td align="right">0.022</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">9</td>
+<td align="left">c4</td>
+<td align="right">0.000</td>
+<td align="right">5.288</td>
+<td align="right">0.400</td>
+<td align="right">0.050</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">9</td>
+<td align="left">hsd11b2</td>
+<td align="right">0.000</td>
+<td align="right">4.998</td>
+<td align="right">0.895</td>
+<td align="right">0.080</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">10</td>
+<td align="left">srd5a2b</td>
+<td align="right">0.000</td>
+<td align="right">5.850</td>
+<td align="right">0.453</td>
+<td align="right">0.035</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">10</td>
+<td align="left">ucp1</td>
+<td align="right">0.000</td>
+<td align="right">5.640</td>
+<td align="right">0.905</td>
+<td align="right">0.118</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">10</td>
+<td align="left">qdpra</td>
+<td align="right">0.000</td>
+<td align="right">5.540</td>
+<td align="right">0.979</td>
+<td align="right">0.116</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">10</td>
+<td align="left">si:dkey-164f24.2</td>
+<td align="right">0.000</td>
+<td align="right">5.399</td>
+<td align="right">0.368</td>
+<td align="right">0.035</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">10</td>
+<td align="left">pah</td>
+<td align="right">0.000</td>
+<td align="right">5.223</td>
+<td align="right">0.863</td>
+<td align="right">0.059</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">10</td>
+<td align="left">CABZ01085139.1</td>
+<td align="right">0.000</td>
+<td align="right">5.155</td>
+<td align="right">0.358</td>
+<td align="right">0.054</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">10</td>
+<td align="left">hpdb</td>
+<td align="right">0.000</td>
+<td align="right">5.006</td>
+<td align="right">0.989</td>
+<td align="right">0.146</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">10</td>
+<td align="left">CABZ01074130.1</td>
+<td align="right">0.000</td>
+<td align="right">5.005</td>
+<td align="right">0.811</td>
+<td align="right">0.076</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">10</td>
+<td align="left">gch1</td>
+<td align="right">0.000</td>
+<td align="right">4.858</td>
+<td align="right">0.695</td>
+<td align="right">0.087</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">10</td>
+<td align="left">ptgdsb.1</td>
+<td align="right">0.000</td>
+<td align="right">4.809</td>
+<td align="right">0.747</td>
+<td align="right">0.066</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">11</td>
+<td align="left">serpina1l</td>
+<td align="right">0.000</td>
+<td align="right">8.832</td>
+<td align="right">0.413</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">11</td>
+<td align="left">ahsg2</td>
+<td align="right">0.000</td>
+<td align="right">7.830</td>
+<td align="right">0.293</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">11</td>
+<td align="left">serpina1</td>
+<td align="right">0.000</td>
+<td align="right">5.979</td>
+<td align="right">0.380</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">11</td>
+<td align="left">sez6b</td>
+<td align="right">0.000</td>
+<td align="right">5.933</td>
+<td align="right">0.293</td>
+<td align="right">0.005</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">11</td>
+<td align="left">oit3</td>
+<td align="right">0.000</td>
+<td align="right">5.923</td>
+<td align="right">0.989</td>
+<td align="right">0.020</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">11</td>
+<td align="left">hdac7b</td>
+<td align="right">0.000</td>
+<td align="right">5.881</td>
+<td align="right">0.283</td>
+<td align="right">0.006</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">11</td>
+<td align="left">pnp4b</td>
+<td align="right">0.000</td>
+<td align="right">5.800</td>
+<td align="right">0.283</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">11</td>
+<td align="left">si:ch73-364h19.1</td>
+<td align="right">0.000</td>
+<td align="right">5.395</td>
+<td align="right">0.630</td>
+<td align="right">0.034</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">11</td>
+<td align="left">ankef1b</td>
+<td align="right">0.000</td>
+<td align="right">5.211</td>
+<td align="right">0.457</td>
+<td align="right">0.020</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">11</td>
+<td align="left">CABZ01065684.1</td>
+<td align="right">0.000</td>
+<td align="right">5.153</td>
+<td align="right">0.989</td>
+<td align="right">0.042</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">12</td>
+<td align="left">abcc6a</td>
+<td align="right">0.000</td>
+<td align="right">7.963</td>
+<td align="right">0.418</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">12</td>
+<td align="left">th2</td>
+<td align="right">0.000</td>
+<td align="right">6.899</td>
+<td align="right">0.278</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">12</td>
+<td align="left">enam</td>
+<td align="right">0.000</td>
+<td align="right">6.887</td>
+<td align="right">0.532</td>
+<td align="right">0.007</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">12</td>
+<td align="left">fgf7</td>
+<td align="right">0.000</td>
+<td align="right">6.765</td>
+<td align="right">0.291</td>
+<td align="right">0.002</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">12</td>
+<td align="left">gna15.3.1</td>
+<td align="right">0.000</td>
+<td align="right">6.764</td>
+<td align="right">0.266</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">12</td>
+<td align="left">mst1ra</td>
+<td align="right">0.000</td>
+<td align="right">6.061</td>
+<td align="right">0.392</td>
+<td align="right">0.004</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">12</td>
+<td align="left">itgb1b.1</td>
+<td align="right">0.000</td>
+<td align="right">6.018</td>
+<td align="right">0.797</td>
+<td align="right">0.022</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">12</td>
+<td align="left">zic5</td>
+<td align="right">0.000</td>
+<td align="right">5.993</td>
+<td align="right">0.544</td>
+<td align="right">0.003</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">12</td>
+<td align="left">and1</td>
+<td align="right">0.000</td>
+<td align="right">5.863</td>
+<td align="right">0.557</td>
+<td align="right">0.023</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">12</td>
+<td align="left">thbs3b</td>
+<td align="right">0.000</td>
+<td align="right">5.620</td>
+<td align="right">0.494</td>
+<td align="right">0.009</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">13</td>
+<td align="left">CABZ01089980.1</td>
+<td align="right">0.000</td>
+<td align="right">11.106</td>
+<td align="right">0.523</td>
+<td align="right">0.002</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">13</td>
+<td align="left">si:ch211-195b11.3</td>
+<td align="right">0.000</td>
+<td align="right">10.489</td>
+<td align="right">0.769</td>
+<td align="right">0.003</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">13</td>
+<td align="left">f5</td>
+<td align="right">0.000</td>
+<td align="right">10.308</td>
+<td align="right">0.985</td>
+<td align="right">0.006</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">13</td>
+<td align="left">tubb1</td>
+<td align="right">0.000</td>
+<td align="right">10.219</td>
+<td align="right">0.615</td>
+<td align="right">0.003</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">13</td>
+<td align="left">mpl</td>
+<td align="right">0.000</td>
+<td align="right">10.204</td>
+<td align="right">1.000</td>
+<td align="right">0.020</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">13</td>
+<td align="left">adra2a</td>
+<td align="right">0.000</td>
+<td align="right">10.187</td>
+<td align="right">0.569</td>
+<td align="right">0.005</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">13</td>
+<td align="left">si:ch211-114l13.12</td>
+<td align="right">0.000</td>
+<td align="right">10.105</td>
+<td align="right">0.477</td>
+<td align="right">0.002</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">13</td>
+<td align="left">trpc3</td>
+<td align="right">0.000</td>
+<td align="right">10.089</td>
+<td align="right">0.508</td>
+<td align="right">0.003</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">13</td>
+<td align="left">gp1bb</td>
+<td align="right">0.000</td>
+<td align="right">10.084</td>
+<td align="right">0.985</td>
+<td align="right">0.006</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">13</td>
+<td align="left">g6fl</td>
+<td align="right">0.000</td>
+<td align="right">9.941</td>
+<td align="right">0.523</td>
+<td align="right">0.002</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">14</td>
+<td align="left">BX120005.2</td>
+<td align="right">0.000</td>
+<td align="right">13.870</td>
+<td align="right">0.325</td>
+<td align="right">0.000</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">14</td>
+<td align="left">BX649485.4</td>
+<td align="right">0.000</td>
+<td align="right">13.842</td>
+<td align="right">0.300</td>
+<td align="right">0.002</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">14</td>
+<td align="left">BX649485.2</td>
+<td align="right">0.000</td>
+<td align="right">13.418</td>
+<td align="right">0.350</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">14</td>
+<td align="left">ccr9a</td>
+<td align="right">0.000</td>
+<td align="right">13.229</td>
+<td align="right">0.825</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">14</td>
+<td align="left">ccl34a.4</td>
+<td align="right">0.000</td>
+<td align="right">13.104</td>
+<td align="right">0.425</td>
+<td align="right">0.000</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">14</td>
+<td align="left">ccl34b.1</td>
+<td align="right">0.000</td>
+<td align="right">13.072</td>
+<td align="right">0.475</td>
+<td align="right">0.002</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">14</td>
+<td align="left">c1qc</td>
+<td align="right">0.000</td>
+<td align="right">13.011</td>
+<td align="right">0.600</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">14</td>
+<td align="left">itgae.2</td>
+<td align="right">0.000</td>
+<td align="right">12.962</td>
+<td align="right">0.650</td>
+<td align="right">0.000</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">14</td>
+<td align="left">fabp7b</td>
+<td align="right">0.000</td>
+<td align="right">12.861</td>
+<td align="right">0.250</td>
+<td align="right">0.000</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">14</td>
+<td align="left">mfap4</td>
+<td align="right">0.000</td>
+<td align="right">12.756</td>
+<td align="right">0.450</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">15</td>
+<td align="left">zgc:158445</td>
+<td align="right">0.000</td>
+<td align="right">9.968</td>
+<td align="right">0.483</td>
+<td align="right">0.000</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">15</td>
+<td align="left">cbln1</td>
+<td align="right">0.000</td>
+<td align="right">8.651</td>
+<td align="right">0.276</td>
+<td align="right">0.002</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">15</td>
+<td align="left">c1ql3b.1</td>
+<td align="right">0.000</td>
+<td align="right">7.822</td>
+<td align="right">0.379</td>
+<td align="right">0.002</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">15</td>
+<td align="left">ptx4</td>
+<td align="right">0.000</td>
+<td align="right">7.699</td>
+<td align="right">0.931</td>
+<td align="right">0.005</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">15</td>
+<td align="left">fgf8a</td>
+<td align="right">0.000</td>
+<td align="right">7.189</td>
+<td align="right">0.759</td>
+<td align="right">0.003</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">15</td>
+<td align="left">syt6a</td>
+<td align="right">0.000</td>
+<td align="right">6.856</td>
+<td align="right">0.414</td>
+<td align="right">0.002</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">15</td>
+<td align="left">nln</td>
+<td align="right">0.000</td>
+<td align="right">6.690</td>
+<td align="right">0.483</td>
+<td align="right">0.011</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">15</td>
+<td align="left">BX571707.1</td>
+<td align="right">0.000</td>
+<td align="right">6.650</td>
+<td align="right">0.310</td>
+<td align="right">0.003</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">15</td>
+<td align="left">tnn</td>
+<td align="right">0.000</td>
+<td align="right">6.277</td>
+<td align="right">0.966</td>
+<td align="right">0.032</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">15</td>
+<td align="left">thbs4a</td>
+<td align="right">0.000</td>
+<td align="right">6.172</td>
+<td align="right">0.414</td>
+<td align="right">0.008</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">16</td>
+<td align="left">hbbe1.1</td>
+<td align="right">0.000</td>
+<td align="right">15.764</td>
+<td align="right">0.591</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">16</td>
+<td align="left">hbbe1.3</td>
+<td align="right">0.000</td>
+<td align="right">14.831</td>
+<td align="right">0.455</td>
+<td align="right">0.000</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">16</td>
+<td align="left">BX005417.1</td>
+<td align="right">0.000</td>
+<td align="right">14.616</td>
+<td align="right">0.909</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">16</td>
+<td align="left">hbae1.3.1</td>
+<td align="right">0.000</td>
+<td align="right">13.723</td>
+<td align="right">0.727</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">16</td>
+<td align="left">si:ch211-207c6.2</td>
+<td align="right">0.000</td>
+<td align="right">13.674</td>
+<td align="right">0.909</td>
+<td align="right">0.001</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">16</td>
+<td align="left">si:ch211-5k11.8</td>
+<td align="right">0.000</td>
+<td align="right">13.639</td>
+<td align="right">0.682</td>
+<td align="right">0.049</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">16</td>
+<td align="left">hbba1.1</td>
+<td align="right">0.000</td>
+<td align="right">13.525</td>
+<td align="right">0.591</td>
+<td align="right">0.045</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">16</td>
+<td align="left">hbaa1</td>
+<td align="right">0.000</td>
+<td align="right">13.472</td>
+<td align="right">0.591</td>
+<td align="right">0.039</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">16</td>
+<td align="left">hemgn</td>
+<td align="right">0.000</td>
+<td align="right">13.417</td>
+<td align="right">0.955</td>
+<td align="right">0.003</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">16</td>
+<td align="left">si:ch211-103n10.5</td>
+<td align="right">0.000</td>
+<td align="right">13.371</td>
+<td align="right">1.000</td>
+<td align="right">0.007</td>
+<td align="right">0.000</td>
+</tr>
+</tbody>
+</table>
+<div id="what-are-the-differences-between-clusters-0-and-1"
+class="section level3">
+<h3>What are the differences between clusters 0 and 1?</h3>
+<p>Both of them are likely LEC-y ; but are there real differences, or is
+it all just low library size?</p>
+<pre class="r"><code>c0_vs_c1 &lt;- FindMarkers(
+  markers_obj,
+  ident.1 = &quot;0&quot;, ident.2 = &quot;1&quot;,
+  only.pos = FALSE,
+  min.pct = 0.25,
+  logfc.threshold = 0.25,
+  test.use = &quot;wilcox&quot;
+) %&gt;% 
+  rownames_to_column(&quot;gene&quot;)
+
+
+c0_vs_c1 &lt;- c0_vs_c1 %&gt;%
+  relocate(gene) %&gt;%
+  arrange(p_val_adj, desc(avg_log2FC))</code></pre>
+</div>
+</div>
+</div>
+<div id="dropletqc-predictions" class="section level1">
+<h1>DropletQC predictions</h1>
+<p>Droplet QC operates based on nuclear fraction, which is intron
+reads/all reads. As we’ve already computed the intron reads, we can use
+that is input for the <code>identify_empty_drops</code> function. Based
+on the vignette’s, some our “dodgy” clusters look pretty much like their
+empty cells do.</p>
+<details>
+<summary>
+Sanity check: our intron fraction vs DropletQC nuclear fraction
+</summary>
+<p>Just to do a quick sanity check that their estimates roughly align
+with ours, I’ve run their function to get nuclear fraction (which they
+derive from the bam file). Let’s make a scatterplot comparing the
+two</p>
+<pre class="r"><code>original_function_values &lt;- read.csv(here(&quot;data&quot;, &quot;checking_transplants_output.csv&quot;)) %&gt;% 
+  rename(Barcode=X)
+meta_ours &lt;- flagged_list$transplant@meta.data %&gt;% 
+  mutate(Barcode = rownames(.))
+
+#combine with our calls
+df_plot &lt;- left_join(original_function_values, meta_ours, by=&quot;Barcode&quot;) %&gt;% 
+  select(., nuclear_fraction, intron_fraction)
+
+
+ggscatter(df_plot, x = &quot;nuclear_fraction&quot;, y = &quot;intron_fraction&quot;,
+          add = &quot;reg.line&quot;,                                 
+          conf.int = TRUE,                                
+          add.params = list(color = &quot;red4&quot;,
+                            fill = &quot;lightgray&quot;)) +
+    plot_sizing + ylab(&quot;our estimates&quot;) + xlab(&quot;dropletQC estimates&quot;) +
+    stat_cor(method = &quot;pearson&quot;, size = 5, colour = &quot;red4&quot;) +
+    ggtitle(&quot;Compare intron ratio estimates&quot;)</code></pre>
+<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-29-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-29-1">
+Past versions of unnamed-chunk-29-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-29-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+f179b6d
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Likely explanation for the difference:</p>
+<p><strong>Reads vs UMIs (usually the biggest factor)</strong></p>
+<ul>
+<li><p>DropletQC calculates intronic / (intronic + exonic) from the RE
+tag on every read with a CB tag. It doesn’t collapse
+duplicates.</p></li>
+<li><p>molecule_info.h5 stores one entry per UMI. Its count field holds
+the number of reads per UMI.</p></li>
+<li><p>Intronic and exonic molecules often get sequenced to different
+depths. Intronic UMIs tend to have fewer reads each. When that happens,
+the read-based and UMI-based fractions drift apart, and the gap gets
+bigger as sequencing gets deeper.</p></li>
+</ul>
+<p>The overall correlation is still relatively high. Its still worth
+checking results for both approaches in the future.</p>
+</details>
+<p>Will need to adjust the column names to fit for the function.</p>
+<p><em>nf_umi = data frame, containing two columns; the nuclear fraction
+estimates in the first column and the total UMI count for each barcode
+in the second column</em></p>
+<p>Run on both samples, using the unfiltered <code>flagged_list</code>
+objects. Nuclear fraction is <code>intron_fraction</code> and the UMI
+count is <code>nCount_RNA</code>, passed in the order
+<code>nf_umi</code> expects. Cells with no intron fraction are dropped
+before running.</p>
+<pre class="r"><code>run_dropletqc &lt;- function(flagged) {
+  md &lt;- flagged@meta.data[, c(&quot;intron_fraction&quot;, &quot;nCount_RNA&quot;)]
+  colnames(md) &lt;- c(&quot;nf&quot;, &quot;umi&quot;)
+  md &lt;- md[!is.na(md$nf) &amp; md$umi &gt; 0, , drop = FALSE]
+
+  res &lt;- as.data.frame(identify_empty_drops(nf_umi = md))
+  stopifnot(nrow(res) == nrow(md))
+  rownames(res) &lt;- rownames(md)
+  res
+}
+
+dropletqc_res &lt;- lapply(flagged_list, run_dropletqc)</code></pre>
+<pre class="r"><code>sample_names &lt;- names(flagged_list)
+
+flagged_list &lt;- setNames(lapply(sample_names, function(nm) {
+  f   &lt;- flagged_list[[nm]]
+  res &lt;- dropletqc_res[[nm]]
+
+  status &lt;- setNames(rep(NA_character_, ncol(f)), colnames(f))
+  status[rownames(res)] &lt;- as.character(res$cell_status)
+
+  f$cell_status &lt;- unname(status)
+  f
+}), sample_names)</code></pre>
+<pre class="r"><code># Barcodes in the merged object may carry a &quot;_1&quot;/&quot;_2&quot; suffix, so strip it before matching
+status_lookup &lt;- lapply(sample_names, function(nm) {
+  f &lt;- flagged_list[[nm]]
+  tibble(key = paste(nm, colnames(f), sep = &quot;_&quot;), cell_status = f$cell_status)
+}) %&gt;% bind_rows()
+
+level01_key &lt;- paste(Level_01_seuratObject$SampleName,
+                     sub(&quot;_[0-9]+$&quot;, &quot;&quot;, colnames(Level_01_seuratObject)), sep = &quot;_&quot;)
+
+Level_01_seuratObject$cell_status &lt;- status_lookup$cell_status[match(level01_key, status_lookup$key)]
+
+table(Level_01_seuratObject$cell_status, Level_01_seuratObject$SampleName, useNA = &quot;ifany&quot;)</code></pre>
+<pre><code>               
+                control transplant
+  cell              840        678
+  empty_droplet     597        575</code></pre>
+<pre class="r"><code>ggplot(Level_01_seuratObject@meta.data, aes(nCount_RNA, intron_fraction, colour = cell_status)) +
+    geom_point(size = 0.3, alpha = 0.6) +
+    scale_x_log10(labels = comma) +
+    labs(x = &quot;Total UMIs&quot;, y = &quot;Intron fraction&quot;,
+         title = &quot;Intron fraction vs library size&quot;) +
+    plot_sizing_keep_legend +
+    strip_fix</code></pre>
+<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-30-1.png" width="576" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-30-1">
+Past versions of unnamed-chunk-30-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-30-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+f179b6d
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+<tr>
+<td>
+54f9310
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>UMAP + stacked barplots to connect this back to the clusters</p>
+<pre class="r"><code>status_res &lt;- 0.5   # clustering resolution used for the cluster numbers below
+if (!paste0(&quot;RNA_snn_res.&quot;, status_res) %in% colnames(Level_01_seuratObject@meta.data)) {
+  stop(sprintf(&quot;&#39;RNA_snn_res.%s&#39; not found; run FindClusters with resolution = %s first&quot;, status_res, status_res))
+}
+
+# Work on a copy so the level 01 object is not changed by the plotting code
+status_obj &lt;- Level_01_seuratObject
+status_obj$cell_status_plot &lt;- ifelse(is.na(status_obj$cell_status), &quot;not assigned&quot;,
+                                      as.character(status_obj$cell_status))
+
+DimPlot(status_obj, reduction = &quot;umap&quot;, group.by = &quot;cell_status_plot&quot;, shuffle = TRUE) +
+  labs(title = &quot;DropletQC cell status on UMAP&quot;) +
+  plot_sizing</code></pre>
+<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/cell_status_umap-1.png" width="960" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>status_df &lt;- Level_01_seuratObject@meta.data %&gt;%
+  transmute(cluster = factor(as.numeric(as.character(.data[[paste0(&quot;RNA_snn_res.&quot;, status_res)]]))),
+            status  = ifelse(is.na(cell_status), &quot;not assigned&quot;, as.character(cell_status))) %&gt;%
+  count(cluster, status, name = &quot;n&quot;)
+
+p_status_n &lt;- ggplot(status_df, aes(x = cluster, y = n, fill = status)) +
+  geom_col() +
+  scale_y_continuous(labels = comma) +
+  scale_fill_discrete(name = NULL) +
+  labs(x = &quot;Cluster&quot;, y = &quot;Cells&quot;, title = sprintf(&quot;Cell status per cluster (resolution %s)&quot;, status_res)) +
+  plot_sizing
+
+p_status_p &lt;- ggplot(status_df, aes(x = cluster, y = n, fill = status)) +
+  geom_col(position = &quot;fill&quot;) +
+  scale_y_continuous(labels = percent) +
+  scale_fill_discrete(name = NULL) +
+  labs(x = &quot;Cluster&quot;, y = &quot;Proportion of cells&quot;, title = &quot;Cell status proportion per cluster&quot;) +
+  plot_sizing
+
+(p_status_n | p_status_p) + plot_layout(guides = &quot;collect&quot;) &amp;
+  theme(legend.position = &quot;bottom&quot;)</code></pre>
+<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/cell_status_barplot-1.png" width="1344" style="display: block; margin: auto;" /></p>
+<p>Yep, the clusters are definitively concerning.</p>
+<details>
+<summary>
+Sanity check 2: identify_empty_drops on DropletQC nuclear fraction
+(transplant)
+</summary>
+<p>Second sanity check: we run <code>identify_empty_drops</code> again,
+this time using the DropletQC nuclear fraction in place of our
+<code>intron_fraction</code>, with the same UMI counts. The cell_status
+calls from the two inputs are then compared.</p>
+<pre class="r"><code>dqc_nf &lt;- read.csv(here(&quot;data&quot;, &quot;checking_transplants_output.csv&quot;)) %&gt;%
+  rename(Barcode = X)
+
+t_df &lt;- flagged_list$transplant@meta.data %&gt;%
+  mutate(Barcode = rownames(.)) %&gt;%
+  select(Barcode, nCount_RNA) %&gt;%
+  inner_join(dqc_nf, by = &quot;Barcode&quot;)
+
+input_nf &lt;- data.frame(nf  = t_df$nuclear_fraction,
+                       umi = t_df$nCount_RNA,
+                       row.names = t_df$Barcode)
+input_nf &lt;- input_nf[!is.na(input_nf$nf) &amp; input_nf$umi &gt; 0, , drop = FALSE]
+
+dqc_nf_res &lt;- as.data.frame(identify_empty_drops(nf_umi = input_nf))
+stopifnot(nrow(dqc_nf_res) == nrow(input_nf))
+rownames(dqc_nf_res) &lt;- rownames(input_nf)
+
+comp &lt;- tibble(Barcode = rownames(dqc_nf_res),
+               nf_status = as.character(dqc_nf_res$cell_status)) %&gt;%
+  inner_join(tibble(Barcode = rownames(dropletqc_res$transplant),
+                    our_status = as.character(dropletqc_res$transplant$cell_status)),
+             by = &quot;Barcode&quot;)
+
+agreement &lt;- mean(comp$our_status == comp$nf_status, na.rm = TRUE)
+cat(sprintf(&quot;Cells compared: %d\nAgreement: %.1f%%\n&quot;, nrow(comp), 100 * agreement))</code></pre>
+<pre><code>Cells compared: 1505
+Agreement: 94.6%</code></pre>
+<pre class="r"><code>comp %&gt;% count(our_status, nf_status, name = &quot;n&quot;) %&gt;%
+  knitr::kable(col.names = c(&quot;Status (our intron fraction)&quot;, &quot;Status (DropletQC nuclear fraction)&quot;, &quot;Cells&quot;))</code></pre>
+<table>
+<colgroup>
+<col width="40%" />
+<col width="50%" />
+<col width="8%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Status (our intron fraction)</th>
+<th align="left">Status (DropletQC nuclear fraction)</th>
+<th align="right">Cells</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">cell</td>
+<td align="left">cell</td>
+<td align="right">843</td>
+</tr>
+<tr class="even">
+<td align="left">cell</td>
+<td align="left">empty_droplet</td>
+<td align="right">3</td>
+</tr>
+<tr class="odd">
+<td align="left">empty_droplet</td>
+<td align="left">cell</td>
+<td align="right">79</td>
+</tr>
+<tr class="even">
+<td align="left">empty_droplet</td>
+<td align="left">empty_droplet</td>
+<td align="right">580</td>
+</tr>
+</tbody>
+</table>
+<pre class="r"><code>plot_df &lt;- comp %&gt;%
+  inner_join(input_nf %&gt;% tibble::rownames_to_column(&quot;Barcode&quot;), by = &quot;Barcode&quot;)
+
+p_ours &lt;- ggplot(plot_df, aes(x = nf, y = log10(umi), colour = our_status)) +
+  geom_point(size = 0.4, alpha = 0.6) +
+  labs(x = &quot;DropletQC nuclear fraction&quot;, y = &quot;log10(UMIs)&quot;, title = &quot;Status: our intron fraction&quot;) +
+  plot_sizing_keep_legend
+
+p_nf &lt;- ggplot(plot_df, aes(x = nf, y = log10(umi), colour = nf_status)) +
+  geom_point(size = 0.4, alpha = 0.6) +
+  labs(x = &quot;DropletQC nuclear fraction&quot;, y = &quot;log10(UMIs)&quot;, title = &quot;Status: DropletQC nuclear fraction&quot;) +
+  plot_sizing_keep_legend
+
+p_ours | p_nf</code></pre>
+<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/dropletqc_nf_check_plot-1.png" width="1344" style="display: block; margin: auto;" /></p>
+</details>
 </div>
 <div id="filter-cells---round-2-remove-clusters-with-low-quality-cells"
 class="section level1">
@@ -2424,13 +4395,13 @@ class="section level2">
 <div id="make-overview-plots-1" class="section level2">
 <h2>Make overview plots</h2>
 <pre class="r"><code>run_pca_dim_reduc(seurat = Level_01_seuratObject)</code></pre>
-<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-28-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-32-1.png" width="1440" style="display: block; margin: auto;" /></p>
 <p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-28-1">
-Past versions of unnamed-chunk-28-1.png
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-32-1">
+Past versions of unnamed-chunk-32-1.png
 </button>
 </p>
-<div id="fig-unnamed-chunk-28-1" class="collapse">
+<div id="fig-unnamed-chunk-32-1" class="collapse">
 <div class="table-responsive">
 <table class="table table-condensed table-hover">
 <thead>
@@ -2447,6 +4418,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+f179b6d
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
 <tr>
 <td>
 54f9310
@@ -2463,83 +4445,9 @@ Michelle Meier
 </div>
 </div>
 <pre class="r"><code>wrap_plots(run_pca_correlations(seurat = Level_01_seuratObject))</code></pre>
-<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-29-1.png" width="1440" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-29-1">
-Past versions of unnamed-chunk-29-1.png
-</button>
-</p>
-<div id="fig-unnamed-chunk-29-1" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-54f9310
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-11-27
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
+<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-33-1.png" width="1440" style="display: block; margin: auto;" /></p>
 <pre class="r"><code>run_umap_dim_reduc(seurat = Level_01_seuratObject)</code></pre>
-<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-30-1.png" width="1440" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-30-1">
-Past versions of unnamed-chunk-30-1.png
-</button>
-</p>
-<div id="fig-unnamed-chunk-30-1" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-54f9310
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-11-27
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
+<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-34-1.png" width="1440" style="display: block; margin: auto;" /></p>
 </div>
 <div id="cluster-qc-violin-plots-1" class="section level2">
 <h2>Cluster QC violin plots</h2>
@@ -2636,6 +4544,17 @@ Date
 <tbody>
 <tr>
 <td>
+f179b6d
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+<tr>
+<td>
 54f9310
 </td>
 <td>
@@ -2717,6 +4636,17 @@ Date
 <tbody>
 <tr>
 <td>
+f179b6d
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+<tr>
+<td>
 54f9310
 </td>
 <td>
@@ -2779,44 +4709,7 @@ celltype signal associated with them.</p>
   &quot;aox5&quot;)</code></pre>
 <p>Make dotplot function:</p>
 <pre class="r"><code>DotPlot(Level_01_seuratObject, features = dotplot.level.01, group.by = &quot;RNA_snn_res.0.5&quot;) + rotate_x</code></pre>
-<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-32-1.png" width="1440" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-32-1">
-Past versions of unnamed-chunk-32-1.png
-</button>
-</p>
-<div id="fig-unnamed-chunk-32-1" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-54f9310
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-11-27
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
+<p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-36-1.png" width="1440" style="display: block; margin: auto;" /></p>
 <p>The dotplot from above, with per-cluster boxplots of library size and
 exon ratio alongside each cluster row. The boxplots use the same cluster
 order as the dotplot, so each box lines up with its row.</p>
@@ -2880,6 +4773,17 @@ Date
 <tbody>
 <tr>
 <td>
+f179b6d
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+<tr>
+<td>
 54f9310
 </td>
 <td>
@@ -2893,10 +4797,9 @@ Michelle Meier
 </table>
 </div>
 </div>
-<p>Unfortunately, there are still some trends in some clusters. I think
-we might be better off implementing more stringent feature and exon
-ratio filters from the start. To keep things clean, we will start a new
-document and link to this to explain choice of parameters.</p>
+<p>I think the best way forward is to implement dropletQC from the
+start. To keep things clean, I will re-run this in a new markdown and
+link to here for explanations on why we do things.</p>
 <br>
 <p>
 <button type="button" class="btn btn-default btn-workflowr btn-workflowr-sessioninfo" data-toggle="collapse" data-target="#workflowr-sessioninfo" style="display: block;">
@@ -2925,102 +4828,105 @@ attached base packages:
 [8] base     
 
 other attached packages:
- [1] scDblFinder_1.24.10         ggpubr_1.0.0               
- [3] Seurat_6.0.0                SeuratObject_5.4.0         
- [5] sp_2.2-4                    scran_1.38.1               
- [7] here_1.0.2                  BiocParallel_1.44.0        
- [9] scales_1.4.0                UpSetR_1.4.1               
-[11] patchwork_1.3.2             lubridate_1.9.5            
-[13] forcats_1.0.1               stringr_1.5.1              
-[15] dplyr_1.2.1                 purrr_1.2.2                
-[17] readr_2.2.0                 tidyr_1.3.2                
-[19] tibble_3.3.1                tidyverse_2.0.0            
-[21] data.table_1.18.6.1         rhdf5_2.54.1               
-[23] hdf5r_1.3.16                Matrix_1.7-6               
-[25] scater_1.38.1               ggplot2_4.0.4              
-[27] scuttle_1.20.0              DropletUtils_1.30.0        
-[29] SingleCellExperiment_1.32.0 SummarizedExperiment_1.40.0
-[31] Biobase_2.70.0              GenomicRanges_1.62.1       
-[33] Seqinfo_1.0.0               IRanges_2.44.0             
-[35] S4Vectors_0.48.1            BiocGenerics_0.56.0        
-[37] generics_0.1.4              MatrixGenerics_1.22.0      
-[39] matrixStats_1.5.0           workflowr_1.7.1            
+ [1] DropletQC_0.0.0.9000        scDblFinder_1.24.10        
+ [3] ggpubr_1.0.0                Seurat_6.0.0               
+ [5] SeuratObject_5.4.0          sp_2.2-4                   
+ [7] scran_1.38.1                here_1.0.2                 
+ [9] BiocParallel_1.44.0         scales_1.4.0               
+[11] UpSetR_1.4.1                patchwork_1.3.2            
+[13] lubridate_1.9.5             forcats_1.0.1              
+[15] stringr_1.5.1               dplyr_1.2.1                
+[17] purrr_1.2.2                 readr_2.2.0                
+[19] tidyr_1.3.2                 tibble_3.3.1               
+[21] tidyverse_2.0.0             data.table_1.18.6.1        
+[23] rhdf5_2.54.1                hdf5r_1.3.16               
+[25] Matrix_1.7-6                scater_1.38.1              
+[27] ggplot2_4.0.4               scuttle_1.20.0             
+[29] DropletUtils_1.30.0         SingleCellExperiment_1.32.0
+[31] SummarizedExperiment_1.40.0 Biobase_2.70.0             
+[33] GenomicRanges_1.62.1        Seqinfo_1.0.0              
+[35] IRanges_2.44.0              S4Vectors_0.48.1           
+[37] BiocGenerics_0.56.0         generics_0.1.4             
+[39] MatrixGenerics_1.22.0       matrixStats_1.5.0          
+[41] workflowr_1.7.1            
 
 loaded via a namespace (and not attached):
-  [1] RcppAnnoy_0.0.23          splines_4.5.0            
-  [3] later_1.4.2               BiocIO_1.20.0            
-  [5] bitops_1.1-0              R.oo_1.27.1              
-  [7] XML_3.99-0.25             fastDummies_1.7.6        
-  [9] lifecycle_1.0.5           rstatix_1.1.0            
- [11] edgeR_4.8.2               rprojroot_2.1.1          
- [13] globals_0.20.0            processx_3.8.6           
- [15] lattice_0.22-6            MASS_7.3-65              
- [17] backports_1.5.1           magrittr_2.0.3           
- [19] limma_3.66.0              sass_0.4.10              
- [21] rmarkdown_2.29            jquerylib_0.1.4          
- [23] yaml_2.3.10               metapod_1.18.0           
- [25] httpuv_1.6.16             sctransform_0.4.3        
- [27] spam_2.11-4               cowplot_1.2.0            
- [29] pbapply_1.7-5             RColorBrewer_1.1-3       
- [31] abind_1.4-8               Rtsne_0.17               
- [33] R.utils_2.13.0            RCurl_1.98-1.20          
- [35] git2r_0.36.2              ggrepel_0.9.8            
- [37] irlba_2.4.1               listenv_1.1.0            
- [39] RSpectra_0.16-2           dqrng_0.4.1              
- [41] parallelly_1.50.0         DelayedMatrixStats_1.32.0
- [43] codetools_0.2-20          DelayedArray_0.36.1      
- [45] tidyselect_1.2.1          UCSC.utils_1.6.1         
- [47] farver_2.1.2              ScaledMatrix_1.18.0      
- [49] viridis_0.6.5             GenomicAlignments_1.46.0 
- [51] jsonlite_2.0.0            BiocNeighbors_2.4.0      
- [53] Formula_1.2-6             progressr_1.1.0          
- [55] ggridges_0.5.7            tools_4.5.0              
- [57] ica_1.0-3                 Rcpp_1.1.2               
- [59] glue_1.8.0                gridExtra_2.3.1          
- [61] SparseArray_1.10.10       mgcv_1.9-1               
- [63] xfun_0.52                 GenomeInfoDb_1.46.2      
- [65] HDF5Array_1.38.0          withr_3.0.3              
- [67] BiocManager_1.30.27       fastmap_1.2.0            
- [69] rhdf5filters_1.22.0       bluster_1.20.0           
- [71] callr_3.7.6               digest_0.6.37            
- [73] rsvd_2.0.0                timechange_0.4.0         
- [75] R6_2.6.1                  scattermore_1.2          
- [77] cigarillo_1.0.0           R.methodsS3_1.8.2        
- [79] h5mread_1.2.1             pls_2.9-0                
- [81] renv_1.1.4                FNN_1.1.4.1              
- [83] rtracklayer_1.70.1        httr_1.4.7               
- [85] S4Arrays_1.10.1           whisker_0.4.1            
- [87] uwot_0.2.5                pkgconfig_2.0.3          
- [89] gtable_0.3.6              S7_1.0.0                 
- [91] XVector_0.50.0            htmltools_0.5.8.1        
- [93] carData_3.0-6             dotCall64_1.2            
- [95] png_0.1-9                 knitr_1.50               
- [97] rstudioapi_0.17.1         rjson_0.2.23             
- [99] reshape2_1.4.5            tzdb_0.5.0               
-[101] nlme_3.1-168              curl_6.2.2               
-[103] cachem_1.1.0              KernSmooth_2.23-26       
-[105] parallel_4.5.0            vipor_0.4.7              
-[107] restfulr_0.0.17           pillar_1.11.1            
-[109] grid_4.5.0                vctrs_0.7.3              
-[111] RANN_2.6.3                promises_1.3.3           
-[113] car_3.1-5                 BiocSingular_1.26.1      
-[115] beachmat_2.26.0           cluster_2.1.8.1          
-[117] beeswarm_0.4.0            evaluate_1.0.3           
-[119] Rsamtools_2.26.0          cli_3.6.5                
-[121] locfit_1.5-9.12           compiler_4.5.0           
-[123] crayon_1.5.3              rlang_1.3.0              
-[125] ggsignif_0.6.4            future.apply_1.21.0      
-[127] labeling_0.4.3            ps_1.9.1                 
-[129] getPass_0.2-4             plyr_1.8.9               
-[131] fs_1.6.6                  ggbeeswarm_0.7.3         
-[133] stringi_1.8.7             viridisLite_0.4.3        
-[135] Biostrings_2.78.0         RcppHNSW_0.7.0           
-[137] hms_1.1.4                 sparseMatrixStats_1.22.0 
-[139] bit64_4.8.6               future_1.82.0            
-[141] Rhdf5lib_1.32.0           statmod_1.5.2            
-[143] broom_1.0.13              igraph_2.3.4             
-[145] bslib_0.9.0               xgboost_3.2.1.1          
-[147] bit_4.6.0                </code></pre>
+  [1] fs_1.6.6                  bitops_1.1-0             
+  [3] httr_1.4.7                RColorBrewer_1.1-3       
+  [5] tools_4.5.0               sctransform_0.4.3        
+  [7] backports_1.5.1           R6_2.6.1                 
+  [9] HDF5Array_1.38.0          uwot_0.2.5               
+ [11] mgcv_1.9-1                rhdf5filters_1.22.0      
+ [13] withr_3.0.3               gridExtra_2.3.1          
+ [15] progressr_1.1.0           cli_3.6.5                
+ [17] fastDummies_1.7.6         labeling_0.4.3           
+ [19] sass_0.4.10               mvtnorm_1.5-0            
+ [21] S7_1.0.0                  ggridges_0.5.7           
+ [23] pbapply_1.7-5             Rsamtools_2.26.0         
+ [25] R.utils_2.13.0            parallelly_1.50.0        
+ [27] limma_3.66.0              rstudioapi_0.17.1        
+ [29] FNN_1.1.4.1               BiocIO_1.20.0            
+ [31] ica_1.0-3                 car_3.1-5                
+ [33] ggbeeswarm_0.7.3          abind_1.4-8              
+ [35] R.methodsS3_1.8.2         lifecycle_1.0.5          
+ [37] whisker_0.4.1             yaml_2.3.10              
+ [39] edgeR_4.8.2               carData_3.0-6            
+ [41] SparseArray_1.10.10       Rtsne_0.17               
+ [43] grid_4.5.0                promises_1.3.3           
+ [45] pls_2.9-0                 dqrng_0.4.1              
+ [47] crayon_1.5.3              lattice_0.22-6           
+ [49] beachmat_2.26.0           cowplot_1.2.0            
+ [51] cigarillo_1.0.0           pillar_1.11.1            
+ [53] knitr_1.50                metapod_1.18.0           
+ [55] rjson_0.2.23              xgboost_3.2.1.1          
+ [57] future.apply_1.21.0       codetools_0.2-20         
+ [59] glue_1.8.0                getPass_0.2-4            
+ [61] vctrs_0.7.3               png_0.1-9                
+ [63] spam_2.11-4               gtable_0.3.6             
+ [65] ks_1.15.3                 cachem_1.1.0             
+ [67] xfun_0.52                 S4Arrays_1.10.1          
+ [69] pracma_2.4.6              statmod_1.5.2            
+ [71] bluster_1.20.0            nlme_3.1-168             
+ [73] bit64_4.8.6               RcppAnnoy_0.0.23         
+ [75] GenomeInfoDb_1.46.2       rprojroot_2.1.1          
+ [77] bslib_0.9.0               irlba_2.4.1              
+ [79] vipor_0.4.7               KernSmooth_2.23-26       
+ [81] tidyselect_1.2.1          processx_3.8.6           
+ [83] bit_4.6.0                 compiler_4.5.0           
+ [85] curl_6.2.2                git2r_0.36.2             
+ [87] BiocNeighbors_2.4.0       h5mread_1.2.1            
+ [89] DelayedArray_0.36.1       rtracklayer_1.70.1       
+ [91] callr_3.7.6               digest_0.6.37            
+ [93] presto_1.1.0              rmarkdown_2.29           
+ [95] XVector_0.50.0            htmltools_0.5.8.1        
+ [97] pkgconfig_2.0.3           sparseMatrixStats_1.22.0 
+ [99] fastmap_1.2.0             rlang_1.3.0              
+[101] UCSC.utils_1.6.1          DelayedMatrixStats_1.32.0
+[103] farver_2.1.2              jquerylib_0.1.4          
+[105] jsonlite_2.0.0            mclust_6.1.4             
+[107] R.oo_1.27.1               BiocSingular_1.26.1      
+[109] RCurl_1.98-1.20           magrittr_2.0.3           
+[111] Formula_1.2-6             dotCall64_1.2            
+[113] Rhdf5lib_1.32.0           Rcpp_1.1.2               
+[115] viridis_0.6.5             stringi_1.8.7            
+[117] MASS_7.3-65               plyr_1.8.9               
+[119] parallel_4.5.0            listenv_1.1.0            
+[121] ggrepel_0.9.8             Biostrings_2.78.0        
+[123] splines_4.5.0             hms_1.1.4                
+[125] locfit_1.5-9.12           ps_1.9.1                 
+[127] igraph_2.3.4              ggsignif_0.6.4           
+[129] RcppHNSW_0.7.0            reshape2_1.4.5           
+[131] ScaledMatrix_1.18.0       XML_3.99-0.25            
+[133] evaluate_1.0.3            renv_1.1.4               
+[135] BiocManager_1.30.27       tzdb_0.5.0               
+[137] httpuv_1.6.16             RANN_2.6.3               
+[139] future_1.82.0             scattermore_1.2          
+[141] rsvd_2.0.0                broom_1.0.13             
+[143] restfulr_0.0.17           RSpectra_0.16-2          
+[145] rstatix_1.1.0             later_1.4.2              
+[147] viridisLite_0.4.3         beeswarm_0.4.0           
+[149] GenomicAlignments_1.46.0  cluster_2.1.8.1          
+[151] timechange_0.4.0          globals_0.20.0           </code></pre>
 </div>
 </div>
 </div>

@@ -1426,7 +1426,7 @@ celltype_umap  + DotPlot(Level_01_seuratObject, features = dotplot.level.01_upda
 
 Make stacked barplot
 
-```{r chunk_add_annotation_5, fig.width=10, fig.height=5}
+```{r chunk_add_annotation_5, fig.width=10, fig.height=8}
 counts_df <- Level_01_seuratObject@meta.data %>%
     count(level_01_cell_type, SampleName, name = "n")
 

@@ -263,24 +263,30 @@ $(document).ready(function () {
   </a>
   <ul class="dropdown-menu" role="menu">
     <li>
-      <a href="qc_ambient_cellcalling_problem.html">1. Ambient RNA and cell calling</a>
+      <a href="pre_processing_lymphatic_regeneration_level_01.html">1. Pre-processing: level 01 (all cells)</a>
     </li>
     <li>
-      <a href="qc_lymphatic_regeneration_level_01_further_considerations.html">2. Level 01 QC: further considerations</a>
+      <a href="pre_processing_lymphatic_regeneration_level_02.html">2. Pre-processing: level 02 (ECs)</a>
     </li>
     <li>
-      <a href="pre_processing_lymphatic_regeneration_level_01.html">3. Pre-processing: level 01 (all cells)</a>
-    </li>
-    <li>
-      <a href="pre_processing_lymphatic_regeneration_level_02.html">4. Pre-processing: level 02 (ECs)</a>
-    </li>
-    <li>
-      <a href="analysis_lymphatic_regeneration_level_02.html">5. Analysis: level 02</a>
+      <a href="analysis_lymphatic_regeneration_level_02.html">3. Analysis: level 02</a>
     </li>
   </ul>
 </li>
-<li>
-  <a href="about.html">About</a>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    QC
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="qc_ambient_cellcalling_problem.html">Ambient RNA and cell calling</a>
+    </li>
+    <li>
+      <a href="qc_lymphatic_regeneration_level_01_further_considerations.html">Level 01 QC: further considerations</a>
+    </li>
+  </ul>
 </li>
 <li>
   <a href="license.html">License</a>
@@ -373,13 +379,13 @@ results.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongaf7e1e7">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong550e91d">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> af7e1e7
+aria-hidden="true"></span> <strong>Repository version:</strong> 550e91d
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrongaf7e1e7"
+<div id="strongRepositoryversionstrong550e91d"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -388,7 +394,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version af7e1e7.
+The results in this page were generated with repository version 550e91d.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -424,7 +430,6 @@ Unstaged changes:
     Modified:   .gitignore
     Modified:   README.md
     Modified:   analysis/_site.yml
-    Modified:   analysis/about.Rmd
 
 </code></pre>
 <p>
@@ -468,6 +473,40 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+550e91d
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+<td>
+wflow_publish(c("analysis/about.Rmd", "analysis/index.Rmd"))
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+b16ae75
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -577,12 +616,49 @@ Start workflowr project.
 </div>
 </div>
 </div>
-<p>Single-cell RNA-seq of lymphatic regeneration in 21 dpf zebrafish:
-FACS-sorted endothelial cells from transplant animals
-(<em>-70prox1a:eGFP+, lyve1b+</em>) compared with controls
-(<em>-70prox1a:eGFP+</em>). Each condition is one 10x sample pooled from
-2 animals. See <a href="about.html">About</a> for study design, data
-availability and reproducibility.</p>
+<p>Analysis code and results for:</p>
+<blockquote>
+<p><strong>[TODO: paper title]</strong>. [TODO: authors]. <em>[TODO:
+journal]</em> ([TODO: year]). [TODO: DOI]</p>
+</blockquote>
+<div id="study-design" class="section level2">
+<h2>Study design</h2>
+<p>Single-cell RNA-seq of FACS-sorted endothelial cells from zebrafish
+with lymphatic transplants and from controls.</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>Transplant</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Stage</td>
+<td>21 dpf</td>
+<td>21 dpf</td>
+</tr>
+<tr class="even">
+<td>Animals pooled</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>FACS gate</td>
+<td><em>-70prox1a:eGFP+</em>, <em>lyve1b+</em></td>
+<td><em>-70prox1a:eGFP+</em></td>
+</tr>
+<tr class="even">
+<td>10x samples</td>
+<td>1 (<code>MUT</code>)</td>
+<td>1 (<code>WT</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Reads were aligned to zebrafish GRCz11 (Ensembl 102) with Cell Ranger
+[TODO: version].</p>
+</div>
 <div id="analysis-workflow" class="section level2">
 <h2>Analysis workflow</h2>
 <p>Run in this order; each step reads the object written by the step
@@ -605,25 +681,6 @@ before it.</p>
 <tbody>
 <tr class="odd">
 <td>1</td>
-<td><a href="qc_ambient_cellcalling_problem.html">Ambient RNA and cell
-calling</a></td>
-<td>Compares CellRanger, CellBender and EmptyDrops cell calls and QC.
-Alternatives did not improve the called cells, so CellRanger calls are
-used downstream.</td>
-<td>— (decision only)</td>
-</tr>
-<tr class="even">
-<td>2</td>
-<td><a
-href="qc_lymphatic_regeneration_level_01_further_considerations.html">Level
-01 QC: further considerations</a></td>
-<td>Exploratory first pass of MAD-based filtering and low-quality
-cluster removal. Led to using dropletQC from the start in step 3.
-<em>Superseded by step 3.</em></td>
-<td>— (exploratory)</td>
-</tr>
-<tr class="odd">
-<td>3</td>
 <td><a
 href="pre_processing_lymphatic_regeneration_level_01.html">Pre-processing:
 level 01 (all cells)</a></td>
@@ -633,7 +690,7 @@ cells (dropletQC) and assigns cell cycle position (tricycle).</td>
 <td><code>output/data/lymphatic_regeneration_level_01.qs2</code></td>
 </tr>
 <tr class="even">
-<td>4</td>
+<td>2</td>
 <td><a
 href="pre_processing_lymphatic_regeneration_level_02.html">Pre-processing:
 level 02 (endothelial cells)</a></td>
@@ -643,7 +700,7 @@ cycling EC).</td>
 <td><code>output/data/lymphatic_regeneration_level_02.qs2</code></td>
 </tr>
 <tr class="odd">
-<td>5</td>
+<td>3</td>
 <td><a href="analysis_lymphatic_regeneration_level_02.html">Analysis:
 level 02, transplant vs control</a></td>
 <td>Per-cell-type differential expression (Wilcoxon and edgeR
@@ -654,6 +711,14 @@ marker expression and module scores (MAPK, Wnt, LEC/VEC identity).</td>
 </tr>
 </tbody>
 </table>
+<p>Supporting QC explorations (ambient RNA, cell calling, filtering
+choices) are under the <strong>QC</strong> tab.</p>
+<p>All fold changes are transplant relative to control (positive =
+higher in transplant). Because each condition is a single pooled sample,
+pseudobulk tests use pseudo-replicates (cells randomly split into 3 or 5
+groups per sample). These are not biological replicates, so DE results
+are reported alongside cell-level Wilcoxon tests and should be read as
+exploratory.</p>
 </div>
 <div id="output-files" class="section level2">
 <h2>Output files</h2>
@@ -671,8 +736,47 @@ the per-sample QC flag list.</li>
 <code>*_{GSEA,ORA}_{Wilcoxon,Pseudobulk}_{Hallmark,GO_BP}_transplantVSctrl.csv</code></li>
 </ul></li>
 </ul>
-<p>All fold changes are transplant relative to control (positive =
-higher in transplant).</p>
+</div>
+<div id="data-availability" class="section level2">
+<h2>Data availability</h2>
+<ul>
+<li>Raw and processed data: [TODO: GEO / ArrayExpress accession]</li>
+<li>Code: [TODO: GitHub URL and Zenodo DOI for the release used in the
+paper]</li>
+</ul>
+<p>External gene sets in <code>data/genesets/</code>:</p>
+<ul>
+<li>LEC / VEC markers (3–5 dpf): [TODO: citation for EMBO dataset]</li>
+<li>MAPK and Wnt target genes: [TODO: source]</li>
+<li>Hallmark and GO BP gene sets: MSigDB via [TODO: msigdbr version],
+mapped mouse → zebrafish (<code>geneMap_mmusculus_to_drerio.qs2</code>,
+[TODO: source])</li>
+</ul>
+</div>
+<div id="reproducing-the-analysis" class="section level2">
+<h2>Reproducing the analysis</h2>
+<p>The project uses <a
+href="https://github.com/workflowr/workflowr">workflowr</a> and <a
+href="https://rstudio.github.io/renv/">renv</a> (R 4.5.0; package
+versions in <code>renv.lock</code>).</p>
+<ol style="list-style-type: decimal">
+<li>Place the Cell Ranger outputs in
+<code>data/cellranger/{transplant,control}/</code>
+(<code>filtered_feature_bc_matrix</code>,
+<code>raw_feature_bc_matrix</code>, <code>molecule_info.h5</code>).
+CellBender outputs (<code>data/cellbender/</code>) are only needed for
+the QC explorations.</li>
+<li>In R, from the project root: <code>renv::restore()</code></li>
+<li>Build the analyses in the order above,
+e.g. <code>workflowr::wflow_build("analysis/pre_processing_lymphatic_regeneration_level_01.Rmd")</code>.</li>
+</ol>
+<p>The random seed is set in <code>_workflowr.yml</code>
+(<code>20261123</code>).</p>
+</div>
+<div id="contact" class="section level2">
+<h2>Contact</h2>
+<p>Michelle Meier, Peter MacCallum Cancer Centre — [TODO: contact /
+corresponding author]</p>
 </div>
 </div>
 </div>

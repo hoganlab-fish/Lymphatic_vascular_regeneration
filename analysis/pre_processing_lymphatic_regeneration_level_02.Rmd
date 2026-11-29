@@ -10,7 +10,7 @@ editor_options:
 
 # Introduction
 
-This markdown takes the level 01 object (all cells, QC filtered, high level annotation) produced in [pre_processing_lymphatic_regeneration_level_01](pre_processing_lymphatic_regeneration_level_01.html) and reprocesses it to level 02 (endothelial cells only). Before we continue, we will also check for damaged cells using the dropletQC package.
+This markdown takes the level 01 object (all cells, QC filtered, high level annotation) produced in [pre_processing_lymphatic_regeneration_level_01](pre_processing_lymphatic_regeneration_level_01.html) and reprocesses it to level 02 (endothelial cells only). Before we continue, we will also check for damaged cells using the dropletQC package. We will also calculate cell cycle positions using `tricycle`
 
 Dataset specs:
 
@@ -49,6 +49,7 @@ suppressPackageStartupMessages({
   library(clustree)
   library(qs2)
   library(DropletQC)
+  library(tricycle)
 })
 ```
 
@@ -74,6 +75,8 @@ strip_fix <- theme(strip.background = element_rect(fill = "white"),
                    strip.text = element_text(size = 14))
 
 sample_cols <- c(transplant = "#D55E00", control = "#0072B2")
+
+cols_cellcycle <- c(`G1/G0` = "#ffff66", S = "#cc85ff", G2M = "#a0d0e0") # tricycle stages
 ```
 
 ## Data paths and parameters
@@ -113,6 +116,14 @@ Level_01_seuratObject@meta.data %>%
   arrange(desc(keep), desc(total)) %>%
   knitr::kable(caption = "Level 01 cell types; `keep` marks the cell types retained for level 02")
 ```
+
+
+Read in mouse -> fish names for tricycle.
+
+```{r}
+mouse_to_fish <- qs_read(here("data/genesets/geneMap_mmusculus_to_drerio.qs2"))
+```
+
 
 # DropletQC - check for damaged cells
 
@@ -271,6 +282,146 @@ knitr::kable(damaged_removal_table,
 ```
 
 
+
+# Tricycle for cell cycle 
+
+## Run cell cycle analysis
+
+Make function.
+
+```{r}
+
+run_tricycle_for_fish <- function(seurat, x_species_dictionary = mouse_to_fish){
+  #prepare
+  sce <- as.SingleCellExperiment(seurat, assay = "RNA") #convert to SCE
+  sub_sce <- sce[rownames(sce) %in% x_species_dictionary$drerio_zfin_id_symbol,] #subset to genes in dic
+  sub_x_species_dictionary <- x_species_dictionary %>%  #subset dictionary to only include the genes that we kept 
+  filter(., drerio_zfin_id_symbol %in% rownames(sub_sce)) %>% 
+  distinct(drerio_zfin_id_symbol, .keep_all = TRUE) #needed for function
+  sub_x_species_dictionary <- sub_x_species_dictionary[match(rownames(sub_sce),
+                                                             sub_x_species_dictionary$drerio_zfin_id_symbol),]
+  stopifnot(all(sub_x_species_dictionary$drerio_zfin_id_symbol == rownames(sub_sce))) #check
+  
+  #run tricycle
+  sub_sce <- project_cycle_space(sub_sce, 
+                                 gname = sub_x_species_dictionary$mmusculus_mgi_symbol, 
+                                 species = "mouse", 
+                                 gname.type = "SYMBOL")
+  #estimate position
+  sub_sce <- estimate_cycle_position(sub_sce)
+  
+  
+  #add back to seurat object
+  seurat$tricycle_position <- sub_sce$tricyclePosition
+  
+  #add categorical cell cycle:
+  # https://github.com/lb15/multiciliation_cycle/blob/main/mcc_timecourse/mcc_timecourse_analysis.R#L619
+  seurat$tricycle_stage <- case_when(seurat$tricycle_position > pi/2 & seurat$tricycle_position < pi ~ "S",
+                             seurat$tricycle_position >= pi & seurat$tricycle_position < pi*7/4 ~ "G2M",
+                             TRUE ~ "G1/G0")
+  
+  rm(sce,sub_sce, sub_x_species_dictionary); gc()
+  return(seurat)
+  
+
+}
+
+```
+
+
+```{r}
+Level_01_seuratObject <-  run_tricycle_for_fish(Level_01_seuratObject)
+```
+
+## Visualise test genes
+
+Write function:
+
+```{r}
+
+make_tricycle_plots <- function(seurat){
+  rects <- data.frame(xmin = c(0, 0.5*pi, pi, 1.75*pi),
+                    xmax = c(0.5*pi, pi, 1.75*pi, 2*pi),
+                    fill = unname(cols_cellcycle[c("G1/G0", "S", "G2M", "G1/G0")]))
+  
+  
+  plot_list <- list()
+  plot_list[[1]] <- fit_periodic_loess(seurat$tricycle_position,
+                                       seurat[["RNA"]]@layers$data[which(rownames(seurat) == 'cdt1'),],
+                                       plot = TRUE,
+                                       x_lab = "Cell cycle position \u03b8", y_lab = "cdt1 expression",
+                                       fig.title = paste0("Expression of cdt1 (G1-phase)"))$fig +
+    plot_sizing +
+    annotate(geom = "text", x = c(0.25*pi, 0.75*pi, 1.4*pi, 1.9*pi), y = 4, label = c("G0/G1", "S", "G2M","G0/G1"), size = 4) +
+    coord_cartesian(expand = FALSE, clip = "off", ylim = c(0, 4.5)) +
+    geom_vline(xintercept=0.5*pi,linetype="dashed")+
+    geom_vline(xintercept =pi,linetype="dashed")+
+    geom_vline(xintercept=1.75*pi,linetype="dashed")  +
+    geom_rect(aes(xmin = xmin, xmax = xmax, fill = fill, ymin = -Inf, ymax = Inf),
+              data = rects, inherit.aes = FALSE, size = 1, alpha = .1) +
+    scale_fill_identity() +
+    theme(legend.position = "none")
+
+
+  plot_list[[2]] <- fit_periodic_loess(seurat$tricycle_position,
+                                       seurat[["RNA"]]@layers$data[which(rownames(seurat) == 'pcna'),],
+                                       plot = TRUE,
+                                       x_lab = "Cell cycle position \u03b8", y_lab = "pcna expression",
+                                       fig.title = paste0("Expression of pcna (S-phase)"))$fig + 
+    plot_sizing +
+    annotate(geom = "text", x = c(0.25*pi, 0.75*pi, 1.4*pi, 1.9*pi), y = 4, label = c("G0/G1", "S", "G2M","G0/G1"), size = 4) +
+    coord_cartesian(expand = FALSE, clip = "off", ylim = c(0, 6)) +
+    geom_vline(xintercept=0.5*pi,linetype="dashed")+
+    geom_vline(xintercept =pi,linetype="dashed")+
+    geom_vline(xintercept=1.75*pi,linetype="dashed") +
+    geom_rect(aes(xmin = xmin, xmax = xmax, fill = fill, ymin = -Inf, ymax = Inf),
+              data = rects, inherit.aes = FALSE, size = 1, alpha = .1) +
+    scale_fill_identity() +
+    theme(legend.position = "none")
+  
+  plot_list[[3]] <- fit_periodic_loess(seurat$tricycle_position,
+                                       seurat[["RNA"]]@layers$data[which(rownames(seurat) == 'mki67'),],
+                                       plot = TRUE,
+                                       x_lab = "Cell cycle position \u03b8", y_lab = "mki67 expression",
+                                       fig.title = paste0("Expression of mki67 (G2M-phase)"))$fig +
+    plot_sizing +
+    annotate(geom = "text", x = c(0.25*pi, 0.75*pi, 1.4*pi, 1.9*pi), y = 4, label = c("G0/G1", "S", "G2M","G0/G1"), size = 4) +
+    coord_cartesian(expand = FALSE, clip = "off", ylim = c(0, 4.5)) +
+    geom_vline(xintercept=0.5*pi,linetype="dashed")+
+    geom_vline(xintercept =pi,linetype="dashed")+
+    geom_vline(xintercept=1.75*pi,linetype="dashed") +
+    geom_rect(aes(xmin = xmin, xmax = xmax, fill = fill, ymin = -Inf, ymax = Inf),
+              data = rects, inherit.aes = FALSE, size = 1, alpha = .1) +
+    scale_fill_identity() +
+    theme(legend.position = "none")
+  
+  return(plot_list)
+}
+
+
+```
+
+Run for all
+
+```{r, fig.align='center', fig.height=5, fig.width=15}
+make_tricycle_plots(Level_01_seuratObject) %>% wrap_plots()
+```
+
+### UMAPs for cell cycle stages
+
+```{r}
+run_umap_stages <- function(seurat){
+  #plot
+  DimPlot(seurat, group.by = "tricycle_stage", cols = cols_cellcycle) + ggtitle("Cell cycle stages")
+}
+```
+
+```{r, fig.align='center', fig.height=5, fig.width=5}
+run_umap_stages(Level_01_seuratObject)
+```
+
+
+
 # Subset to endothelial cells
 
 We subset on `level_01_cell_type` and then strip the object back to raw counts and metadata (`DietSeurat`). This drops the level 01 normalised data, scaled data, reductions and graphs so nothing from level 01 leaks into the level 02 workflow. The level 01 clusters are kept in metadata as `level_01_cluster` and the old `RNA_snn_res.*` columns are removed so they are not confused with the new clustering.
@@ -377,8 +528,9 @@ run_pca_dim_reduc <- function(seurat) {
   p6 <- FeaturePlot(seurat, features = "percent.ribo", reduction = "pca")
   p7 <- FeaturePlot(seurat, features = "splicing_ratio", reduction = "pca")
   p8 <- FeaturePlot(seurat, features = "intron_fraction", reduction = "pca")
+  p9 <- DimPlot(seurat, group.by = "tricycle_stage", shuffle = TRUE, reduction = "pca")
 
-  wrap_plots(p1, p2, p3, p4, p5, p6, p7, p8, ncol = 3)
+  wrap_plots(p1, p2, p3, p4, p5, p6, p7, p8, p9, ncol = 3)
 }
 
 # UMAP dim reduction plots
@@ -395,8 +547,10 @@ run_umap_dim_reduc <- function(seurat) {
   p7 <- FeaturePlot(seurat, features = "percent.ribo", reduction = "umap")
   p8 <- FeaturePlot(seurat, features = "splicing_ratio", reduction = "umap")
   p9 <- FeaturePlot(seurat, features = "intron_fraction", reduction = "umap")
+  p10 <-  DimPlot(seurat, group.by = "tricycle_stage", shuffle = TRUE, reduction = "umap")
+  
 
-  wrap_plots(p1, p2, p3, p4, p5, p6, p7, p8, p9, ncol = 3)
+  wrap_plots(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, ncol = 3)
 }
 ```
 
@@ -408,7 +562,7 @@ run_pca_dim_reduc(Level_02_seuratObject)
 wrap_plots(run_pca_correlations(Level_02_seuratObject))
 ```
 
-```{r umap_overview, fig.height=15, fig.width=15}
+```{r umap_overview, fig.height=20, fig.width=15}
 run_umap_dim_reduc(Level_02_seuratObject)
 ```
 
@@ -800,6 +954,45 @@ FeaturePlot(Level_02_seuratObject, features = c("cdh5", "stab1", "flt4", "mrc1a"
 ```
 
 The transplant enrichment would make sense because they were sorted for lyv1b+ as well, which the controls were not. This would sort VECs as well. The AECs shouldn't be in either, so the sort gives us an equal "mistake-rate". 
+
+## Cell cycle composition per cell type and sample
+
+Proportion of cells in each `tricycle` stage (G1/G0, S, G2M) per level 02 cell type, with the two samples side by side within each cell type panel. Numbers inside the bars are the percentage of cells in that stage. The stages were calculated on the level 01 object above and carried over by the subset.
+
+```{r cellcycle_composition, fig.width=14, fig.height=6}
+cc_counts <- Level_02_seuratObject@meta.data %>%
+  mutate(tricycle_stage = factor(tricycle_stage, levels = names(cols_cellcycle)),
+         SampleName     = factor(SampleName, levels = c("control", "transplant"))) %>%
+  count(SampleName, level_02_cell_type, tricycle_stage, name = "n") %>%
+  group_by(SampleName, level_02_cell_type) %>%
+  mutate(total = sum(n),
+         prop  = n / total) %>%
+  ungroup()
+
+ggplot(cc_counts, aes(x = SampleName, y = prop, fill = tricycle_stage)) +
+  geom_col() +
+  geom_text(aes(label = round(100 * prop)),
+            position = position_stack(vjust = 0.5), size = 5) +
+  facet_wrap(~level_02_cell_type, nrow = 1) +
+  scale_x_discrete(drop = FALSE) +
+  scale_fill_manual(values = cols_cellcycle) +
+  labs(x = NULL, y = "proportion") +
+  plot_sizing + strip_fix + rotate_x +
+  theme(strip.text = element_text(size = 16),
+        panel.grid.major.x = element_blank())
+```
+
+```{r cellcycle_composition_table}
+cc_counts %>%
+  mutate(value = sprintf("%d (%.1f%%)", n, 100 * prop)) %>%
+  select(SampleName, level_02_cell_type, tricycle_stage, value) %>%
+  pivot_wider(names_from = tricycle_stage, values_from = value,
+              values_fill = "0 (0.0%)", names_sort = TRUE) %>% # names_sort keeps G1/G0, S, G2M order
+  arrange(level_02_cell_type, SampleName) %>%
+  rename(Sample = SampleName, `Cell type` = level_02_cell_type) %>%
+  knitr::kable(caption = "Cells per tricycle stage, cell type and sample (n and % of cell type within sample)")
+```
+
 
 # Export
 

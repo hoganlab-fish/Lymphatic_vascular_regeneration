@@ -1,12 +1,24 @@
 name: "lymphatic_regeneration"
 output_dir: ../docs
 navbar:
-  title: "lymphatic_regeneration"
+  title: "Lymphatic regeneration"
   left:
   - text: Home
     href: index.html
-  - text: About
-    href: about.html
+  - text: Analyses
+    menu:
+    - text: "1. Pre-processing: level 01 (all cells)"
+      href: pre_processing_lymphatic_regeneration_level_01.html
+    - text: "2. Pre-processing: level 02 (ECs)"
+      href: pre_processing_lymphatic_regeneration_level_02.html
+    - text: "3. Analysis: level 02"
+      href: analysis_lymphatic_regeneration_level_02.html
+  - text: QC
+    menu:
+    - text: "Ambient RNA and cell calling"
+      href: qc_ambient_cellcalling_problem.html
+    - text: "Level 01 QC: further considerations"
+      href: qc_lymphatic_regeneration_level_01_further_considerations.html
   - text: License
     href: license.html
 output:

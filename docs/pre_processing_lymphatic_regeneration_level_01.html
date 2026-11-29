@@ -325,12 +325,36 @@ div.tocify {
         <span class="icon-bar"></span>
         <span class="icon-bar"></span>
       </button>
-      <a class="navbar-brand" href="index.html">lymphatic_regeneration</a>
+      <a class="navbar-brand" href="index.html">Lymphatic regeneration</a>
     </div>
     <div id="navbar" class="navbar-collapse collapse">
       <ul class="nav navbar-nav">
         <li>
   <a href="index.html">Home</a>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Analyses
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="qc_ambient_cellcalling_problem.html">1. Ambient RNA and cell calling</a>
+    </li>
+    <li>
+      <a href="qc_lymphatic_regeneration_level_01_further_considerations.html">2. Level 01 QC: further considerations</a>
+    </li>
+    <li>
+      <a href="pre_processing_lymphatic_regeneration_level_01.html">3. Pre-processing: level 01 (all cells)</a>
+    </li>
+    <li>
+      <a href="pre_processing_lymphatic_regeneration_level_02.html">4. Pre-processing: level 02 (ECs)</a>
+    </li>
+    <li>
+      <a href="analysis_lymphatic_regeneration_level_02.html">5. Analysis: level 02</a>
+    </li>
+  </ul>
 </li>
 <li>
   <a href="about.html">About</a>
@@ -353,7 +377,7 @@ div.tocify {
 <h1 class="title toc-ignore">Pre-processing of lymphatic regeneration
 dataset to level 01</h1>
 <h4 class="author">Michelle Meier</h4>
-<h4 class="date">29. November 2026</h4>
+<h4 class="date">30. November 2026</h4>
 
 </div>
 
@@ -382,7 +406,7 @@ class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span>
 <div class="tab-content">
 <div id="summary" class="tab-pane fade in active">
 <p>
-<strong>Last updated:</strong> 2026-11-29
+<strong>Last updated:</strong> 2026-11-30
 </p>
 <p>
 <strong>Checks:</strong> <span
@@ -513,13 +537,13 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong5d9dbaf">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong82b1759">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> 5d9dbaf
+aria-hidden="true"></span> <strong>Repository version:</strong> 82b1759
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrong5d9dbaf"
+<div id="strongRepositoryversionstrong82b1759"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -528,7 +552,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version 5d9dbaf.
+The results in this page were generated with repository version 82b1759.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -546,16 +570,17 @@ Ignored files:
     Ignored:    .DS_Store
     Ignored:    .Rhistory
     Ignored:    .Rproj.user/
-    Ignored:    analysis/figure/
     Ignored:    data/cellbender/
     Ignored:    data/cellranger/
     Ignored:    data/droplet_qc/
+    Ignored:    data/genesets/
     Ignored:    output/.DS_Store
     Ignored:    output/data/
     Ignored:    renv/
 
 Untracked files:
-    Untracked:  analysis/pre_processing_lymphatic_regeneration_level_02.Rmd
+    Untracked:  analysis/analysis_lymphatic_regeneration_level_02.Rmd
+    Untracked:  output/analysis/
     Untracked:  renv.lock
 
 Unstaged changes:
@@ -612,6 +637,40 @@ Message
 Rmd
 </td>
 <td>
+82b1759
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+<td>
+wflow_publish(c("analysis/pre_processing_lymphatic_regeneration_level_01.Rmd",
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+<td>
+Build site.
+</td>
+</tr>
+<tr>
+<td>
+Rmd
+</td>
+<td>
 5d9dbaf
 </td>
 <td>
@@ -634,7 +693,10 @@ wflow_publish("analysis/pre_processing_lymphatic_regeneration_level_01.Rmd")
 <div id="introduction" class="section level1">
 <h1>Introduction</h1>
 <p>This markdown processes the cellranger output for the lymphatic
-regeneration dataset to level 01 (all cells, QC filtered).</p>
+regeneration dataset to level 01 (all cells, QC filtered). After
+annotation, we flag damaged cells with dropletQC (they are removed at
+level 02) and estimate cell cycle positions with
+<code>tricycle</code>.</p>
 <p>Dataset specs:</p>
 <ul>
 <li><p>2 animals with transplants -&gt; 1 sample (“transplant” or
@@ -676,6 +738,7 @@ decided to move on using cellranger provided output.</p>
   library(clustree)
   library(DropletQC)
   library(qs2)
+  library(tricycle)
 })</code></pre>
 </div>
 <div id="plotting-settings" class="section level2">
@@ -696,7 +759,9 @@ plot_sizing_keep_legend &lt;- theme_bw() + theme(axis.title = element_text(size 
 rotate_x &lt;- theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
 
 strip_fix &lt;- theme(strip.background = element_rect(fill = &quot;white&quot;),
-                   strip.text = element_text(size = 14))</code></pre>
+                   strip.text = element_text(size = 14))
+
+cols_cellcycle &lt;- c(`G1/G0` = &quot;#ffff66&quot;, S = &quot;#cc85ff&quot;, G2M = &quot;#a0d0e0&quot;) # tricycle stages</code></pre>
 </div>
 <div id="data-paths" class="section level2">
 <h2>Data paths</h2>
@@ -966,6 +1031,43 @@ distribution in counts and genes detected.</p>
 
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_density_plots_2-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_density_plots_2-1">
+Past versions of chunk_density_plots_2-1.png
+</button>
+</p>
+<div id="fig-chunk_density_plots_2-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="scatter-plots" class="section level2">
 <h2>Scatter plots</h2>
@@ -1012,6 +1114,43 @@ wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</
 
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_scatter_plots_2-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_scatter_plots_2-1">
+Past versions of chunk_scatter_plots_2-1.png
+</button>
+</p>
+<div id="fig-chunk_scatter_plots_2-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Make splicing scatterplots</p>
 <pre class="r"><code>make_splicing_plots &lt;- function(seurat){
   meta &lt;- seurat@meta.data
@@ -1071,6 +1210,43 @@ wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</
 
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_scatter_plots_4-1.png" width="1152" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_scatter_plots_4-1">
+Past versions of chunk_scatter_plots_4-1.png
+</button>
+</p>
+<div id="fig-chunk_scatter_plots_4-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>There are a clear group of cells that are low library size and very
 high exon fraction, these droplets usually represent empty droplets that
 are misclassified by cellranger. This is why we introduce an additional
@@ -1101,7 +1277,82 @@ run_empty_drops_dropletqc &lt;- function(seu) {
 }
 
 cr_filtered &lt;- lapply(cr_filtered, run_empty_drops_dropletqc)</code></pre>
-<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/dropletQC-1.png" width="960" style="display: block; margin: auto;" /><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/dropletQC-2.png" width="960" style="display: block; margin: auto;" /></p>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/dropletQC-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-dropletQC-1">
+Past versions of dropletQC-1.png
+</button>
+</p>
+<div id="fig-dropletQC-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/dropletQC-2.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-dropletQC-2">
+Past versions of dropletQC-2.png
+</button>
+</p>
+<div id="fig-dropletQC-2" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="filtering" class="section level1 tabset">
 <h1 class="tabset">Filtering</h1>
@@ -1236,14 +1487,125 @@ knitr::kable(empty_droplet_table,
 
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_replot_qc_metrics-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_replot_qc_metrics-1">
+Past versions of chunk_replot_qc_metrics-1.png
+</button>
+</p>
+<div id="fig-chunk_replot_qc_metrics-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>plot_list &lt;- lapply(cr_filtered, make_correlation_plots)
 
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_replot_qc_metrics_2-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_replot_qc_metrics_2-1">
+Past versions of chunk_replot_qc_metrics_2-1.png
+</button>
+</p>
+<div id="fig-chunk_replot_qc_metrics_2-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>plot_list &lt;- lapply(cr_filtered, make_splicing_plots)
 
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_replot_qc_metrics_3-1.png" width="1152" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_replot_qc_metrics_3-1">
+Past versions of chunk_replot_qc_metrics_3-1.png
+</button>
+</p>
+<div id="fig-chunk_replot_qc_metrics_3-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>This looks a lot more like what I would expect these plots to look
 like.</p>
 </div>
@@ -1340,6 +1702,43 @@ like.</p>
 
 wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_plot_thresholds_2-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_plot_thresholds_2-1">
+Past versions of chunk_plot_thresholds_2-1.png
+</button>
+</p>
+<div id="fig-chunk_plot_thresholds_2-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>The ribo thresholding did not work, which is somewhat expected
 because it has two peaks, which rarely works with nmads. We don’t
 usually filter based on %ribo anyway.</p>
@@ -1610,8 +2009,9 @@ knitr::kable(dbl_table,
 </table>
 </div>
 </div>
-<div id="summary" class="section level2">
-<h2>Summary</h2>
+</div>
+<div id="summary-removed-cells" class="section level1">
+<h1>Summary removed cells</h1>
 <p>An UpSet plot shows each combination of removal reasons (bars) and
 which criteria make up each combination (dots below). It is drawn with
 ggplot2 so that it renders reliably in knitr.</p>
@@ -1674,7 +2074,82 @@ upset_plot_gg &lt;- function(md, sample_name) {
 for (nm in names(flagged_list)) {
   print(upset_plot_gg(flagged_list[[nm]]@meta.data, nm))
 }</code></pre>
-<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/filter_upset-1.png" width="960" style="display: block; margin: auto;" /><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/filter_upset-2.png" width="960" style="display: block; margin: auto;" /></p>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/filter_upset-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-filter_upset-1">
+Past versions of filter_upset-1.png
+</button>
+</p>
+<div id="fig-filter_upset-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/filter_upset-2.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-filter_upset-2">
+Past versions of filter_upset-2.png
+</button>
+</p>
+<div id="fig-filter_upset-2" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>n_total &lt;- sum(sapply(flagged_list, ncol))
 
 sample_rows &lt;- lapply(names(flagged_list), function(nm) {
@@ -1727,7 +2202,6 @@ knitr::kable(filter_summary, digits = 2,
 </tr>
 </tbody>
 </table>
-</div>
 </div>
 <div id="run-workflow" class="section level1">
 <h1>Run Workflow</h1>
@@ -1832,10 +2306,121 @@ run_umap_dim_reduc &lt;- function(seurat){
 }</code></pre>
 <pre class="r"><code>run_pca_dim_reduc(seurat = Level_01_seuratObject)</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_umap_dim_reduction_plots-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_umap_dim_reduction_plots-1">
+Past versions of chunk_umap_dim_reduction_plots-1.png
+</button>
+</p>
+<div id="fig-chunk_umap_dim_reduction_plots-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>wrap_plots(run_pca_correlations(seurat = Level_01_seuratObject))</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_umap_dim_reduction_plots_2-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_umap_dim_reduction_plots_2-1">
+Past versions of chunk_umap_dim_reduction_plots_2-1.png
+</button>
+</p>
+<div id="fig-chunk_umap_dim_reduction_plots_2-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>run_umap_dim_reduc(seurat = Level_01_seuratObject)</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_umap_dim_reduction_plots_3-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_umap_dim_reduction_plots_3-1">
+Past versions of chunk_umap_dim_reduction_plots_3-1.png
+</button>
+</p>
+<div id="fig-chunk_umap_dim_reduction_plots_3-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="cluster-resolution---clustree" class="section level2">
 <h2>Cluster resolution - clustree</h2>
@@ -1858,6 +2443,43 @@ ct &lt;- clustree(Level_01_seuratObject, prefix = &quot;RNA_snn_res.&quot;)
 # clustree on the left, UMAP grid on the right
 ct | wrap_plots(umap_plots, ncol = 4)</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_cluster_resolution_clustree-1.png" width="1728" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_cluster_resolution_clustree-1">
+Past versions of chunk_cluster_resolution_clustree-1.png
+</button>
+</p>
+<div id="fig-chunk_cluster_resolution_clustree-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Resolution 0.2 is likely more than enough for this level.</p>
 <pre class="r"><code>selected_res &lt;- 0.2</code></pre>
 </div>
@@ -1930,6 +2552,43 @@ p_violin &lt;- plot_cluster_violins(seu = Level_01_seuratObject, res = selected_
 
 p_umap / p_violin + plot_layout(heights = c(1, 2))</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/cluster_violins-1.png" width="1344" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cluster_violins-1">
+Past versions of cluster_violins-1.png
+</button>
+</p>
+<div id="fig-cluster_violins-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="sample-composition-per-cluster" class="section level2">
 <h2>Sample composition per cluster</h2>
@@ -1971,6 +2630,43 @@ each cluster from each sample.</p>
 
 plot_cluster_sample_barplots(Level_01_seuratObject, res = selected_res)</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/cluster_sample_barplots-1.png" width="1344" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cluster_sample_barplots-1">
+Past versions of cluster_sample_barplots-1.png
+</button>
+</p>
+<div id="fig-cluster_sample_barplots-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 </div>
 <div id="high-level-cell-type-annotation" class="section level1">
@@ -2013,6 +2709,43 @@ for expected cell types.</p>
 <p>Make dotplot function:</p>
 <pre class="r"><code>p_umap + theme(legend.position = &quot;none&quot;) + DotPlot(Level_01_seuratObject, features = dotplot.level.01, group.by = paste0(&quot;RNA_snn_res.&quot;, selected_res)) + rotate_x + plot_layout(widths = c(1, 2))</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_dotplot_for_genes-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_dotplot_for_genes-1">
+Past versions of chunk_dotplot_for_genes-1.png
+</button>
+</p>
+<div id="fig-chunk_dotplot_for_genes-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="umaps-for-genes" class="section level3">
 <h3>UMAPs for genes</h3>
@@ -2038,6 +2771,43 @@ for expected cell types.</p>
 
 plot_umap_genes(Level_01_seuratObject, res = selected_res)</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/umap_genes-1.png" width="2400" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-umap_genes-1">
+Past versions of umap_genes-1.png
+</button>
+</p>
+<div id="fig-umap_genes-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="wilcox-marker-genes-for-clusters" class="section level3">
 <h3>Wilcox marker genes for clusters</h3>
@@ -2919,6 +3689,43 @@ resolution.</p>
 
 DotPlot(Level_01_seuratObject, features = top5_genes,group.by = paste0(&quot;RNA_snn_res.&quot;, selected_res)) + rotate_x</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_wilcox_marker_genes_for_clusters-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_wilcox_marker_genes_for_clusters-1">
+Past versions of chunk_wilcox_marker_genes_for_clusters-1.png
+</button>
+</p>
+<div id="fig-chunk_wilcox_marker_genes_for_clusters-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Learnings:</p>
 <ul>
 <li><p>cluster 4: thrombocytes - low activity (low ribo, low lib size),
@@ -2967,6 +3774,43 @@ Level_01_seuratObject &lt;- annotate_clusters(
 <pre class="r"><code>celltype_umap &lt;- DimPlot(Level_01_seuratObject, group.by = &quot;level_01_cell_type&quot;, label = T, label.box = T, repel = T) + theme(legend.position = &quot;none&quot;)
 celltype_umap</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_add_annotation_2-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_add_annotation_2-1">
+Past versions of chunk_add_annotation_2-1.png
+</button>
+</p>
+<div id="fig-chunk_add_annotation_2-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Update dotplot genes</p>
 <pre class="r"><code>dotplot.level.01_updated &lt;- c(
   &quot;flt1&quot;, #BEC
@@ -2994,6 +3838,43 @@ celltype_umap</code></pre>
   )</code></pre>
 <pre class="r"><code>celltype_umap  + DotPlot(Level_01_seuratObject, features = dotplot.level.01_updated, group.by = &quot;level_01_cell_type&quot;) + rotate_x + plot_layout(widths = c(1, 2))</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_add_annotation_4-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_add_annotation_4-1">
+Past versions of chunk_add_annotation_4-1.png
+</button>
+</p>
+<div id="fig-chunk_add_annotation_4-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Make stacked barplot</p>
 <pre class="r"><code>counts_df &lt;- Level_01_seuratObject@meta.data %&gt;%
     count(level_01_cell_type, SampleName, name = &quot;n&quot;)
@@ -3019,6 +3900,382 @@ p_prop &lt;- ggplot(counts_df, aes(x = level_01_cell_type, y = n, fill = SampleN
 
 p_prop</code></pre>
 <p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_add_annotation_5-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-chunk_add_annotation_5-1">
+Past versions of chunk_add_annotation_5-1.png
+</button>
+</p>
+<div id="fig-chunk_add_annotation_5-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+ba4f215
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+<div id="dropletqc---check-for-damaged-cells" class="section level1">
+<h1>DropletQC - check for damaged cells</h1>
+<p>Damaged cells often keep a high nuclear fraction (the nucleus stays
+intact while cytoplasmic RNA leaks out) and have a lower UMI count than
+intact cells of the same type. dropletQC’s
+<code>identify_damaged_cells()</code> fits a two-component Gaussian
+mixture per cell type on the nuclear fraction and log10 UMI count and
+flags the component with the higher nuclear fraction and lower UMI count
+as damaged. Cells are only flagged if the two components are separated
+by at least <code>nf_sep</code> in nuclear fraction and
+<code>umi_sep_perc</code> % in UMI count.</p>
+<p>Because the model is fitted per cell type, we run this on all cells,
+using <code>level_01_cell_type</code>, separately for each sample. Cells
+are only flagged here (<code>damaged_cell</code>), not removed. The flag
+is saved with the level 01 object, and damaged cells are removed at the
+start of level 02, before subsetting to endothelial cells.</p>
+<pre class="r"><code>nf_sep       &lt;- 0.15 # dropletQC default
+umi_sep_perc &lt;- 50   # dropletQC default
+min_cells    &lt;- 50   # cell types with fewer cells per sample are not modelled (not flagged)
+
+run_damaged_cells_dropletqc &lt;- function(seu, sample_name) {
+  set.seed(1997)
+  md &lt;- seu@meta.data %&gt;%
+    rownames_to_column(&quot;barcode&quot;) %&gt;%
+    filter(SampleName == sample_name, !is.na(nuclear_fraction), nCount_RNA &gt; 0) %&gt;%
+    add_count(level_01_cell_type, name = &quot;n_ct&quot;) %&gt;%
+    filter(n_ct &gt;= min_cells)
+
+  nf_umi_ed_ct &lt;- data.frame(nf          = md$nuclear_fraction,
+                             umi         = md$nCount_RNA,
+                             cell_status = &quot;cell&quot;,
+                             cell_type   = md$level_01_cell_type,
+                             row.names   = md$barcode)
+
+  res &lt;- identify_damaged_cells(nf_umi_ed_ct = nf_umi_ed_ct,
+                                nf_sep       = nf_sep,
+                                umi_sep_perc = umi_sep_perc,
+                                output_plots = TRUE,
+                                verbose      = FALSE)
+
+  status &lt;- res$df
+  stopifnot(nrow(status) == nrow(md))
+
+  list(status = tibble(barcode     = md$barcode,
+                       cell_status = as.character(status$cell_status)),
+       plots  = res$plots) # named list, one ggarrange per cell type
+}
+
+damaged_res &lt;- lapply(unique(Level_01_seuratObject$SampleName), function(s) {
+  run_damaged_cells_dropletqc(Level_01_seuratObject, s)
+})
+names(damaged_res) &lt;- unique(Level_01_seuratObject$SampleName)
+
+# add flag to metadata; cells without a nuclear fraction, or in cell types below min_cells, are not flagged
+damaged_status &lt;- bind_rows(lapply(damaged_res, `[[`, &quot;status&quot;))
+damaged_flag   &lt;- setNames(rep(FALSE, ncol(Level_01_seuratObject)), colnames(Level_01_seuratObject))
+damaged_flag[damaged_status$barcode] &lt;- damaged_status$cell_status == &quot;damaged_cell&quot;
+Level_01_seuratObject$damaged_cell &lt;- unname(damaged_flag)</code></pre>
+<p>dropletQC model plots per sample and cell type. Left: nuclear
+fraction vs log10(UMIs) with damaged cells highlighted (expected in the
+lower right). Middle and right: model fits to the nuclear fraction and
+UMI distributions; solid lines are the component means, dashed lines the
+<code>nf_sep</code> and <code>umi_sep_perc</code> thresholds.</p>
+<pre class="r"><code>for (nm in names(damaged_res)) {
+  for (ct in names(damaged_res[[nm]]$plots)) {
+    print(annotate_figure(damaged_res[[nm]]$plots[[ct]],
+                          top = text_grob(sprintf(&quot;%s - %s&quot;, nm, ct), size = 16, face = &quot;bold&quot;)))
+  }
+}</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/damaged_cells_dropletqc_plots-1.png" width="1440" style="display: block; margin: auto;" /><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/damaged_cells_dropletqc_plots-2.png" width="1440" style="display: block; margin: auto;" /><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/damaged_cells_dropletqc_plots-3.png" width="1440" style="display: block; margin: auto;" /><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/damaged_cells_dropletqc_plots-4.png" width="1440" style="display: block; margin: auto;" /><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/damaged_cells_dropletqc_plots-5.png" width="1440" style="display: block; margin: auto;" /><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/damaged_cells_dropletqc_plots-6.png" width="1440" style="display: block; margin: auto;" /><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/damaged_cells_dropletqc_plots-7.png" width="1440" style="display: block; margin: auto;" /><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/damaged_cells_dropletqc_plots-8.png" width="1440" style="display: block; margin: auto;" /><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/damaged_cells_dropletqc_plots-9.png" width="1440" style="display: block; margin: auto;" /></p>
+<div id="damaged-cells-per-sample-and-cell-type" class="section level2">
+<h2>Damaged cells per sample and cell type</h2>
+<pre class="r"><code>Level_01_seuratObject@meta.data %&gt;%
+  group_by(SampleName, level_01_cell_type) %&gt;%
+  summarise(n_cells   = n(),
+            n_damaged = sum(damaged_cell),
+            .groups   = &quot;drop&quot;) %&gt;%
+  mutate(percent_damaged = round(100 * n_damaged / n_cells, 2)) %&gt;%
+  arrange(SampleName, level_01_cell_type) %&gt;%
+  knitr::kable(col.names = c(&quot;Sample&quot;, &quot;Cell type&quot;, &quot;Cells&quot;, &quot;Damaged&quot;, &quot;% damaged&quot;),
+               caption = &quot;Cells flagged as damaged by dropletQC (identify_damaged_cells)&quot;)</code></pre>
+<table>
+<caption>Cells flagged as damaged by dropletQC
+(identify_damaged_cells)</caption>
+<thead>
+<tr class="header">
+<th align="left">Sample</th>
+<th align="left">Cell type</th>
+<th align="right">Cells</th>
+<th align="right">Damaged</th>
+<th align="right">% damaged</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">control</td>
+<td align="left">BEC</td>
+<td align="right">97</td>
+<td align="right">9</td>
+<td align="right">9.28</td>
+</tr>
+<tr class="even">
+<td align="left">control</td>
+<td align="left">Fibroblast</td>
+<td align="right">367</td>
+<td align="right">61</td>
+<td align="right">16.62</td>
+</tr>
+<tr class="odd">
+<td align="left">control</td>
+<td align="left">LEC</td>
+<td align="right">279</td>
+<td align="right">32</td>
+<td align="right">11.47</td>
+</tr>
+<tr class="even">
+<td align="left">control</td>
+<td align="left">Macrophage/Thrombocyte</td>
+<td align="right">80</td>
+<td align="right">16</td>
+<td align="right">20.00</td>
+</tr>
+<tr class="odd">
+<td align="left">control</td>
+<td align="left">cycling EC</td>
+<td align="right">54</td>
+<td align="right">0</td>
+<td align="right">0.00</td>
+</tr>
+<tr class="even">
+<td align="left">control</td>
+<td align="left">fenestrated EC</td>
+<td align="right">72</td>
+<td align="right">9</td>
+<td align="right">12.50</td>
+</tr>
+<tr class="odd">
+<td align="left">transplant</td>
+<td align="left">BEC</td>
+<td align="right">132</td>
+<td align="right">7</td>
+<td align="right">5.30</td>
+</tr>
+<tr class="even">
+<td align="left">transplant</td>
+<td align="left">Fibroblast</td>
+<td align="right">139</td>
+<td align="right">8</td>
+<td align="right">5.76</td>
+</tr>
+<tr class="odd">
+<td align="left">transplant</td>
+<td align="left">LEC</td>
+<td align="right">346</td>
+<td align="right">20</td>
+<td align="right">5.78</td>
+</tr>
+<tr class="even">
+<td align="left">transplant</td>
+<td align="left">Macrophage/Thrombocyte</td>
+<td align="right">28</td>
+<td align="right">0</td>
+<td align="right">0.00</td>
+</tr>
+<tr class="odd">
+<td align="left">transplant</td>
+<td align="left">cycling EC</td>
+<td align="right">36</td>
+<td align="right">0</td>
+<td align="right">0.00</td>
+</tr>
+<tr class="even">
+<td align="left">transplant</td>
+<td align="left">fenestrated EC</td>
+<td align="right">32</td>
+<td align="right">0</td>
+<td align="right">0.00</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="visualise-damaged-cells" class="section level2">
+<h2>Visualise damaged cells</h2>
+<p>Nuclear fraction vs library size per cell type, coloured by the
+damaged flag.</p>
+<pre class="r"><code>Level_01_seuratObject@meta.data %&gt;%
+  filter(!is.na(nuclear_fraction)) %&gt;%
+  arrange(damaged_cell) %&gt;%
+  ggplot(aes(x = log10(nCount_RNA), y = nuclear_fraction, colour = damaged_cell)) +
+  geom_point(size = 0.5, alpha = 0.7) +
+  scale_colour_manual(values = c(`FALSE` = &quot;grey70&quot;, `TRUE` = &quot;red3&quot;), name = &quot;Damaged&quot;) +
+  facet_grid(SampleName ~ level_01_cell_type) +
+  labs(x = &quot;log10(UMIs)&quot;, y = &quot;Nuclear fraction&quot;) +
+  plot_sizing_keep_legend + strip_fix</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/damaged_cells_scatter-1.png" width="1536" style="display: block; margin: auto;" /></p>
+<p>On the level 01 UMAP:</p>
+<pre class="r"><code>DimPlot(Level_01_seuratObject, group.by = &quot;level_01_cell_type&quot;, reduction = &quot;umap&quot;,
+        label = TRUE, repel = TRUE) + NoLegend() +
+  DimPlot(Level_01_seuratObject, group.by = &quot;damaged_cell&quot;, reduction = &quot;umap&quot;,
+          order = &quot;TRUE&quot;, cols = c(`FALSE` = &quot;grey80&quot;, `TRUE` = &quot;red3&quot;)) +
+  labs(title = &quot;Damaged cells (dropletQC)&quot;)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/damaged_cells_umap-1.png" width="1344" style="display: block; margin: auto;" /></p>
+<p>QC metrics of damaged vs intact cells per cell type:</p>
+<pre class="r"><code>Level_01_seuratObject@meta.data %&gt;%
+  transmute(level_01_cell_type, damaged_cell,
+            `log10(UMIs)`      = log10(nCount_RNA),
+            `log10(features)`  = log10(nFeature_RNA),
+            `% mito`           = percent.mt,
+            `Nuclear fraction` = nuclear_fraction) %&gt;%
+  pivot_longer(-c(level_01_cell_type, damaged_cell), names_to = &quot;metric&quot;, values_to = &quot;value&quot;) %&gt;%
+  ggplot(aes(x = level_01_cell_type, y = value, fill = damaged_cell)) +
+  geom_violin(scale = &quot;width&quot;, linewidth = 0.3, position = position_dodge(0.8)) +
+  geom_boxplot(width = 0.15, outlier.shape = NA, colour = &quot;black&quot;, linewidth = 0.3,
+               position = position_dodge(0.8), show.legend = FALSE) +
+  scale_fill_manual(values = c(`FALSE` = &quot;grey70&quot;, `TRUE` = &quot;red3&quot;), name = &quot;Damaged&quot;) +
+  facet_wrap(~metric, scales = &quot;free_y&quot;, ncol = 2) +
+  labs(x = NULL, y = NULL) +
+  plot_sizing_keep_legend + strip_fix + rotate_x</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/damaged_cells_violins-1.png" width="1344" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="tricycle-for-cell-cycle" class="section level1">
+<h1>Tricycle for cell cycle</h1>
+<div id="run-cell-cycle-analysis" class="section level2">
+<h2>Run cell cycle analysis</h2>
+<p>Read in mouse -&gt; fish names for tricycle.</p>
+<pre class="r"><code>mouse_to_fish &lt;- qs_read(here(&quot;data/genesets/geneMap_mmusculus_to_drerio.qs2&quot;))</code></pre>
+<p>Make function.</p>
+<pre class="r"><code>run_tricycle_for_fish &lt;- function(seurat, x_species_dictionary = mouse_to_fish){
+  #prepare
+  sce &lt;- as.SingleCellExperiment(seurat, assay = &quot;RNA&quot;) #convert to SCE
+  sub_sce &lt;- sce[rownames(sce) %in% x_species_dictionary$drerio_zfin_id_symbol,] #subset to genes in dic
+  sub_x_species_dictionary &lt;- x_species_dictionary %&gt;%  #subset dictionary to only include the genes that we kept 
+  filter(., drerio_zfin_id_symbol %in% rownames(sub_sce)) %&gt;% 
+  distinct(drerio_zfin_id_symbol, .keep_all = TRUE) #needed for function
+  sub_x_species_dictionary &lt;- sub_x_species_dictionary[match(rownames(sub_sce),
+                                                             sub_x_species_dictionary$drerio_zfin_id_symbol),]
+  stopifnot(all(sub_x_species_dictionary$drerio_zfin_id_symbol == rownames(sub_sce))) #check
+  
+  #run tricycle
+  sub_sce &lt;- project_cycle_space(sub_sce, 
+                                 gname = sub_x_species_dictionary$mmusculus_mgi_symbol, 
+                                 species = &quot;mouse&quot;, 
+                                 gname.type = &quot;SYMBOL&quot;)
+  #estimate position
+  sub_sce &lt;- estimate_cycle_position(sub_sce)
+  
+  
+  #add back to seurat object
+  seurat$tricycle_position &lt;- sub_sce$tricyclePosition
+  
+  #add categorical cell cycle:
+  # https://github.com/lb15/multiciliation_cycle/blob/main/mcc_timecourse/mcc_timecourse_analysis.R#L619
+  seurat$tricycle_stage &lt;- case_when(seurat$tricycle_position &gt; pi/2 &amp; seurat$tricycle_position &lt; pi ~ &quot;S&quot;,
+                             seurat$tricycle_position &gt;= pi &amp; seurat$tricycle_position &lt; pi*7/4 ~ &quot;G2M&quot;,
+                             TRUE ~ &quot;G1/G0&quot;)
+  
+  rm(sce,sub_sce, sub_x_species_dictionary); gc()
+  return(seurat)
+  
+
+}</code></pre>
+<pre class="r"><code>Level_01_seuratObject &lt;-  run_tricycle_for_fish(Level_01_seuratObject)</code></pre>
+</div>
+<div id="visualise-test-genes" class="section level2">
+<h2>Visualise test genes</h2>
+<p>Write function:</p>
+<pre class="r"><code>make_tricycle_plots &lt;- function(seurat){
+  rects &lt;- data.frame(xmin = c(0, 0.5*pi, pi, 1.75*pi),
+                    xmax = c(0.5*pi, pi, 1.75*pi, 2*pi),
+                    fill = unname(cols_cellcycle[c(&quot;G1/G0&quot;, &quot;S&quot;, &quot;G2M&quot;, &quot;G1/G0&quot;)]))
+  
+  
+  plot_list &lt;- list()
+  plot_list[[1]] &lt;- fit_periodic_loess(seurat$tricycle_position,
+                                       seurat[[&quot;RNA&quot;]]@layers$data[which(rownames(seurat) == &#39;cdt1&#39;),],
+                                       plot = TRUE,
+                                       x_lab = &quot;Cell cycle position \u03b8&quot;, y_lab = &quot;cdt1 expression&quot;,
+                                       fig.title = paste0(&quot;Expression of cdt1 (G1-phase)&quot;))$fig +
+    plot_sizing +
+    annotate(geom = &quot;text&quot;, x = c(0.25*pi, 0.75*pi, 1.4*pi, 1.9*pi), y = 4, label = c(&quot;G0/G1&quot;, &quot;S&quot;, &quot;G2M&quot;,&quot;G0/G1&quot;), size = 4) +
+    coord_cartesian(expand = FALSE, clip = &quot;off&quot;, ylim = c(0, 4.5)) +
+    geom_vline(xintercept=0.5*pi,linetype=&quot;dashed&quot;)+
+    geom_vline(xintercept =pi,linetype=&quot;dashed&quot;)+
+    geom_vline(xintercept=1.75*pi,linetype=&quot;dashed&quot;)  +
+    geom_rect(aes(xmin = xmin, xmax = xmax, fill = fill, ymin = -Inf, ymax = Inf),
+              data = rects, inherit.aes = FALSE, size = 1, alpha = .1) +
+    scale_fill_identity() +
+    theme(legend.position = &quot;none&quot;)
+
+
+  plot_list[[2]] &lt;- fit_periodic_loess(seurat$tricycle_position,
+                                       seurat[[&quot;RNA&quot;]]@layers$data[which(rownames(seurat) == &#39;pcna&#39;),],
+                                       plot = TRUE,
+                                       x_lab = &quot;Cell cycle position \u03b8&quot;, y_lab = &quot;pcna expression&quot;,
+                                       fig.title = paste0(&quot;Expression of pcna (S-phase)&quot;))$fig + 
+    plot_sizing +
+    annotate(geom = &quot;text&quot;, x = c(0.25*pi, 0.75*pi, 1.4*pi, 1.9*pi), y = 4, label = c(&quot;G0/G1&quot;, &quot;S&quot;, &quot;G2M&quot;,&quot;G0/G1&quot;), size = 4) +
+    coord_cartesian(expand = FALSE, clip = &quot;off&quot;, ylim = c(0, 6)) +
+    geom_vline(xintercept=0.5*pi,linetype=&quot;dashed&quot;)+
+    geom_vline(xintercept =pi,linetype=&quot;dashed&quot;)+
+    geom_vline(xintercept=1.75*pi,linetype=&quot;dashed&quot;) +
+    geom_rect(aes(xmin = xmin, xmax = xmax, fill = fill, ymin = -Inf, ymax = Inf),
+              data = rects, inherit.aes = FALSE, size = 1, alpha = .1) +
+    scale_fill_identity() +
+    theme(legend.position = &quot;none&quot;)
+  
+  plot_list[[3]] &lt;- fit_periodic_loess(seurat$tricycle_position,
+                                       seurat[[&quot;RNA&quot;]]@layers$data[which(rownames(seurat) == &#39;mki67&#39;),],
+                                       plot = TRUE,
+                                       x_lab = &quot;Cell cycle position \u03b8&quot;, y_lab = &quot;mki67 expression&quot;,
+                                       fig.title = paste0(&quot;Expression of mki67 (G2M-phase)&quot;))$fig +
+    plot_sizing +
+    annotate(geom = &quot;text&quot;, x = c(0.25*pi, 0.75*pi, 1.4*pi, 1.9*pi), y = 4, label = c(&quot;G0/G1&quot;, &quot;S&quot;, &quot;G2M&quot;,&quot;G0/G1&quot;), size = 4) +
+    coord_cartesian(expand = FALSE, clip = &quot;off&quot;, ylim = c(0, 4.5)) +
+    geom_vline(xintercept=0.5*pi,linetype=&quot;dashed&quot;)+
+    geom_vline(xintercept =pi,linetype=&quot;dashed&quot;)+
+    geom_vline(xintercept=1.75*pi,linetype=&quot;dashed&quot;) +
+    geom_rect(aes(xmin = xmin, xmax = xmax, fill = fill, ymin = -Inf, ymax = Inf),
+              data = rects, inherit.aes = FALSE, size = 1, alpha = .1) +
+    scale_fill_identity() +
+    theme(legend.position = &quot;none&quot;)
+  
+  return(plot_list)
+}</code></pre>
+<p>Run for all</p>
+<pre class="r"><code>make_tricycle_plots(Level_01_seuratObject) %&gt;% wrap_plots()</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/unnamed-chunk-5-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<div id="umaps-for-cell-cycle-stages" class="section level3">
+<h3>UMAPs for cell cycle stages</h3>
+<pre class="r"><code>run_umap_stages &lt;- function(seurat){
+  #plot
+  DimPlot(seurat, group.by = &quot;tricycle_stage&quot;, cols = cols_cellcycle) + ggtitle(&quot;Cell cycle stages&quot;)
+}</code></pre>
+<pre class="r"><code>run_umap_stages(Level_01_seuratObject)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/unnamed-chunk-7-1.png" width="480" style="display: block; margin: auto;" /></p>
+</div>
 </div>
 </div>
 <div id="export" class="section level1">
@@ -3026,7 +4283,8 @@ p_prop</code></pre>
 <p>Exporting:</p>
 <ul>
 <li><p>list with both samples, unfiltered but QC flags</p></li>
-<li><p>filtered and annotated Level 01 object</p></li>
+<li><p>filtered and annotated Level 01 object, with the dropletQC
+damaged cell flag (<code>damaged_cell</code>)</p></li>
 </ul>
 <pre class="r"><code>#filtered and annotated Level 01 object
 filename &lt;- here(&quot;output&quot;, &quot;data&quot;, &quot;lymphatic_regeneration_level_01.qs2&quot;)
@@ -3064,28 +4322,29 @@ attached base packages:
 [8] base     
 
 other attached packages:
- [1] qs2_0.4.0                   DropletQC_0.0.0.9000       
- [3] clustree_0.5.1              ggraph_2.2.2               
- [5] scDblFinder_1.24.10         ggpubr_1.0.0               
- [7] Seurat_6.0.0                SeuratObject_5.4.0         
- [9] sp_2.2-4                    scran_1.38.1               
-[11] here_1.0.2                  BiocParallel_1.44.0        
-[13] scales_1.4.0                UpSetR_1.4.1               
-[15] patchwork_1.3.2             lubridate_1.9.5            
-[17] forcats_1.0.1               stringr_1.5.1              
-[19] dplyr_1.2.1                 purrr_1.2.2                
-[21] readr_2.2.0                 tidyr_1.3.2                
-[23] tibble_3.3.1                tidyverse_2.0.0            
-[25] data.table_1.18.6.1         rhdf5_2.54.1               
-[27] hdf5r_1.3.16                Matrix_1.7-6               
-[29] scater_1.38.1               ggplot2_4.0.4              
-[31] scuttle_1.20.0              DropletUtils_1.30.0        
-[33] SingleCellExperiment_1.32.0 SummarizedExperiment_1.40.0
-[35] Biobase_2.70.0              GenomicRanges_1.62.1       
-[37] Seqinfo_1.0.0               IRanges_2.44.0             
-[39] S4Vectors_0.48.1            BiocGenerics_0.56.0        
-[41] generics_0.1.4              MatrixGenerics_1.22.0      
-[43] matrixStats_1.5.0           workflowr_1.7.1            
+ [1] tricycle_1.18.0             qs2_0.4.0                  
+ [3] DropletQC_0.0.0.9000        clustree_0.5.1             
+ [5] ggraph_2.2.2                scDblFinder_1.24.10        
+ [7] ggpubr_1.0.0                Seurat_6.0.0               
+ [9] SeuratObject_5.4.0          sp_2.2-4                   
+[11] scran_1.38.1                here_1.0.2                 
+[13] BiocParallel_1.44.0         scales_1.4.0               
+[15] UpSetR_1.4.1                patchwork_1.3.2            
+[17] lubridate_1.9.5             forcats_1.0.1              
+[19] stringr_1.5.1               dplyr_1.2.1                
+[21] purrr_1.2.2                 readr_2.2.0                
+[23] tidyr_1.3.2                 tibble_3.3.1               
+[25] tidyverse_2.0.0             data.table_1.18.6.1        
+[27] rhdf5_2.54.1                hdf5r_1.3.16               
+[29] Matrix_1.7-6                scater_1.38.1              
+[31] ggplot2_4.0.4               scuttle_1.20.0             
+[33] DropletUtils_1.30.0         SingleCellExperiment_1.32.0
+[35] SummarizedExperiment_1.40.0 Biobase_2.70.0             
+[37] GenomicRanges_1.62.1        Seqinfo_1.0.0              
+[39] IRanges_2.44.0              S4Vectors_0.48.1           
+[41] BiocGenerics_0.56.0         generics_0.1.4             
+[43] MatrixGenerics_1.22.0       matrixStats_1.5.0          
+[45] workflowr_1.7.1            
 
 loaded via a namespace (and not attached):
   [1] fs_1.6.6                  bitops_1.1-0             
@@ -3101,74 +4360,78 @@ loaded via a namespace (and not attached):
  [21] S7_1.0.0                  ggridges_0.5.7           
  [23] pbapply_1.7-5             Rsamtools_2.26.0         
  [25] R.utils_2.13.0            parallelly_1.50.0        
- [27] limma_3.66.0              rstudioapi_0.17.1        
- [29] FNN_1.1.4.1               BiocIO_1.20.0            
- [31] ica_1.0-3                 car_3.1-5                
- [33] ggbeeswarm_0.7.3          abind_1.4-8              
- [35] R.methodsS3_1.8.2         lifecycle_1.0.5          
- [37] whisker_0.4.1             yaml_2.3.10              
- [39] edgeR_4.8.2               carData_3.0-6            
- [41] SparseArray_1.10.10       Rtsne_0.17               
- [43] grid_4.5.0                promises_1.3.3           
- [45] pls_2.9-0                 dqrng_0.4.1              
- [47] crayon_1.5.3              lattice_0.22-6           
- [49] beachmat_2.26.0           cowplot_1.2.0            
- [51] cigarillo_1.0.0           charport_0.2.0           
- [53] pillar_1.11.1             knitr_1.50               
- [55] metapod_1.18.0            rjson_0.2.23             
- [57] xgboost_3.2.1.1           future.apply_1.21.0      
- [59] codetools_0.2-20          glue_1.8.0               
- [61] getPass_0.2-4             vctrs_0.7.3              
- [63] png_0.1-9                 spam_2.11-4              
- [65] gtable_0.3.6              ks_1.15.3                
- [67] cachem_1.1.0              xfun_0.52                
- [69] S4Arrays_1.10.1           tidygraph_1.3.1          
- [71] pracma_2.4.6              statmod_1.5.2            
- [73] bluster_1.20.0            nlme_3.1-168             
- [75] bit64_4.8.6               RcppAnnoy_0.0.23         
- [77] GenomeInfoDb_1.46.2       rprojroot_2.1.1          
- [79] bslib_0.9.0               irlba_2.4.1              
- [81] vipor_0.4.7               KernSmooth_2.23-26       
- [83] tidyselect_1.2.1          processx_3.8.6           
- [85] bit_4.6.0                 compiler_4.5.0           
- [87] curl_6.2.2                git2r_0.36.2             
- [89] BiocNeighbors_2.4.0       h5mread_1.2.1            
- [91] DelayedArray_0.36.1       rtracklayer_1.70.1       
- [93] checkmate_2.3.4           callr_3.7.6              
- [95] digest_0.6.37             presto_1.1.0             
- [97] rmarkdown_2.29            XVector_0.50.0           
- [99] htmltools_0.5.8.1         pkgconfig_2.0.3          
-[101] sparseMatrixStats_1.22.0  fastmap_1.2.0            
-[103] rlang_1.3.0               UCSC.utils_1.6.1         
-[105] DelayedMatrixStats_1.32.0 farver_2.1.2             
-[107] jquerylib_0.1.4           jsonlite_2.0.0           
-[109] mclust_6.1.4              R.oo_1.27.1              
-[111] BiocSingular_1.26.1       RCurl_1.98-1.20          
-[113] magrittr_2.0.3            Formula_1.2-6            
-[115] dotCall64_1.2             Rhdf5lib_1.32.0          
-[117] Rcpp_1.1.2                viridis_0.6.5            
-[119] stringi_1.8.7             MASS_7.3-65              
-[121] plyr_1.8.9                parallel_4.5.0           
-[123] listenv_1.1.0             ggrepel_0.9.8            
-[125] splines_4.5.0             Biostrings_2.78.0        
-[127] graphlayouts_1.2.5        hms_1.1.4                
-[129] locfit_1.5-9.12           ps_1.9.1                 
-[131] igraph_2.3.4              ggsignif_0.6.4           
-[133] RcppHNSW_0.7.0            reshape2_1.4.5           
-[135] ScaledMatrix_1.18.0       XML_3.99-0.25            
-[137] evaluate_1.0.3            RcppParallel_6.2.1       
-[139] renv_1.1.4                BiocManager_1.30.27      
-[141] tzdb_0.5.0                tweenr_2.0.3             
-[143] httpuv_1.6.16             RANN_2.6.3               
-[145] polyclip_1.10-7           future_1.82.0            
-[147] scattermore_1.2           ggforce_0.6.0            
-[149] rsvd_2.0.0                broom_1.0.13             
-[151] restfulr_0.0.17           RSpectra_0.16-2          
-[153] rstatix_1.1.0             later_1.4.2              
-[155] viridisLite_0.4.3         memoise_2.0.1            
-[157] beeswarm_0.4.0            GenomicAlignments_1.46.0 
-[159] cluster_2.1.8.1           timechange_0.4.0         
-[161] globals_0.20.0           </code></pre>
+ [27] limma_3.66.0              RSQLite_3.53.3           
+ [29] rstudioapi_0.17.1         FNN_1.1.4.1              
+ [31] circular_0.5-2            BiocIO_1.20.0            
+ [33] ica_1.0-3                 car_3.1-5                
+ [35] ggbeeswarm_0.7.3          abind_1.4-8              
+ [37] R.methodsS3_1.8.2         lifecycle_1.0.5          
+ [39] whisker_0.4.1             yaml_2.3.10              
+ [41] edgeR_4.8.2               carData_3.0-6            
+ [43] SparseArray_1.10.10       Rtsne_0.17               
+ [45] blob_1.3.0                grid_4.5.0               
+ [47] promises_1.3.3            pls_2.9-0                
+ [49] dqrng_0.4.1               crayon_1.5.3             
+ [51] lattice_0.22-6            beachmat_2.26.0          
+ [53] cowplot_1.2.0             cigarillo_1.0.0          
+ [55] KEGGREST_1.50.0           charport_0.2.0           
+ [57] pillar_1.11.1             knitr_1.50               
+ [59] metapod_1.18.0            boot_1.3-31              
+ [61] rjson_0.2.23              xgboost_3.2.1.1          
+ [63] future.apply_1.21.0       codetools_0.2-20         
+ [65] glue_1.8.0                getPass_0.2-4            
+ [67] vctrs_0.7.3               png_0.1-9                
+ [69] spam_2.11-4               gtable_0.3.6             
+ [71] ks_1.15.3                 cachem_1.1.0             
+ [73] xfun_0.52                 S4Arrays_1.10.1          
+ [75] tidygraph_1.3.1           pracma_2.4.6             
+ [77] statmod_1.5.2             bluster_1.20.0           
+ [79] nlme_3.1-168              bit64_4.8.6              
+ [81] RcppAnnoy_0.0.23          GenomeInfoDb_1.46.2      
+ [83] rprojroot_2.1.1           bslib_0.9.0              
+ [85] irlba_2.4.1               vipor_0.4.7              
+ [87] KernSmooth_2.23-26        DBI_1.3.0                
+ [89] tidyselect_1.2.1          processx_3.8.6           
+ [91] bit_4.6.0                 compiler_4.5.0           
+ [93] curl_6.2.2                git2r_0.36.2             
+ [95] BiocNeighbors_2.4.0       h5mread_1.2.1            
+ [97] DelayedArray_0.36.1       rtracklayer_1.70.1       
+ [99] checkmate_2.3.4           callr_3.7.6              
+[101] digest_0.6.37             presto_1.1.0             
+[103] rmarkdown_2.29            XVector_0.50.0           
+[105] htmltools_0.5.8.1         pkgconfig_2.0.3          
+[107] sparseMatrixStats_1.22.0  fastmap_1.2.0            
+[109] rlang_1.3.0               UCSC.utils_1.6.1         
+[111] DelayedMatrixStats_1.32.0 farver_2.1.2             
+[113] jquerylib_0.1.4           jsonlite_2.0.0           
+[115] mclust_6.1.4              R.oo_1.27.1              
+[117] BiocSingular_1.26.1       RCurl_1.98-1.20          
+[119] magrittr_2.0.3            Formula_1.2-6            
+[121] dotCall64_1.2             Rhdf5lib_1.32.0          
+[123] Rcpp_1.1.2                ggnewscale_0.5.2         
+[125] viridis_0.6.5             stringi_1.8.7            
+[127] MASS_7.3-65               plyr_1.8.9               
+[129] parallel_4.5.0            listenv_1.1.0            
+[131] ggrepel_0.9.8             splines_4.5.0            
+[133] Biostrings_2.78.0         graphlayouts_1.2.5       
+[135] hms_1.1.4                 locfit_1.5-9.12          
+[137] ps_1.9.1                  igraph_2.3.4             
+[139] ggsignif_0.6.4            RcppHNSW_0.7.0           
+[141] reshape2_1.4.5            ScaledMatrix_1.18.0      
+[143] XML_3.99-0.25             evaluate_1.0.3           
+[145] RcppParallel_6.2.1        renv_1.1.4               
+[147] BiocManager_1.30.27       tzdb_0.5.0               
+[149] tweenr_2.0.3              httpuv_1.6.16            
+[151] RANN_2.6.3                polyclip_1.10-7          
+[153] future_1.82.0             scattermore_1.2          
+[155] ggforce_0.6.0             rsvd_2.0.0               
+[157] broom_1.0.13              restfulr_0.0.17          
+[159] RSpectra_0.16-2           rstatix_1.1.0            
+[161] later_1.4.2               viridisLite_0.4.3        
+[163] AnnotationDbi_1.72.0      memoise_2.0.1            
+[165] beeswarm_0.4.0            GenomicAlignments_1.46.0 
+[167] cluster_2.1.8.1           timechange_0.4.0         
+[169] globals_0.20.0           </code></pre>
 </div>
 </div>
 </div>

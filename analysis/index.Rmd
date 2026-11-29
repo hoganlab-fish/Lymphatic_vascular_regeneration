@@ -1,5 +1,5 @@
 ---
-title: "Home"
+title: "Lymphatic regeneration scRNA-seq"
 site: workflowr::wflow_site
 output:
   workflowr::wflow_html:
@@ -8,7 +8,25 @@ editor_options:
   chunk_output_type: console
 ---
 
-Welcome to my research website.
+Single-cell RNA-seq of lymphatic regeneration in 21 dpf zebrafish: FACS-sorted endothelial cells from transplant animals (*-70prox1a:eGFP+, lyve1b+*) compared with controls (*-70prox1a:eGFP+*). Each condition is one 10x sample pooled from 2 animals. See [About](about.html) for study design, data availability and reproducibility.
 
+## Analysis workflow
 
-[Ambient + Cell Calling explorations](qc_ambient_cellcalling_problem.html)
+Run in this order; each step reads the object written by the step before it.
+
+| Step | Analysis | What it does | Main output |
+|---|---|---|---|
+| 1 | [Ambient RNA and cell calling](qc_ambient_cellcalling_problem.html) | Compares CellRanger, CellBender and EmptyDrops cell calls and QC. Alternatives did not improve the called cells, so CellRanger calls are used downstream. | — (decision only) |
+| 2 | [Level 01 QC: further considerations](qc_lymphatic_regeneration_level_01_further_considerations.html) | Exploratory first pass of MAD-based filtering and low-quality cluster removal. Led to using dropletQC from the start in step 3. *Superseded by step 3.* | — (exploratory) |
+| 3 | [Pre-processing: level 01 (all cells)](pre_processing_lymphatic_regeneration_level_01.html) | Empty-droplet removal (dropletQC), MAD filtering, doublet removal (scDblFinder), clustering and broad cell type annotation. Flags damaged cells (dropletQC) and assigns cell cycle position (tricycle). | `output/data/lymphatic_regeneration_level_01.qs2` |
+| 4 | [Pre-processing: level 02 (endothelial cells)](pre_processing_lymphatic_regeneration_level_02.html) | Removes damaged cells, subsets to endothelial cells, re-clusters and annotates EC subtypes (LEC, BEC, specialised BEC, fenestrated EC, cycling EC). | `output/data/lymphatic_regeneration_level_02.qs2` |
+| 5 | [Analysis: level 02, transplant vs control](analysis_lymphatic_regeneration_level_02.html) | Per-cell-type differential expression (Wilcoxon and edgeR pseudobulk), GSEA and ORA (Hallmark, GO BP), sample mixing metric, LEC marker expression and module scores (MAPK, Wnt, LEC/VEC identity). | `output/analysis/level_02/*.csv`, `output/data/lymphatic_regeneration_level_02_analysed.qs2` |
+
+## Output files
+
+- **Objects** (`output/data/`, Seurat objects saved with `qs2`): level 01, level 02, level 02 analysed, and the per-sample QC flag list.
+- **Results tables** (`output/analysis/level_02/`):
+    - DEGs: `*_wilcox_DEG_*.csv`, `*_pseudobulk_edgeR_DEG_*_3reps.csv`, `*_pseudobulk_edgeR_DEG_*_5reps.csv`
+    - Enrichment: `*_{GSEA,ORA}_{Wilcoxon,Pseudobulk}_{Hallmark,GO_BP}_transplantVSctrl.csv`
+
+All fold changes are transplant relative to control (positive = higher in transplant).

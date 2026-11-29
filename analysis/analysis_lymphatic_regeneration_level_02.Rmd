@@ -1062,7 +1062,7 @@ p_mix_all + p_mix_split + plot_layout(widths = c(1, 2), guides = "collect")
 LEC markers from the level 02 marker panel (`pre_processing_lymphatic_regeneration_level_02`), shown as log-normalised expression per cell type, split by sample. Labels above each pair give the transplant vs control result from the Wilcoxon DEG table (`all_degs_wilcox`): stars for BH-adjusted p-value, plus the log2FC (positive = higher in transplant). "n.t." means the gene was not tested in that cell type, because it did not pass the `min.pct` / `logfc.threshold` filters of `FindMarkers` (or the cell type was skipped).
 
 ```{r lec_markers_data}
-lec_markers <- c("lyve1b", "stab1", "prox1a", "flt4", "tbx1", "cdh6")
+lec_markers <- c("lyve1b", "stab1", "mrc1a", "prox1a", "flt4", "tbx1", "cdh6")
 lec_markers_found <- intersect(lec_markers, rownames(Level_02_seuratObject))
 setdiff(lec_markers, lec_markers_found) # markers not found in the object
 
@@ -1094,7 +1094,7 @@ lec_deg <- expand_grid(Gene = lec_markers_found, cell_type = levels(lec_expr$cel
 lec_deg %>% arrange(Gene, cell_type)
 ```
 
-```{r lec_markers_violins, fig.width=16, fig.height=12}
+```{r lec_markers_violins, fig.width=16, fig.height=15}
 lec_label_pos <- lec_expr %>%
   group_by(Gene) %>%
   summarise(y = max(expression) * 1.12, .groups = "drop")
@@ -1105,7 +1105,7 @@ ggplot(lec_expr, aes(x = cell_type, y = expression, fill = SampleName)) +
                width = 0.15, outlier.shape = NA, fill = "white", position = position_dodge(width = 0.8)) +
   geom_text(data = lec_deg %>% left_join(lec_label_pos, by = "Gene"),
             aes(x = cell_type, y = y, label = label), inherit.aes = FALSE,
-            size = 3.5, lineheight = 0.9) +
+            size = 5.5, lineheight = 0.9) +
   scale_y_continuous(expand = expansion(mult = c(0.02, 0.15))) +
   scale_fill_manual(values = sample_cols) +
   facet_wrap(~ Gene, scales = "free_y", ncol = 2) +
@@ -1114,6 +1114,7 @@ ggplot(lec_expr, aes(x = cell_type, y = expression, fill = SampleName)) +
        subtitle = "Wilcoxon transplant vs control: BH-adjusted p (stars) and log2FC") +
   plot_sizing +
   strip_fix +
+  theme(strip.text = element_text(size = 16, face = "bold.italic")) +
   rotate_x
 ```
 
@@ -1148,7 +1149,7 @@ ggplot(lec_expr, aes(x = cell_type, y = expression, fill = SampleName)) +
                width = 0.15, outlier.shape = NA, fill = "white", position = position_dodge(width = 0.8)) +
   geom_text(data = lec_deg_pb3 %>% left_join(lec_label_pos, by = "Gene"),
             aes(x = cell_type, y = y, label = label), inherit.aes = FALSE,
-            size = 3.5, lineheight = 0.9) +
+            size = 5.5, lineheight = 0.9) +
   scale_y_continuous(expand = expansion(mult = c(0.02, 0.15))) +
   scale_fill_manual(values = sample_cols) +
   facet_wrap(~ Gene, scales = "free_y", ncol = 2) +
@@ -1157,6 +1158,7 @@ ggplot(lec_expr, aes(x = cell_type, y = expression, fill = SampleName)) +
        subtitle = "Pseudobulk edgeR (3 pseudo-reps) transplant vs control: FDR (stars) and log2FC") +
   plot_sizing +
   strip_fix +
+  theme(strip.text = element_text(size = 16, face = "bold.italic")) +
   rotate_x
 ```
 
@@ -1362,7 +1364,7 @@ ggplot(score_df, aes(x = cell_type, y = value, fill = SampleName)) +
   geom_boxplot(aes(group = interaction(SampleName, cell_type)),
                width = 0.15, outlier.shape = NA, fill = "white", position = position_dodge(width = 0.8)) +
   stat_pvalue_manual(score_stats_plot, label = "p.adj.signif", tip.length = 0.01,
-                     inherit.aes = FALSE, hide.ns = FALSE) +
+                     inherit.aes = FALSE, hide.ns = FALSE, size = 5) +
   scale_y_continuous(expand = expansion(mult = c(0.02, 0.1))) +
   scale_fill_manual(values = sample_cols) +
   facet_wrap(~ score, scales = "free_y", ncol = 2) +
@@ -1371,6 +1373,7 @@ ggplot(score_df, aes(x = cell_type, y = value, fill = SampleName)) +
        subtitle = "Wilcoxon transplant vs control, BH-adjusted per score") +
   plot_sizing +
   strip_fix +
+  theme(strip.text = element_text(size = 16, face = "bold.italic")) +
   rotate_x
 ```
 

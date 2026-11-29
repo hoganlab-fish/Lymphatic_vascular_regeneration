@@ -1,0 +1,3271 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+<meta name="author" content="Michelle Meier" />
+
+
+<title>Pre-processing of lymphatic regeneration dataset to level 01</title>
+
+<script src="site_libs/header-attrs-2.29/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/cosmo.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<link href="site_libs/highlightjs-9.12.0/textmate.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+
+<link rel="icon" href="https://github.com/workflowr/workflowr-assets/raw/main/img/reproducible.png">
+<!-- Add a small amount of space between sections. -->
+<style type="text/css">
+div.section {
+  padding-top: 12px;
+}
+</style>
+
+
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html">lymphatic_regeneration</a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        <li>
+  <a href="index.html">Home</a>
+</li>
+<li>
+  <a href="about.html">About</a>
+</li>
+<li>
+  <a href="license.html">License</a>
+</li>
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">Pre-processing of lymphatic regeneration
+dataset to level 01</h1>
+<h4 class="author">Michelle Meier</h4>
+<h4 class="date">29. November 2026</h4>
+
+</div>
+
+
+<p>
+<button type="button" class="btn btn-default btn-workflowr btn-workflowr-report" data-toggle="collapse" data-target="#workflowr-report">
+<span class="glyphicon glyphicon-list" aria-hidden="true"></span>
+workflowr <span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span>
+</button>
+</p>
+<div id="workflowr-report" class="collapse">
+<ul class="nav nav-tabs">
+<li class="active">
+<a data-toggle="tab" href="#summary">Summary</a>
+</li>
+<li>
+<a data-toggle="tab" href="#checks"> Checks <span
+class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span>
+</a>
+</li>
+<li>
+<a data-toggle="tab" href="#versions">Past versions</a>
+</li>
+</ul>
+<div class="tab-content">
+<div id="summary" class="tab-pane fade in active">
+<p>
+<strong>Last updated:</strong> 2026-11-29
+</p>
+<p>
+<strong>Checks:</strong> <span
+class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span> 7
+<span class="glyphicon glyphicon-exclamation-sign text-danger"
+aria-hidden="true"></span> 0
+</p>
+<p>
+<strong>Knit directory:</strong> <code>lymphatic_regeneration/</code>
+<span class="glyphicon glyphicon-question-sign" aria-hidden="true"
+title="This is the local directory in which the code in this file was executed.">
+</span>
+</p>
+<p>
+This reproducible <a href="https://rmarkdown.rstudio.com">R Markdown</a>
+analysis was created with <a
+  href="https://github.com/workflowr/workflowr">workflowr</a> (version
+1.7.1). The <em>Checks</em> tab describes the reproducibility checks
+that were applied when the results were created. The <em>Past
+versions</em> tab lists the development history.
+</p>
+<hr>
+</div>
+<div id="checks" class="tab-pane fade">
+<div id="workflowr-checks" class="panel-group">
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRMarkdownfilestronguptodate">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>R Markdown file:</strong> up-to-date
+</a>
+</p>
+</div>
+<div id="strongRMarkdownfilestronguptodate"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great! Since the R Markdown file has been committed to the Git
+repository, you know the exact version of the code that produced these
+results.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongEnvironmentstrongempty">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Environment:</strong> empty </a>
+</p>
+</div>
+<div id="strongEnvironmentstrongempty" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! The global environment was empty. Objects defined in the
+global environment can affect the analysis in your R Markdown file in
+unknown ways. For reproduciblity it’s best to always run the code in an
+empty environment.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongSeedstrongcodesetseed20261123code">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Seed:</strong>
+<code>set.seed(20261123)</code> </a>
+</p>
+</div>
+<div id="strongSeedstrongcodesetseed20261123code"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>The command <code>set.seed(20261123)</code> was run prior to running
+the code in the R Markdown file. Setting a seed ensures that any results
+that rely on randomness, e.g. subsampling or permutations, are
+reproducible.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongSessioninformationstrongrecorded">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Session information:</strong>
+recorded </a>
+</p>
+</div>
+<div id="strongSessioninformationstrongrecorded"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! Recording the operating system, R version, and package
+versions is critical for reproducibility.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongCachestrongnone">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Cache:</strong> none </a>
+</p>
+</div>
+<div id="strongCachestrongnone" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Nice! There were no cached chunks for this analysis, so you can be
+confident that you successfully produced the results during this
+run.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongFilepathsstrongrelative">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>File paths:</strong> relative </a>
+</p>
+</div>
+<div id="strongFilepathsstrongrelative" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! Using relative paths to the files within your workflowr
+project makes it easier to run your code on other machines.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong5d9dbaf">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Repository version:</strong> 5d9dbaf
+</a>
+</p>
+</div>
+<div id="strongRepositoryversionstrong5d9dbaf"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>
+Great! You are using Git for version control. Tracking code development
+and connecting the code version to the results is critical for
+reproducibility.
+</p>
+<p>
+The results in this page were generated with repository version 5d9dbaf.
+See the <em>Past versions</em> tab to see a history of the changes made
+to the R Markdown and HTML files.
+</p>
+<p>
+Note that you need to be careful to ensure that all relevant files for
+the analysis have been committed to Git prior to generating the results
+(you can use <code>wflow_publish</code> or
+<code>wflow_git_commit</code>). workflowr only checks the R Markdown
+file, but you know if there are other scripts or data files that it
+depends on. Below is the status of the Git repository when the results
+were generated:
+</p>
+<pre><code>
+Ignored files:
+    Ignored:    .DS_Store
+    Ignored:    .Rhistory
+    Ignored:    .Rproj.user/
+    Ignored:    analysis/figure/
+    Ignored:    data/cellbender/
+    Ignored:    data/cellranger/
+    Ignored:    data/droplet_qc/
+    Ignored:    output/.DS_Store
+    Ignored:    output/data/
+    Ignored:    renv/
+
+Untracked files:
+    Untracked:  analysis/pre_processing_lymphatic_regeneration_level_02.Rmd
+    Untracked:  renv.lock
+
+Unstaged changes:
+    Modified:   .Rprofile
+    Modified:   .gitignore
+
+</code></pre>
+<p>
+Note that any generated files, e.g. HTML, png, CSS, etc., are not
+included in this status report because it is ok for generated content to
+have uncommitted changes.
+</p>
+</div>
+</div>
+</div>
+</div>
+<hr>
+</div>
+<div id="versions" class="tab-pane fade">
+<p>
+These are the previous versions of the repository in which changes were
+made to the R Markdown
+(<code>analysis/pre_processing_lymphatic_regeneration_level_01.Rmd</code>)
+and HTML
+(<code>docs/pre_processing_lymphatic_regeneration_level_01.html</code>)
+files. If you’ve configured a remote Git repository (see
+<code>?wflow_git_remote</code>), click on the hyperlinks in the table
+below to view the files as they were in that past version.
+</p>
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+File
+</th>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+<th>
+Message
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+5d9dbaf
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-29
+</td>
+<td>
+wflow_publish("analysis/pre_processing_lymphatic_regeneration_level_01.Rmd")
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr>
+</div>
+</div>
+</div>
+<div id="introduction" class="section level1">
+<h1>Introduction</h1>
+<p>This markdown processes the cellranger output for the lymphatic
+regeneration dataset to level 01 (all cells, QC filtered).</p>
+<p>Dataset specs:</p>
+<ul>
+<li><p>2 animals with transplants -&gt; 1 sample (“transplant” or
+“MUT”)</p></li>
+<li><p>2 control animals -&gt; 1 sample (“control” or “WT”)</p></li>
+<li><p>21dpf</p></li>
+<li><p>FACS: transplant: -70prox1a:eGFP+, lyve1b+ ; control:
+-70prox1a:eGFP+</p></li>
+</ul>
+<p>Note: There were some cellranger warnings about potential ambient RNA
++ poor cell calling. We did an investigation into this by looking at
+CellBender cleaned data, and exploring alternative methods of cell
+calling <a href="qc_ambient_cellcalling_problem.html">here</a>.
+CellBender also produced warnings, not giving us confidence that the
+correction worked well. As using ambient RNA correction or a different
+cell calling tool did not appear to improve the selected cells, we
+decided to move on using cellranger provided output.</p>
+<div id="libraries" class="section level2">
+<h2>Libraries</h2>
+<pre class="r"><code>suppressPackageStartupMessages({
+  library(DropletUtils)
+  library(SingleCellExperiment)
+  library(scater)
+  library(scuttle)
+  library(Matrix)
+  library(hdf5r)
+  library(rhdf5)
+  library(data.table)
+  library(tidyverse)
+  library(patchwork)
+  library(UpSetR)
+  library(scales)
+  library(BiocParallel)
+  library(here)
+  library(scran)
+  library(Seurat)
+  library(ggpubr)
+  library(scDblFinder)
+  library(clustree)
+  library(DropletQC)
+  library(qs2)
+})</code></pre>
+</div>
+<div id="plotting-settings" class="section level2">
+<h2>Plotting settings</h2>
+<pre class="r"><code>plot_sizing &lt;- theme_bw() + theme(axis.title = element_text(size = 18),
+        axis.text = element_text(size = 16, colour = &quot;black&quot;),
+        plot.title = element_text(size = 20, face = &quot;italic&quot;),
+        plot.subtitle = element_text(size = 18, face = &quot;bold&quot;),
+        legend.text = element_text(size = 14),
+        legend.title = element_blank())
+
+plot_sizing_keep_legend &lt;- theme_bw() + theme(axis.title = element_text(size = 18),
+        axis.text = element_text(size = 16, colour = &quot;black&quot;),
+        plot.title = element_text(size = 22),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16))
+
+rotate_x &lt;- theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+
+strip_fix &lt;- theme(strip.background = element_rect(fill = &quot;white&quot;),
+                   strip.text = element_text(size = 14))</code></pre>
+</div>
+<div id="data-paths" class="section level2">
+<h2>Data paths</h2>
+<p>Edit the paths and parameters in this block only.</p>
+<pre class="r"><code># ---- Sample definitions ----
+
+samples &lt;- list(
+  transplant = list(
+    name           = &quot;transplant&quot;,
+    cellranger     = here(&quot;data/cellranger/transplant/filtered_feature_bc_matrix&quot;),
+    molecule_info  = here(&quot;data/cellranger/transplant/molecule_info.h5&quot;), #for splicing
+    dropet_qc_nuclear_fraction = here(&quot;data/droplet_qc/transplant/transplant_nuclear_fractions.csv&quot;)
+  ),
+  control = list(
+    name           = &quot;control&quot;,
+    cellranger     = here(&quot;data/cellranger/control/filtered_feature_bc_matrix&quot;),
+    molecule_info  = here(&quot;data/cellranger/control/molecule_info.h5&quot;), #for splicing
+    dropet_qc_nuclear_fraction = here(&quot;data/droplet_qc/control/control_nuclear_fractions.csv&quot;)
+  )
+)
+
+# Gene annotation for mito / ribo detection
+mito_pattern &lt;- &quot;^mt-&quot;       
+ribo_pattern &lt;- &quot;^rp[sl]&quot;     
+
+out_dir &lt;- here(&quot;output/data/&quot;)
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)</code></pre>
+<p>Note, we compute the nuclear fraction with the dropletQC function
+<code>nuclear_fraction_tags</code>. It is calculated from the reads in
+the Cell Ranger BAM file and flags droplets that are mostly nuclei,
+damaged or empty. The splicing ratio in the next section is calculated
+from the deduplicated UMIs in <code>molecule_info.h5</code> and is a
+different measure, so the two should not be compared on the same
+scale.</p>
+<p>We will mainly use the nuclear fraction, because dropletQC’s
+functions are designed for that value. For other visualisation purposes,
+such as the intron/exon plots, we will use the deduplicated version from
+<code>molecule_info.h5</code>. Because it counts UMIs rather than reads,
+PCR duplicates are removed before the intronic and exonic counts are
+compared.</p>
+</div>
+</div>
+<div id="read-data" class="section level1">
+<h1>Read data</h1>
+<div id="cellranger" class="section level2">
+<h2>CellRanger</h2>
+<pre class="r"><code>read_cr &lt;- function(path) {
+  counts &lt;- Read10X(path)
+  seurat &lt;- Seurat::CreateSeuratObject(counts = counts)
+}
+
+cr_filtered &lt;- lapply(samples, function(s) read_cr(s$cellranger))
+
+names(cr_filtered) &lt;- names(samples)</code></pre>
+</div>
+<div id="intron-exon-fractions-from-molecule_info.h5"
+class="section level2">
+<h2>Intron / exon fractions from molecule_info.h5</h2>
+<p>As we’ve got some QC concerns around cell calling and potential
+ambient RNA, we will include an additional QC metric which is the intron
+and exon fractions. They can help guide whether a cell has undergone
+apoptosis or necrosis.</p>
+<p>Unique UMIs are counted per barcode for each <code>umi_type</code>,
+where <code>umi_type</code> 0 is intronic and 1 is exonic. Only
+molecules with <code>count &gt; 0</code> are kept. Counts are summarised
+per barcode rather than per feature.</p>
+<pre class="r"><code>#function by lachlan cain
+read_molecule_splicing &lt;- function(mol_path, mito_pattern) {
+  feats &lt;- rhdf5::h5read(mol_path, &quot;features&quot;, bit64conversion = &quot;double&quot;)
+  bcs   &lt;- rhdf5::h5read(mol_path, &quot;barcodes&quot;, bit64conversion = &quot;double&quot;)
+
+  mi &lt;- data.table::data.table(
+    barcode_idx = rhdf5::h5read(mol_path, &quot;barcode_idx&quot;, bit64conversion = &quot;double&quot;),
+    gem_group   = rhdf5::h5read(mol_path, &quot;gem_group&quot;,   bit64conversion = &quot;double&quot;),
+    feature_idx = rhdf5::h5read(mol_path, &quot;feature_idx&quot;, bit64conversion = &quot;double&quot;),
+    umi         = rhdf5::h5read(mol_path, &quot;umi&quot;,         bit64conversion = &quot;double&quot;),
+    count       = rhdf5::h5read(mol_path, &quot;count&quot;,       bit64conversion = &quot;double&quot;),
+    umi_type    = rhdf5::h5read(mol_path, &quot;umi_type&quot;,    bit64conversion = &quot;double&quot;)
+  )
+
+  mi &lt;- mi[count &gt; 0]
+  if (nrow(mi) == 0) stop(&quot;No molecules with count &gt; 0 in &quot;, mol_path)
+
+  # Unique UMIs per barcode / feature / umi_type
+  mi &lt;- unique(mi[, .(barcode_idx, gem_group, feature_idx, umi, umi_type)])
+
+  # Unique UMIs per barcode, split by intron (0) and exon (1)
+  umi_wide &lt;- mi[, .N, by = .(barcode_idx, gem_group, umi_type)]
+  umi_wide &lt;- data.table::dcast(umi_wide, barcode_idx + gem_group ~ umi_type,
+                                value.var = &quot;N&quot;, fill = 0)
+  if (!&quot;0&quot; %in% names(umi_wide)) umi_wide[, `0` := 0L]
+  if (!&quot;1&quot; %in% names(umi_wide)) umi_wide[, `1` := 0L]
+  data.table::setnames(umi_wide, c(&quot;0&quot;, &quot;1&quot;), c(&quot;intron_umi&quot;, &quot;exon_umi&quot;))
+
+  # Exonic UMIs from mitochondrial genes
+  is_mito_feat &lt;- grepl(mito_pattern, feats$name)
+  mito_ex &lt;- mi[umi_type == 1 &amp; is_mito_feat[feature_idx + 1],
+                .N, by = .(barcode_idx, gem_group)]
+  data.table::setnames(mito_ex, &quot;N&quot;, &quot;exon_mito_umi&quot;)
+  umi_wide &lt;- merge(umi_wide, mito_ex, by = c(&quot;barcode_idx&quot;, &quot;gem_group&quot;), all.x = TRUE)
+  umi_wide[is.na(exon_mito_umi), exon_mito_umi := 0L]
+
+  # Barcode names matching read10xCounts output, e.g. &quot;AAACCTG...-1&quot;
+  umi_wide[, barcode := paste0(bcs[barcode_idx + 1], &quot;-&quot;, gem_group)]
+
+  umi_wide[, `:=`(
+    exon_fraction   = exon_umi / (exon_umi + intron_umi),  # splicing ratio
+    intron_fraction = intron_umi / (exon_umi + intron_umi),
+    pct_mito_exonic = 100 * exon_mito_umi / exon_umi
+  )]
+
+  if (sum(umi_wide$intron_umi) == 0) {
+    warning(&quot;No intronic UMIs in &quot;, mol_path,
+            &quot;. Check whether Cell Ranger was run with --include-introns; &quot;,
+            &quot;splicing metrics will be 0 or NaN.&quot;)
+  }
+
+  umi_wide[, .(barcode, intron_umi, exon_umi, exon_mito_umi,
+               exon_fraction, intron_fraction, pct_mito_exonic)]
+}
+
+molecule_metrics &lt;- lapply(names(samples), function(nm) {
+  read_molecule_splicing(samples[[nm]]$molecule_info, mito_pattern) %&gt;%
+    as_tibble() %&gt;%
+    mutate(sample = nm)
+}) %&gt;% bind_rows()
+
+# Add splicing / intron-exon metrics to each Seurat object in cr_filtered.
+# Barcodes are matched per sample; cells with no molecule_info entry get NA.
+add_splicing_metadata &lt;- function(seu, sample_name) {
+  met &lt;- molecule_metrics %&gt;%
+    filter(sample == sample_name) %&gt;%
+    select(barcode, intron_umi, exon_umi, exon_mito_umi,
+           splicing_ratio = exon_fraction,
+           intron_fraction, pct_mito_exonic)
+
+  md &lt;- tibble(barcode = colnames(seu)) %&gt;%
+    left_join(met, by = &quot;barcode&quot;) %&gt;%
+    column_to_rownames(&quot;barcode&quot;)
+
+  n_missing &lt;- sum(is.na(md$exon_umi))
+  if (n_missing &gt; 0) {
+    warning(n_missing, &quot; cells in &#39;&quot;, sample_name,
+            &quot;&#39; have no molecule_info match and will have NA splicing metrics.&quot;)
+  }
+
+  AddMetaData(seu, metadata = md)
+}
+
+cr_filtered &lt;- lapply(names(cr_filtered), function(nm) {
+  add_splicing_metadata(cr_filtered[[nm]], nm)
+})
+names(cr_filtered) &lt;- names(samples)</code></pre>
+</div>
+<div id="add-dropletqc-nuclear-fraction" class="section level2">
+<h2>Add dropletQC nuclear fraction</h2>
+<p>Note, the following chunk was not run here, but on our HPC due to
+large file size of BAMs and large compute requirements. The versions of
+all relevant packages match this environment.</p>
+<pre class="r"><code>library(DropletQC) #v0.0.0.9000
+
+outs_transplant &lt;- here(&quot;/DR_GRCz11.102_regeneration/results/MUT/outs&quot;)
+outs_control &lt;- here(&quot;/DR_GRCz11.102_regeneration/results/WT/outs&quot;)
+
+#run fractions
+nf_transplants &lt;- nuclear_fraction_tags(
+  outs = outs_transplant,
+  cores = 1,
+  verbose = FALSE
+)
+
+nf_control &lt;- nuclear_fraction_tags(
+  outs = outs_control,
+  cores = 1,
+  verbose = FALSE
+)
+
+#export to be read in here
+write.csv(nf_transplants, file = here(&quot;data/droplet_qc/transplant/transplant_nuclear_fractions.csv&quot;), row.names = T)
+write.csv(nf_control, file = here(&quot;data/droplet_qc/control/control_nuclear_fractions.csv&quot;), row.names = T)</code></pre>
+<pre class="r"><code># Add the dropletQC nuclear fraction to each Seurat object in cr_filtered.
+# Reads the per-barcode CSV from nuclear_fraction_tags and matches by barcode.
+add_nuclear_fraction_metadata &lt;- function(seu, sample_name) {
+  nf &lt;- read.csv(samples[[sample_name]]$dropet_qc_nuclear_fraction,
+                 stringsAsFactors = FALSE) %&gt;%
+    dplyr::rename(barcode=X) %&gt;% 
+    select(barcode, nuclear_fraction)
+
+  md &lt;- tibble(barcode = colnames(seu)) %&gt;%
+    left_join(nf, by = &quot;barcode&quot;) %&gt;%
+    column_to_rownames(&quot;barcode&quot;)
+
+  n_missing &lt;- sum(is.na(md$nuclear_fraction))
+  if (n_missing &gt; 0) {
+    warning(n_missing, &quot; cells in &#39;&quot;, sample_name,
+            &quot;&#39; have no nuclear fraction match and will have NA values.&quot;)
+  }
+
+  AddMetaData(seu, metadata = md)
+}
+
+cr_filtered &lt;- lapply(names(cr_filtered), function(nm) {
+  add_nuclear_fraction_metadata(cr_filtered[[nm]], nm)
+})
+names(cr_filtered) &lt;- names(samples)</code></pre>
+</div>
+<div id="add-mito-and-ribo" class="section level2">
+<h2>add % mito and ribo</h2>
+<pre class="r"><code>cr_filtered &lt;- lapply(cr_filtered, function(seurat){
+  seurat$`percent.mt` &lt;- PercentageFeatureSet(seurat,
+                                                pattern = mito_pattern)
+  seurat$`percent.ribo` &lt;- PercentageFeatureSet(seurat,
+                                                pattern = ribo_pattern)
+  
+  return(seurat)
+})</code></pre>
+</div>
+<div id="add-sample-name" class="section level2">
+<h2>Add sample name</h2>
+<pre class="r"><code>cr_filtered$transplant$SampleName &lt;- &quot;transplant&quot;
+cr_filtered$control$SampleName &lt;- &quot;control&quot;</code></pre>
+</div>
+</div>
+<div id="visualisation-of-qc-metrics" class="section level1">
+<h1>Visualisation of QC metrics</h1>
+<p>We will visulise QC metrics before filtering. Note the bimodal
+distribution in counts and genes detected.</p>
+<div id="density-plots" class="section level2">
+<h2>Density plots</h2>
+<pre class="r"><code>make_density_plots &lt;- function(seurat){
+  plot_list &lt;- list()
+
+  #ncount
+  p1 &lt;- ggplot(seurat@meta.data, aes(x=log10(nCount_RNA))) + 
+    geom_histogram(aes(y=..density..), colour=&quot;black&quot;, fill=&quot;white&quot;)+
+    geom_density(alpha=.2, fill=&quot;#FF6666&quot;)+ xlab(&#39;log10(count)&#39;) +
+    plot_sizing + ggtitle(sprintf(&quot;Library size, %s&quot;, seurat$SampleName))
+  
+  #nfeat
+  p2 &lt;- ggplot(seurat@meta.data, aes(x=log10(nFeature_RNA))) + 
+    geom_histogram(aes(y=..density..), colour=&quot;black&quot;, fill=&quot;white&quot;)+
+    geom_density(alpha=.2, fill=&quot;#FF6666&quot;)+ xlab(&#39;log10(nfeature)&#39;) +
+    plot_sizing + ggtitle(sprintf(&quot;#features, %s&quot;, seurat$SampleName))
+  
+  #mito
+  p3 &lt;- ggplot(seurat@meta.data, aes(x=percent.mt)) + 
+    geom_histogram(aes(y=..density..), colour=&quot;black&quot;, fill=&quot;white&quot;)+
+    geom_density(alpha=.2, fill=&quot;#FF6666&quot;)+ xlab(&#39;percent.mt&#39;) +
+    plot_sizing + ggtitle(sprintf(&quot;mito, %s&quot;, seurat$SampleName))
+  
+  #ribo
+  p4 &lt;- ggplot(seurat@meta.data, aes(x=percent.ribo)) + 
+    geom_histogram(aes(y=..density..), colour=&quot;black&quot;, fill=&quot;white&quot;)+
+    geom_density(alpha=.2, fill=&quot;#FF6666&quot;)+ xlab(&#39;percent.mt&#39;) +
+    plot_sizing + ggtitle(sprintf(&quot;ribo, %s&quot;, seurat$SampleName))
+  
+  #exon
+  p5 &lt;- ggplot(seurat@meta.data, aes(x=splicing_ratio)) + 
+    geom_histogram(aes(y=..density..), colour=&quot;black&quot;, fill=&quot;white&quot;)+
+    geom_density(alpha=.2, fill=&quot;#FF6666&quot;)+ xlab(&#39;exon fraction&#39;) +
+    plot_sizing + ggtitle(sprintf(&quot;exon fraction, %s&quot;, seurat$SampleName))
+  
+  return(p1+p2+p3+p4+p5+ plot_layout(ncol=1))
+  
+}</code></pre>
+<pre class="r"><code>plot_list &lt;- lapply(cr_filtered, make_density_plots)
+
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_density_plots_2-1.png" width="960" style="display: block; margin: auto;" /></p>
+</div>
+<div id="scatter-plots" class="section level2">
+<h2>Scatter plots</h2>
+<pre class="r"><code>make_correlation_plots &lt;- function(seurat){
+  meta &lt;- seurat@meta.data %&gt;% 
+    mutate(., log10ncount = log10(nCount_RNA),
+              log10nfeat = log10(nFeature_RNA))
+  
+  #ncount
+  p1 &lt;- ggscatter(meta, x = &quot;log10ncount&quot;, y = &quot;log10nfeat&quot;,
+          add = &quot;reg.line&quot;,                                 
+          conf.int = TRUE,                                
+          add.params = list(color = &quot;red4&quot;,
+                            fill = &quot;lightgray&quot;)) +
+    plot_sizing + ylab(&quot;log10(#features)&quot;) + xlab(&quot;log10(nCount)&quot;) +
+    stat_cor(method = &quot;spearman&quot;, label.x = 2.5, label.y = 4, size = 5) +
+    ggtitle(sprintf(&quot;Lib size vs #features&quot;, seurat$SampleName))
+  
+  #mito
+  p2 &lt;- ggscatter(meta, x = &quot;log10ncount&quot;, y = &quot;percent.mt&quot;,
+          add = &quot;reg.line&quot;,                                 
+          conf.int = TRUE,                                
+          add.params = list(color = &quot;red4&quot;,
+                            fill = &quot;lightgray&quot;)) +
+    plot_sizing + ylab(&quot;%mito&quot;) + xlab(&quot;log10(nCount)&quot;) +
+    stat_cor(method = &quot;spearman&quot;, label.x = 2.5, label.y = 35, size = 5) +
+    ggtitle(sprintf(&quot;Lib size vs mito&quot;, seurat$SampleName))
+  
+  #ribo
+  p3 &lt;- ggscatter(meta, x = &quot;log10ncount&quot;, y = &quot;percent.ribo&quot;,
+          add = &quot;reg.line&quot;,                                 
+          conf.int = TRUE,                                
+          add.params = list(color = &quot;red4&quot;,
+                            fill = &quot;lightgray&quot;)) +
+    plot_sizing + ylab(&quot;%ribo&quot;) + xlab(&quot;log10(nCount)&quot;) +
+    stat_cor(method = &quot;spearman&quot;, label.x = 2.5, label.y = 45, size = 5) +
+    ggtitle(sprintf(&quot;Lib size vs ribo&quot;, seurat$SampleName))
+
+  
+  return(p1+p2+p3+ plot_layout(ncol=1))
+  
+}</code></pre>
+<pre class="r"><code>plot_list &lt;- lapply(cr_filtered, make_correlation_plots)
+
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_scatter_plots_2-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>Make splicing scatterplots</p>
+<pre class="r"><code>make_splicing_plots &lt;- function(seurat){
+  meta &lt;- seurat@meta.data
+  
+  p1 &lt;- ggplot(meta, aes(intron_umi, exon_umi, colour = intron_fraction)) +
+  geom_point(size = 0.3, alpha = 0.6) +
+  scale_x_log10(labels = comma) +
+  scale_y_log10(labels = comma) +
+  scale_colour_viridis_c(name = &quot;Intron\nfraction&quot;) +
+  labs(x = &quot;Intronic UMIs&quot;, y = &quot;Exonic UMIs&quot;,
+       title = &quot;Intronic vs exonic UMIs&quot;) +
+  plot_sizing_keep_legend +
+  strip_fix
+
+  p2 &lt;- ggplot(meta, aes(nCount_RNA, intron_fraction, colour = intron_fraction)) +
+    geom_point(size = 0.3, alpha = 0.6) +
+    scale_x_log10(labels = comma) +
+    scale_colour_viridis_c(name = &quot;Intron\nfraction&quot;) +
+    labs(x = &quot;Total UMIs&quot;, y = &quot;Intron fraction&quot;,
+         title = &quot;Intron fraction vs library size&quot;) +
+    plot_sizing_keep_legend +
+    strip_fix
+
+  p3 &lt;- ggplot(meta, aes(intron_umi, exon_umi, colour = splicing_ratio)) +
+    geom_point(size = 0.3, alpha = 0.6) +
+    scale_x_log10(labels = comma) +
+    scale_y_log10(labels = comma) +
+    scale_colour_viridis_c(name = &quot;Exon\nfraction&quot;) +
+    labs(x = &quot;Intronic UMIs&quot;, y = &quot;Exonic UMIs&quot;,
+         title = &quot;Intronic vs exonic UMIs coloured by exon fraction&quot;) +
+    plot_sizing_keep_legend +
+    strip_fix
+  
+  p4 &lt;- ggplot(meta, aes(intron_umi, exon_umi, colour = percent.mt)) +
+    geom_point(size = 0.3, alpha = 0.6) +
+    scale_x_log10(labels = comma) +
+    scale_y_log10(labels = comma) +
+    scale_colour_viridis_c(name = &quot;% mito\n(overall)&quot;) +
+    labs(x = &quot;Intronic UMIs&quot;, y = &quot;Exonic UMIs&quot;,
+         title = &quot;Intronic vs exonic UMIs coloured by % mito&quot;) +
+    plot_sizing_keep_legend +
+    strip_fix
+  
+  p5 &lt;- ggplot(meta, aes(intron_umi, exon_umi, colour = percent.ribo)) +
+    geom_point(size = 0.3, alpha = 0.6) +
+    scale_x_log10(labels = comma) +
+    scale_y_log10(labels = comma) +
+    scale_colour_viridis_c(name = &quot;% ribo\n(overall)&quot;) +
+    labs(x = &quot;Intronic UMIs&quot;, y = &quot;Exonic UMIs&quot;,
+         title = &quot;Intronic vs exonic UMIs coloured by % ribo&quot;) +
+    plot_sizing_keep_legend +
+    strip_fix
+
+  return(p1+p2+p3+p4+p5+ plot_layout(ncol=1))
+}</code></pre>
+<pre class="r"><code>plot_list &lt;- lapply(cr_filtered, make_splicing_plots)
+
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_scatter_plots_4-1.png" width="1152" style="display: block; margin: auto;" /></p>
+<p>There are a clear group of cells that are low library size and very
+high exon fraction, these droplets usually represent empty droplets that
+are misclassified by cellranger. This is why we introduce an additional
+cell filtering tool called <code>dropletQC</code> which uses splicing
+information to further filter out droplets that are likely to be empty.
+For further exploration of the QC approach for this dataset, view <a
+href="qc_lymphatic_regeneration_level_01_further_considerations.html">this
+file</a>.</p>
+</div>
+</div>
+<div id="dropletqc" class="section level1">
+<h1>dropletQC</h1>
+<pre class="r"><code># Run dropletQC identify_empty_drops on each sample and add cell_status to the Seurat objects
+run_empty_drops_dropletqc &lt;- function(seu) {
+  md &lt;- data.frame(nf = seu$nuclear_fraction,
+                   umi = seu$nCount_RNA,
+                   row.names = colnames(seu))
+  md &lt;- md[!is.na(md$nf) &amp; md$umi &gt; 0, , drop = FALSE]
+
+  res &lt;- as.data.frame(identify_empty_drops(nf_umi = md, include_plot = TRUE))
+  stopifnot(nrow(res) == nrow(md))
+  rownames(res) &lt;- rownames(md)
+
+  status &lt;- setNames(rep(NA_character_, ncol(seu)), colnames(seu))
+  status[rownames(res)] &lt;- as.character(res$cell_status)
+  seu$cell_status &lt;- unname(status)
+  seu
+}
+
+cr_filtered &lt;- lapply(cr_filtered, run_empty_drops_dropletqc)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/dropletQC-1.png" width="960" style="display: block; margin: auto;" /><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/dropletQC-2.png" width="960" style="display: block; margin: auto;" /></p>
+</div>
+<div id="filtering" class="section level1 tabset">
+<h1 class="tabset">Filtering</h1>
+<p>Each tab covers one filtering step in the order it is applied.</p>
+<table>
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tab</th>
+<th>What it does</th>
+<th>Cells removed</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Step1: empty droplets</td>
+<td>Runs dropletQC <code>identify_empty_drops</code> on the nuclear
+fraction and UMI counts</td>
+<td>Cells called <code>empty_droplet</code></td>
+</tr>
+<tr class="even">
+<td>Step2: MAD thresholds</td>
+<td>Applies the stored 3 MAD thresholds for library size, features and
+%mito (%ribo is not used)</td>
+<td>Cells below the library size or feature thresholds, or above the
+%mito threshold</td>
+</tr>
+<tr class="odd">
+<td>Step3: doublets</td>
+<td>Uses the scDblFinder calls on the cells that passed QC</td>
+<td>Cells called <code>doublet</code></td>
+</tr>
+<tr class="even">
+<td>Summary</td>
+<td>UpSet plot of every removal reason and a per-sample summary of
+retained cells</td>
+<td>None, this tab summarises the steps above</td>
+</tr>
+</tbody>
+</table>
+<div id="step1-remove-empty-droplets-based-on-dropletqc"
+class="section level2">
+<h2>Step1: remove empty droplets based on dropletQC</h2>
+<p>We will first remove the emtpy droplets, then replot QC metrics and
+revisit further filtering thresholds after.</p>
+<pre class="r"><code>before_counts &lt;- sapply(cr_filtered, ncol)
+
+# Keep all cells, with an empty droplet flag, for the removal UpSet plot
+cr_all &lt;- lapply(cr_filtered, function(seu) {
+  set.seed(1997)
+  seu$empty_droplet_outlier &lt;- !is.na(seu$cell_status) &amp; seu$cell_status == &quot;empty_droplet&quot;
+  seu
+})
+
+# Remove cells called as empty droplets by identify_empty_drops; cells with no status are kept
+cr_filtered &lt;- lapply(cr_all, function(seu) seu[, !seu$empty_droplet_outlier])
+
+after_counts &lt;- sapply(cr_filtered, ncol)
+
+empty_droplet_table &lt;- tibble(
+  sample                 = names(before_counts),
+  cells_before           = as.integer(before_counts),
+  empty_droplets_removed = as.integer(before_counts - after_counts),
+  cells_after            = as.integer(after_counts)
+) %&gt;%
+  mutate(percent_removed = round(100 * empty_droplets_removed / cells_before, 2))
+
+empty_droplet_table &lt;- bind_rows(
+  empty_droplet_table,
+  tibble(sample                 = &quot;Total&quot;,
+         cells_before           = sum(empty_droplet_table$cells_before),
+         empty_droplets_removed = sum(empty_droplet_table$empty_droplets_removed),
+         cells_after            = sum(empty_droplet_table$cells_after),
+         percent_removed        = round(100 * sum(empty_droplet_table$empty_droplets_removed) /
+                                          sum(empty_droplet_table$cells_before), 2))
+)
+
+knitr::kable(empty_droplet_table,
+             col.names = c(&quot;Sample&quot;, &quot;Cells before&quot;, &quot;Empty droplets removed&quot;,
+                           &quot;Cells after&quot;, &quot;% removed&quot;),
+             caption = &quot;Cells removed as empty droplets by dropletQC (identify_empty_drops)&quot;)</code></pre>
+<table style="width:100%;">
+<caption>Cells removed as empty droplets by dropletQC
+(identify_empty_drops)</caption>
+<colgroup>
+<col width="15%" />
+<col width="18%" />
+<col width="33%" />
+<col width="17%" />
+<col width="14%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Sample</th>
+<th align="right">Cells before</th>
+<th align="right">Empty droplets removed</th>
+<th align="right">Cells after</th>
+<th align="right">% removed</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">transplant</td>
+<td align="right">1505</td>
+<td align="right">583</td>
+<td align="right">922</td>
+<td align="right">38.74</td>
+</tr>
+<tr class="even">
+<td align="left">control</td>
+<td align="right">1760</td>
+<td align="right">580</td>
+<td align="right">1180</td>
+<td align="right">32.95</td>
+</tr>
+<tr class="odd">
+<td align="left">Total</td>
+<td align="right">3265</td>
+<td align="right">1163</td>
+<td align="right">2102</td>
+<td align="right">35.62</td>
+</tr>
+</tbody>
+</table>
+<div id="replot-qc-metrics" class="section level3">
+<h3>Replot QC metrics</h3>
+<pre class="r"><code>plot_list &lt;- lapply(cr_filtered, make_density_plots)
+
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_replot_qc_metrics-1.png" width="960" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>plot_list &lt;- lapply(cr_filtered, make_correlation_plots)
+
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_replot_qc_metrics_2-1.png" width="960" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>plot_list &lt;- lapply(cr_filtered, make_splicing_plots)
+
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_replot_qc_metrics_3-1.png" width="1152" style="display: block; margin: auto;" /></p>
+<p>This looks a lot more like what I would expect these plots to look
+like.</p>
+</div>
+</div>
+<div id="step2-remove-low-qc-droplets" class="section level2">
+<h2>Step2: remove low QC droplets</h2>
+<div id="add-nmads-thresholds" class="section level3">
+<h3>Add nmads thresholds</h3>
+<pre class="r"><code>add_thresholds &lt;- function(seurat, nmads = 3) { #3 is default
+  suffix &lt;- paste0(&quot;_&quot;, nmads, &quot;mad&quot;)
+  
+  # counts
+  lib_size_outliers &lt;- isOutlier(seurat$nCount_RNA, nmads = nmads, log = TRUE)
+  seurat@misc[[paste0(&quot;T_lib_low&quot;,  suffix)]] &lt;- attr(lib_size_outliers, &quot;thresholds&quot;)[1]
+  seurat@misc[[paste0(&quot;T_lib_high&quot;, suffix)]] &lt;- attr(lib_size_outliers, &quot;thresholds&quot;)[2]
+  
+  # features
+  feat_size_outliers &lt;- isOutlier(seurat$nFeature_RNA, nmads = nmads, log = TRUE)
+  seurat@misc[[paste0(&quot;T_feat_low&quot;,  suffix)]] &lt;- attr(feat_size_outliers, &quot;thresholds&quot;)[1]
+  seurat@misc[[paste0(&quot;T_feat_high&quot;, suffix)]] &lt;- attr(feat_size_outliers, &quot;thresholds&quot;)[2]
+  
+  # mito
+  mito_size_outliers &lt;- isOutlier(seurat$percent.mt, nmads = nmads, type = &quot;higher&quot;)
+  seurat@misc[[paste0(&quot;T_mito_high&quot;, suffix)]] &lt;- attr(mito_size_outliers, &quot;thresholds&quot;)[2]
+  
+  # mito
+  ribo_outliers &lt;- isOutlier(seurat$percent.ribo, nmads = nmads, type = &quot;lower&quot;)
+  seurat@misc[[paste0(&quot;T_ribo_low&quot;, suffix)]] &lt;- attr(ribo_outliers, &quot;thresholds&quot;)[1]
+
+  return(seurat)
+}</code></pre>
+<p>Run with default 3 MADs</p>
+<pre class="r"><code>cr_filtered &lt;- lapply(cr_filtered, add_thresholds)</code></pre>
+</div>
+<div id="plot-thresholds" class="section level3">
+<h3>Plot thresholds</h3>
+<pre class="r"><code>make_density_plots_with_thresholds &lt;- function(seurat, nmads = 3) {
+  suffix &lt;- paste0(&quot;_&quot;, nmads, &quot;mad&quot;)
+  
+  get_T &lt;- function(name) {
+    key &lt;- paste0(name, suffix)
+    if (is.null(seurat@misc[[key]])) {
+      stop(sprintf(&quot;&#39;%s&#39; not found in seurat@misc; run add_thresholds(seurat, nmads = %s) first&quot;, key, nmads))
+    }
+    seurat@misc[[key]]
+  }
+  
+  lib_low   &lt;- get_T(&quot;T_lib_low&quot;);   lib_high  &lt;- get_T(&quot;T_lib_high&quot;)
+  feat_low  &lt;- get_T(&quot;T_feat_low&quot;);  feat_high &lt;- get_T(&quot;T_feat_high&quot;)
+  mito_high &lt;- get_T(&quot;T_mito_high&quot;)
+  ribo_low &lt;- get_T(&quot;T_ribo_low&quot;)
+  
+  sample_name &lt;- unique(seurat$SampleName)[1]
+  
+  # ncount
+  p1 &lt;- ggplot(seurat@meta.data, aes(x = log10(nCount_RNA))) +
+    geom_histogram(aes(y = after_stat(density)), colour = &quot;black&quot;, fill = &quot;white&quot;) +
+    geom_density(alpha = .2, fill = &quot;#FF6666&quot;) + xlab(&quot;log10(count)&quot;) +
+    geom_vline(xintercept = log10(c(lib_low, lib_high)), linewidth = 2) +
+    plot_sizing +
+    ggtitle(sprintf(&quot;Library size, %s (%s MADs)&quot;, sample_name, nmads),
+            subtitle = sprintf(&quot;low = %0.2f, high = %0.2f&quot;, lib_low, lib_high))
+  
+  # nfeat
+  p2 &lt;- ggplot(seurat@meta.data, aes(x = log10(nFeature_RNA))) +
+    geom_histogram(aes(y = after_stat(density)), colour = &quot;black&quot;, fill = &quot;white&quot;) +
+    geom_density(alpha = .2, fill = &quot;#FF6666&quot;) + xlab(&quot;log10(nfeature)&quot;) +
+    geom_vline(xintercept = log10(c(feat_low, feat_high)), linewidth = 2) +
+    plot_sizing +
+    ggtitle(sprintf(&quot;#features, %s (%s MADs)&quot;, sample_name, nmads),
+            subtitle = sprintf(&quot;low = %0.2f, high = %0.2f&quot;, feat_low, feat_high))
+  
+  # mito
+  p3 &lt;- ggplot(seurat@meta.data, aes(x = percent.mt)) +
+    geom_histogram(aes(y = after_stat(density)), colour = &quot;black&quot;, fill = &quot;white&quot;) +
+    geom_density(alpha = .2, fill = &quot;#FF6666&quot;) + xlab(&quot;percent.mt&quot;) +
+    geom_vline(xintercept = mito_high, linewidth = 2) +
+    plot_sizing +
+    ggtitle(sprintf(&quot;mito, %s (%s MADs)&quot;, sample_name, nmads),
+            subtitle = sprintf(&quot;high = %0.2f&quot;, mito_high))
+  
+  # exon
+  p4 &lt;- ggplot(seurat@meta.data, aes(x = percent.ribo)) +
+    geom_histogram(aes(y = after_stat(density)), colour = &quot;black&quot;, fill = &quot;white&quot;) +
+    geom_density(alpha = .2, fill = &quot;#FF6666&quot;) + xlab(&quot;percent.ribo&quot;) +
+    geom_vline(xintercept = ribo_low, linewidth = 2) +
+    plot_sizing +
+    ggtitle(sprintf(&quot;ribo, %s (%s MADs)&quot;, sample_name, nmads),
+            subtitle = sprintf(&quot;low = %0.2f&quot;, ribo_low))
+  
+  return(p1 + p2 + p3 + p4 + plot_layout(ncol = 1))
+}</code></pre>
+<pre class="r"><code>plot_list &lt;- lapply(cr_filtered, make_density_plots_with_thresholds)
+
+wrap_plots(plot_list, ncol=2) + plot_layout(axis_titles = &quot;collect&quot;)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_plot_thresholds_2-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>The ribo thresholding did not work, which is somewhat expected
+because it has two peaks, which rarely works with nmads. We don’t
+usually filter based on %ribo anyway.</p>
+</div>
+<div id="remove-cells" class="section level3">
+<h3>Remove cells</h3>
+<p>Cells are flagged per sample using the thresholds already stored in
+<code>seurat@misc</code> by <code>add_thresholds()</code> (3 MADs). A
+cell is flagged if it is below the library size or feature thresholds,
+or above the %mito threshold. %ribo is not used. The flagged objects
+keep all cells so the removal reasons can be plotted, and
+<code>cr_qc</code> holds only the cells that passed.</p>
+<pre class="r"><code>nmad_flags &lt;- lapply(names(cr_all), function(nm) {
+  seu &lt;- cr_all[[nm]]
+  thr &lt;- cr_filtered[[nm]]@misc
+  md  &lt;- seu@meta.data
+  flags &lt;- data.frame(
+    empty_droplet_outlier = md$empty_droplet_outlier,
+    lib_size_outlier      = md$nCount_RNA   &lt; thr$T_lib_low_3mad,
+    feature_outlier       = md$nFeature_RNA &lt; thr$T_feat_low_3mad,
+    mito_outlier          = md$percent.mt   &gt; thr$T_mito_high_3mad,
+    row.names             = colnames(seu)
+  )
+  flags[is.na(flags)] &lt;- FALSE
+  flags$qc_removed &lt;- rowSums(flags) &gt; 0
+
+  seu &lt;- AddMetaData(seu, metadata = flags)
+  list(flagged = seu, kept = seu[, !flags$qc_removed])
+})
+names(nmad_flags) &lt;- names(cr_all)
+
+flagged_list &lt;- lapply(nmad_flags, `[[`, &quot;flagged&quot;)
+cr_qc        &lt;- lapply(nmad_flags, `[[`, &quot;kept&quot;)
+
+nmad_table &lt;- bind_rows(lapply(names(flagged_list), function(nm) {
+  md &lt;- flagged_list[[nm]]@meta.data
+  md &lt;- md[!md$empty_droplet_outlier, ]
+  tibble(sample            = nm,
+         cells_before      = nrow(md),
+         lib_size_outliers = sum(md$lib_size_outlier),
+         feature_outliers  = sum(md$feature_outlier),
+         mito_outliers     = sum(md$mito_outlier),
+         removed           = sum(md$qc_removed),
+         cells_after       = sum(!md$qc_removed))
+}))
+
+nmad_table &lt;- bind_rows(
+  nmad_table,
+  nmad_table %&gt;% summarise(sample = &quot;Total&quot;, across(-sample, sum))
+) %&gt;%
+  mutate(percent_removed = round(100 * removed / cells_before, 2))
+
+knitr::kable(nmad_table,
+             col.names = c(&quot;Sample&quot;, &quot;Cells before&quot;, &quot;Lib size outliers (3 MADs)&quot;,
+                           &quot;Feature outliers (3 MADs)&quot;, &quot;Mito outliers (3 MADs)&quot;,
+                           &quot;Cells removed&quot;, &quot;Cells after&quot;, &quot;% removed&quot;),
+             caption = &quot;Cells removed by stored MAD thresholds (library size, features, %mito)&quot;)</code></pre>
+<table>
+<caption>Cells removed by stored MAD thresholds (library size, features,
+%mito)</caption>
+<colgroup>
+<col width="8%" />
+<col width="9%" />
+<col width="19%" />
+<col width="19%" />
+<col width="16%" />
+<col width="10%" />
+<col width="8%" />
+<col width="7%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Sample</th>
+<th align="right">Cells before</th>
+<th align="right">Lib size outliers (3 MADs)</th>
+<th align="right">Feature outliers (3 MADs)</th>
+<th align="right">Mito outliers (3 MADs)</th>
+<th align="right">Cells removed</th>
+<th align="right">Cells after</th>
+<th align="right">% removed</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">transplant</td>
+<td align="right">922</td>
+<td align="right">72</td>
+<td align="right">134</td>
+<td align="right">108</td>
+<td align="right">177</td>
+<td align="right">745</td>
+<td align="right">19.20</td>
+</tr>
+<tr class="even">
+<td align="left">control</td>
+<td align="right">1180</td>
+<td align="right">20</td>
+<td align="right">117</td>
+<td align="right">111</td>
+<td align="right">196</td>
+<td align="right">984</td>
+<td align="right">16.61</td>
+</tr>
+<tr class="odd">
+<td align="left">Total</td>
+<td align="right">2102</td>
+<td align="right">92</td>
+<td align="right">251</td>
+<td align="right">219</td>
+<td align="right">373</td>
+<td align="right">1729</td>
+<td align="right">17.75</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="step3-remove-doublets" class="section level2">
+<h2>Step3: remove doublets</h2>
+<p>Note that the number of cells sequenced is very low, so we don’t
+expect doublets to cause much of an issue.</p>
+<div id="doublet-calling" class="section level3">
+<h3>Doublet calling</h3>
+<p>We will use scDblFinder to identify doublets.</p>
+<pre class="r"><code>run_scDblFinder &lt;- function(seurat){
+  sce &lt;- as.SingleCellExperiment(seurat) #convert
+  
+  sce &lt;- logNormCounts(sce) %&gt;% #run steps
+  runPCA() %&gt;%
+  runUMAP()
+  
+  set.seed(1997)#for reproducibility
+  sce &lt;- scDblFinder(sce, clusters = T) #run scDblFinder with clusters
+  
+  #add to seurat
+  seurat$scDblFinder.class &lt;- sce$scDblFinder.class #actual label
+  seurat$scDblFinder.cxds_score &lt;- sce$scDblFinder.cxds_score #co-expression score
+  
+  return(seurat)
+}</code></pre>
+<pre class="r"><code>cr_qc &lt;- lapply(cr_qc, run_scDblFinder)</code></pre>
+<pre class="r"><code>expected_doublet_pct_per_10k &lt;- 8   # expected doublet rate (%) per 10,000 cells loaded
+
+doublet_table &lt;- lapply(names(cr_qc), function(nm) {
+  cls &lt;- cr_qc[[nm]]$scDblFinder.class
+  total_unfiltered_cells &lt;- before_counts[[nm]]
+  tibble(
+    sample                = nm,
+    n_cells               = length(cls),
+    n_doublets            = sum(cls == &quot;doublet&quot;),
+    predicted_doublet_pct = 100 * sum(cls == &quot;doublet&quot;) / length(cls),
+    expected_doublet_pct  = expected_doublet_pct_per_10k * total_unfiltered_cells / 10000
+  )
+}) %&gt;% bind_rows()
+
+knitr::kable(doublet_table, digits = 2,
+             col.names = c(&quot;Sample&quot;, &quot;Cells (QC passed)&quot;, &quot;Predicted doublets&quot;,
+                           &quot;Predicted doublet %&quot;, &quot;Expected doublet %&quot;))</code></pre>
+<table>
+<colgroup>
+<col width="12%" />
+<col width="20%" />
+<col width="21%" />
+<col width="22%" />
+<col width="21%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Sample</th>
+<th align="right">Cells (QC passed)</th>
+<th align="right">Predicted doublets</th>
+<th align="right">Predicted doublet %</th>
+<th align="right">Expected doublet %</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">transplant</td>
+<td align="right">745</td>
+<td align="right">32</td>
+<td align="right">4.30</td>
+<td align="right">1.20</td>
+</tr>
+<tr class="even">
+<td align="left">control</td>
+<td align="right">984</td>
+<td align="right">35</td>
+<td align="right">3.56</td>
+<td align="right">1.41</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="doublet-removal" class="section level3">
+<h3>Doublet removal</h3>
+<p>Doublets called by <code>scDblFinder</code> on the cells that passed
+QC are removed here. The doublet calls are kept in the metadata of the
+flagged objects, and the table below shows how many cells were removed
+per sample.</p>
+<pre class="r"><code>dbl_before &lt;- sapply(cr_qc, ncol)
+
+# Doublet calls come from the scDblFinder run on the QC-passed cells
+flagged_list &lt;- lapply(names(flagged_list), function(nm) {
+  flagged   &lt;- flagged_list[[nm]]
+  dbl_cells &lt;- colnames(cr_qc[[nm]])[cr_qc[[nm]]$scDblFinder.class == &quot;doublet&quot;]
+  flagged$doublet_outlier &lt;- colnames(flagged) %in% dbl_cells
+  flagged$qc_removed      &lt;- flagged$qc_removed | flagged$doublet_outlier
+  flagged
+})
+names(flagged_list) &lt;- names(cr_qc)
+
+cr_qc &lt;- lapply(flagged_list, function(flagged) flagged[, !flagged$qc_removed])
+
+dbl_after &lt;- sapply(cr_qc, ncol)
+
+dbl_table &lt;- tibble(
+  sample           = names(dbl_before),
+  cells_before     = as.integer(dbl_before),
+  doublets_removed = as.integer(dbl_before - dbl_after),
+  cells_after      = as.integer(dbl_after)
+) %&gt;%
+  mutate(percent_removed = round(100 * doublets_removed / cells_before, 2))
+
+dbl_table &lt;- bind_rows(
+  dbl_table,
+  dbl_table %&gt;% summarise(sample = &quot;Total&quot;, across(-sample, sum)) %&gt;%
+    mutate(percent_removed = round(100 * doublets_removed / cells_before, 2))
+)
+
+knitr::kable(dbl_table,
+             col.names = c(&quot;Sample&quot;, &quot;Cells before&quot;, &quot;Doublets removed&quot;,
+                           &quot;Cells after&quot;, &quot;% removed&quot;),
+             caption = &quot;Doublets removed (scDblFinder)&quot;)</code></pre>
+<table>
+<caption>Doublets removed (scDblFinder)</caption>
+<thead>
+<tr class="header">
+<th align="left">Sample</th>
+<th align="right">Cells before</th>
+<th align="right">Doublets removed</th>
+<th align="right">Cells after</th>
+<th align="right">% removed</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">transplant</td>
+<td align="right">745</td>
+<td align="right">32</td>
+<td align="right">713</td>
+<td align="right">4.30</td>
+</tr>
+<tr class="even">
+<td align="left">control</td>
+<td align="right">984</td>
+<td align="right">35</td>
+<td align="right">949</td>
+<td align="right">3.56</td>
+</tr>
+<tr class="odd">
+<td align="left">Total</td>
+<td align="right">1729</td>
+<td align="right">67</td>
+<td align="right">1662</td>
+<td align="right">3.88</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="summary" class="section level2">
+<h2>Summary</h2>
+<p>An UpSet plot shows each combination of removal reasons (bars) and
+which criteria make up each combination (dots below). It is drawn with
+ggplot2 so that it renders reliably in knitr.</p>
+<pre class="r"><code>reason_labels &lt;- c(
+  empty_droplet_outlier = &quot;Empty droplet&quot;,
+  lib_size_outlier = &quot;Library size&quot;,
+  feature_outlier  = &quot;Features&quot;,
+  mito_outlier     = &quot;% mito&quot;,
+  doublet_outlier  = &quot;Doublet&quot;
+)
+
+upset_plot_gg &lt;- function(md, sample_name) {
+  flags &lt;- as.data.frame(md[, names(reason_labels), drop = FALSE])
+  colnames(flags) &lt;- unname(reason_labels)
+  flags &lt;- flags[rowSums(flags) &gt; 0, , drop = FALSE]
+
+  if (nrow(flags) == 0) {
+    return(ggplot() + labs(title = sample_name, subtitle = &quot;No cells removed&quot;) + theme_bw())
+  }
+
+  # One label per cell describing which criteria it failed
+  combo &lt;- apply(flags, 1, function(x) paste(colnames(flags)[x], collapse = &quot; + &quot;))
+  counts &lt;- as.data.frame(table(combo), stringsAsFactors = FALSE)
+  names(counts) &lt;- c(&quot;combo&quot;, &quot;n&quot;)
+  counts &lt;- counts[order(-counts$n), , drop = FALSE]
+  counts$x &lt;- seq_len(nrow(counts))
+
+  # Membership matrix: which criteria make up each combination
+  mem &lt;- expand.grid(x = counts$x, set = colnames(flags), stringsAsFactors = FALSE)
+  mem$member &lt;- factor(
+    ifelse(mapply(function(x, s) grepl(s, counts$combo[x], fixed = TRUE), mem$x, mem$set),
+           &quot;yes&quot;, &quot;no&quot;),
+    levels = c(&quot;no&quot;, &quot;yes&quot;)
+  )
+  mem$set &lt;- factor(mem$set, levels = rev(colnames(flags)))
+
+  p_bar &lt;- ggplot(counts, aes(x = x, y = n)) +
+    geom_col(fill = &quot;steelblue&quot;) +
+    geom_text(aes(label = n), vjust = -0.4, size = 5) +
+    scale_x_continuous(breaks = NULL, limits = c(0.5, nrow(counts) + 0.5), expand = c(0, 0)) +
+    expand_limits(y = max(counts$n) * 1.1) +
+    labs(x = NULL, y = &quot;Cells removed&quot;, title = sample_name) +
+    theme_bw() +
+    theme(axis.text = element_text(size = 14), axis.title = element_text(size = 16),
+          plot.title = element_text(size = 18))
+
+  p_mat &lt;- ggplot(mem, aes(x = x, y = set)) +
+    geom_line(data = subset(mem, member == &quot;yes&quot;), aes(group = x),
+              colour = &quot;black&quot;, linewidth = 1) +
+    geom_point(aes(colour = member), size = 4) +
+    scale_colour_manual(values = c(no = &quot;grey85&quot;, yes = &quot;black&quot;), guide = &quot;none&quot;) +
+    scale_x_continuous(breaks = NULL, limits = c(0.5, nrow(counts) + 0.5), expand = c(0, 0)) +
+    labs(x = NULL, y = NULL) +
+    theme_bw() +
+    theme(axis.text = element_text(size = 14))
+
+  p_bar / p_mat + plot_layout(heights = c(3, 2))
+}
+
+for (nm in names(flagged_list)) {
+  print(upset_plot_gg(flagged_list[[nm]]@meta.data, nm))
+}</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/filter_upset-1.png" width="960" style="display: block; margin: auto;" /><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/filter_upset-2.png" width="960" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>n_total &lt;- sum(sapply(flagged_list, ncol))
+
+sample_rows &lt;- lapply(names(flagged_list), function(nm) {
+  md &lt;- flagged_list[[nm]]@meta.data
+  tibble(
+    sample     = nm,
+    n_original = nrow(md),
+    n_removed  = sum(md$qc_removed),
+    n_retained = sum(!md$qc_removed)
+  )
+}) %&gt;% bind_rows()
+
+filter_summary &lt;- sample_rows %&gt;%
+  mutate(pct_of_sample_removed = 100 * n_removed / n_original)
+
+knitr::kable(filter_summary, digits = 2,
+             col.names = c(&quot;Sample&quot;, &quot;Original cells&quot;, &quot;Cells removed&quot;, &quot;Cells retained&quot;,
+                           &quot;% of sample removed&quot;))</code></pre>
+<table>
+<colgroup>
+<col width="14%" />
+<col width="20%" />
+<col width="18%" />
+<col width="20%" />
+<col width="26%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Sample</th>
+<th align="right">Original cells</th>
+<th align="right">Cells removed</th>
+<th align="right">Cells retained</th>
+<th align="right">% of sample removed</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">transplant</td>
+<td align="right">1505</td>
+<td align="right">792</td>
+<td align="right">713</td>
+<td align="right">52.62</td>
+</tr>
+<tr class="even">
+<td align="left">control</td>
+<td align="right">1760</td>
+<td align="right">811</td>
+<td align="right">949</td>
+<td align="right">46.08</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="run-workflow" class="section level1">
+<h1>Run Workflow</h1>
+<p>Combine samples.</p>
+<pre class="r"><code>Level_01_seuratObject &lt;- merge(cr_qc$transplant, cr_qc$control,
+                               project = &quot;AllSamples&quot;, 
+                               merge.data = TRUE)
+Level_01_seuratObject&lt;- JoinLayers(Level_01_seuratObject) #seurat v5/6 things</code></pre>
+<div id="normalisation-variable-features-pca-umap-clustering"
+class="section level2">
+<h2>Normalisation, variable features, PCA, UMAP, clustering</h2>
+<pre class="r"><code>run_seurat_workflow&lt;- function(seu, n_hvg = 2000, n_pcs=20, res = seq(0.1,1,0.1)) {
+  set.seed(1997)
+  seu &lt;- NormalizeData(seu, verbose = FALSE) %&gt;% 
+    FindVariableFeatures(., selection.method = &quot;vst&quot;,
+                                      nfeatures = n_hvg, verbose = FALSE) %&gt;% 
+    ScaleData(., verbose = FALSE) %&gt;% 
+    RunPCA(.,npcs = n_pcs, verbose = FALSE) %&gt;% 
+    RunUMAP(., reduction = &quot;pca&quot;, dims = 1:n_pcs, verbose = FALSE) %&gt;% 
+    FindNeighbors(., reduction = &quot;pca&quot;, dims = 1:n_pcs, verbose = FALSE) %&gt;% 
+    FindClusters(., resolution = res, verbose = FALSE)
+  
+  return(seu)
+}</code></pre>
+<pre class="r"><code>Level_01_seuratObject &lt;- run_seurat_workflow(Level_01_seuratObject)</code></pre>
+</div>
+<div id="make-overview-plots" class="section level2">
+<h2>Make overview plots</h2>
+<pre class="r"><code># PCA correlations
+run_pca_correlations &lt;- function(seurat){
+  plot_list &lt;- list()
+
+  meta &lt;- seurat@meta.data %&gt;% 
+    mutate(., log10ncount = log10(nCount_RNA),
+              log10nfeat = log10(nFeature_RNA)) %&gt;% 
+    select(., log10ncount, log10nfeat) %&gt;% 
+    rownames_to_column(&quot;Barcode&quot;) %&gt;% 
+    full_join(., seurat@reductions$pca@cell.embeddings %&gt;% as.data.frame() %&gt;% rownames_to_column(&quot;Barcode&quot;) %&gt;% select(., Barcode, PC_1, PC_2,PC_3))
+  
+  #ncount
+  plot_list[[1]] &lt;- ggscatter(meta, x = &quot;PC_1&quot;, y = &quot;log10ncount&quot;,
+          add = &quot;reg.line&quot;,                                 
+          conf.int = TRUE,                                
+          add.params = list(color = &quot;red4&quot;,
+                            fill = &quot;lightgray&quot;)) +
+    plot_sizing + ylab(&quot;log10(nCount)&quot;) + xlab(&quot;PC1&quot;) +
+    stat_cor(method = &quot;pearson&quot;, size = 5, colour = &quot;red4&quot;) +
+    ggtitle(&quot;PC1 vs library size&quot;)
+  
+  #nfeat
+  plot_list[[2]] &lt;- ggscatter(meta, x = &quot;PC_2&quot;, y = &quot;log10ncount&quot;,
+          add = &quot;reg.line&quot;,                                 
+          conf.int = TRUE,                                
+          add.params = list(color = &quot;red4&quot;,
+                            fill = &quot;lightgray&quot;)) +
+    plot_sizing + ylab(&quot;log10(nCount)&quot;) + xlab(&quot;PC1&quot;) +
+    stat_cor(method = &quot;pearson&quot;, size = 5, colour = &quot;red4&quot;) +
+    ggtitle(&quot;PC2 vs library size&quot;)
+  
+  #mito
+  plot_list[[3]] &lt;- ggscatter(meta, x = &quot;PC_3&quot;, y = &quot;log10ncount&quot;,
+          add = &quot;reg.line&quot;,                                 
+          conf.int = TRUE,                                
+          add.params = list(color = &quot;red4&quot;,
+                            fill = &quot;lightgray&quot;)) +
+    plot_sizing + ylab(&quot;log10(nCount)&quot;) + xlab(&quot;PC1&quot;) +
+    stat_cor(method = &quot;pearson&quot;, size = 5, colour = &quot;red4&quot;) +
+    ggtitle(&quot;PC3 vs library size,&quot;)
+  
+  return(plot_list)
+}
+
+
+# PCA dim reduction plots
+run_pca_dim_reduc &lt;- function(seurat){
+  p1 &lt;- DimPlot(seurat,  group.by = c(&quot;SampleName&quot;), shuffle = T, reduction = &quot;pca&quot;)
+  p2 &lt;- FeaturePlot(seurat,  features = &quot;nCount_RNA&quot;, reduction = &quot;pca&quot;)
+  p3 &lt;- FeaturePlot(seurat,  features = &quot;nFeature_RNA&quot;, reduction = &quot;pca&quot;)
+  p4 &lt;- FeaturePlot(seurat,  features = &quot;percent.mt&quot;, reduction = &quot;pca&quot;)
+  p5 &lt;- FeaturePlot(seurat,  features = &quot;percent.ribo&quot;, reduction = &quot;pca&quot;)
+  p6 &lt;- FeaturePlot(seurat,  features = &quot;splicing_ratio&quot;, reduction = &quot;pca&quot;)
+  p7 &lt;- FeaturePlot(seurat,  features = &quot;intron_fraction&quot;, reduction = &quot;pca&quot;)
+
+  return(p1+p2+p3+p4+p5+p6+p7)
+}
+
+
+# UMAP dim reduction plots
+run_umap_dim_reduc &lt;- function(seurat){
+  p1 &lt;- DimPlot(seurat,  group.by = c(&quot;SampleName&quot;), shuffle = T, reduction = &quot;umap&quot;)
+  p2 &lt;- DimPlot(seurat,  group.by = c(&quot;RNA_snn_res.0.1&quot;), shuffle = T, reduction = &quot;umap&quot;)
+  p3 &lt;- DimPlot(seurat,  group.by = c(&quot;RNA_snn_res.0.8&quot;), shuffle = T, reduction = &quot;umap&quot;)
+  p4 &lt;- FeaturePlot(seurat,  features = &quot;nCount_RNA&quot;, reduction = &quot;umap&quot;)
+  p5 &lt;- FeaturePlot(seurat,  features = &quot;nFeature_RNA&quot;, reduction = &quot;umap&quot;)
+  p6 &lt;- FeaturePlot(seurat,  features = &quot;percent.mt&quot;, reduction = &quot;umap&quot;)
+  p7 &lt;- FeaturePlot(seurat,  features = &quot;percent.ribo&quot;, reduction = &quot;umap&quot;)
+  p8 &lt;- FeaturePlot(seurat,  features = &quot;splicing_ratio&quot;, reduction = &quot;umap&quot;)
+  p9 &lt;- FeaturePlot(seurat,  features = &quot;intron_fraction&quot;, reduction = &quot;umap&quot;)
+
+  return(p1+p2+p3+p4+p5+p6+p7+p8)
+  
+}</code></pre>
+<pre class="r"><code>run_pca_dim_reduc(seurat = Level_01_seuratObject)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_umap_dim_reduction_plots-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>wrap_plots(run_pca_correlations(seurat = Level_01_seuratObject))</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_umap_dim_reduction_plots_2-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>run_umap_dim_reduc(seurat = Level_01_seuratObject)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_umap_dim_reduction_plots_3-1.png" width="1440" style="display: block; margin: auto;" /></p>
+</div>
+<div id="cluster-resolution---clustree" class="section level2">
+<h2>Cluster resolution - clustree</h2>
+<pre class="r"><code># one UMAP per clustering resolution present in the metadata
+res_cols &lt;- grep(&quot;^RNA_snn_res\\.&quot;, colnames(Level_01_seuratObject@meta.data), value = TRUE)
+res_values &lt;- sub(&quot;^RNA_snn_res\\.&quot;, &quot;&quot;, res_cols)
+res_order &lt;- order(as.numeric(res_values))
+res_cols &lt;- res_cols[res_order]
+res_values &lt;- res_values[res_order]
+
+umap_plots &lt;- lapply(seq_along(res_cols), function(i) {
+  DimPlot(Level_01_seuratObject, reduction = &quot;umap&quot;, group.by = res_cols[i],
+          label = TRUE, label.size = 3, shuffle = TRUE) +
+    NoLegend() +
+    labs(title = sprintf(&quot;Resolution %s&quot;, res_values[i]))
+})
+
+ct &lt;- clustree(Level_01_seuratObject, prefix = &quot;RNA_snn_res.&quot;)
+
+# clustree on the left, UMAP grid on the right
+ct | wrap_plots(umap_plots, ncol = 4)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_cluster_resolution_clustree-1.png" width="1728" style="display: block; margin: auto;" /></p>
+<p>Resolution 0.2 is likely more than enough for this level.</p>
+<pre class="r"><code>selected_res &lt;- 0.2</code></pre>
+</div>
+<div id="cluster-qc-violin-plots" class="section level2">
+<h2>Cluster QC violin plots</h2>
+<p>Violin and boxplots of the QC metrics for each cluster at a chosen
+clustering resolution. Set <code>violin_res</code> to one of the
+resolutions calculated in <code>run_seurat_workflow()</code> (the
+<code>res</code> argument, default <code>seq(0, 1, 0.1)</code>).</p>
+<pre class="r"><code>plot_cluster_violins &lt;- function(seu, res,
+                                 metrics = c(nCount_RNA      = &quot;Library size (log10 UMIs)&quot;,
+                                             nFeature_RNA    = &quot;Features (log10)&quot;,
+                                             percent.mt      = &quot;% mito&quot;,
+                                             percent.ribo    = &quot;% ribo&quot;,
+                                             splicing_ratio  = &quot;Exon ratio&quot;),
+                                 log_metrics = c(&quot;nCount_RNA&quot;, &quot;nFeature_RNA&quot;)) {
+  cluster_col &lt;- paste0(&quot;RNA_snn_res.&quot;, res)
+  md &lt;- seu@meta.data
+
+  if (!cluster_col %in% colnames(md)) {
+    stop(sprintf(&quot;&#39;%s&#39; not found in metadata; run FindClusters with resolution = %s first&quot;,
+                 cluster_col, res))
+  }
+
+  # Order clusters numerically (0, 1, ..., 10) rather than alphabetically
+  cl &lt;- as.numeric(as.character(md[[cluster_col]]))
+  md$cluster &lt;- factor(cl, levels = sort(unique(cl)))
+
+  long &lt;- md %&gt;%
+    select(cluster, all_of(names(metrics))) %&gt;%
+    pivot_longer(-cluster, names_to = &quot;metric&quot;, values_to = &quot;value&quot;) %&gt;%
+    mutate(value  = if_else(metric %in% log_metrics, log10(value), value),
+           metric = factor(unname(metrics[metric]), levels = unname(metrics)))
+
+  ggplot(long, aes(x = cluster, y = value, fill = cluster)) +
+    geom_violin(scale = &quot;width&quot;, linewidth = 0.3) +
+    geom_boxplot(width = 0.15, outlier.shape = NA, fill = &quot;white&quot;,
+                 colour = &quot;black&quot;, linewidth = 0.4) +
+    facet_wrap(~metric, scales = &quot;free_y&quot;, ncol = 2,
+               axes = &quot;all&quot;, axis.labels = &quot;all&quot;) +
+    labs(x = &quot;Cluster&quot;, y = NULL,
+         title = sprintf(&quot;QC metrics per cluster (resolution %s)&quot;, res)) +
+    plot_sizing + strip_fix +
+    theme(legend.position = &quot;none&quot;)
+}</code></pre>
+<pre class="r"><code>plot_cluster_umap &lt;- function(seu, res) {
+  cluster_col &lt;- paste0(&quot;RNA_snn_res.&quot;, res)
+
+  if (!cluster_col %in% colnames(seu@meta.data)) {
+    stop(sprintf(&quot;&#39;%s&#39; not found in metadata; run FindClusters with resolution = %s first&quot;,
+                 cluster_col, res))
+  }
+
+  # Order clusters numerically so the labels read 0, 1, ..., 10
+  cl &lt;- as.numeric(as.character(seu@meta.data[[cluster_col]]))
+  seu@meta.data$cluster &lt;- factor(cl, levels = sort(unique(cl)))
+  Idents(seu) &lt;- &quot;cluster&quot;
+
+  DimPlot(seu, reduction = &quot;umap&quot;, group.by = &quot;cluster&quot;, label = TRUE,
+          label.size = 6, label.box = TRUE, repel = TRUE, shuffle = TRUE) +
+    NoLegend() +
+    labs(title = sprintf(&quot;UMAP clusters (resolution %s)&quot;, res)) +
+    theme_bw() +
+    theme(axis.title = element_text(size = 16),
+          axis.text = element_text(size = 14, colour = &quot;black&quot;),
+          plot.title = element_text(size = 18))
+}</code></pre>
+<pre class="r"><code>p_umap   &lt;- plot_cluster_umap(seu = Level_01_seuratObject, res = selected_res)
+p_violin &lt;- plot_cluster_violins(seu = Level_01_seuratObject, res = selected_res)
+
+p_umap / p_violin + plot_layout(heights = c(1, 2))</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/cluster_violins-1.png" width="1344" style="display: block; margin: auto;" /></p>
+</div>
+<div id="sample-composition-per-cluster" class="section level2">
+<h2>Sample composition per cluster</h2>
+<p>Stacked barplots of cell numbers per cluster, coloured by sample. The
+left panel shows cell counts and the right panel shows the proportion of
+each cluster from each sample.</p>
+<pre class="r"><code>plot_cluster_sample_barplots &lt;- function(seurat, res) {
+  cluster_col &lt;- paste0(&quot;RNA_snn_res.&quot;, res)
+  if (!cluster_col %in% colnames(seurat@meta.data)) {
+    stop(sprintf(&quot;&#39;%s&#39; not found; run FindClusters with resolution = %s first&quot;, cluster_col, res))
+  }
+
+  bar_df &lt;- seurat@meta.data %&gt;%
+    transmute(sample  = SampleName,
+              cluster = factor(as.numeric(as.character(.data[[cluster_col]]))))
+
+  counts_df &lt;- bar_df %&gt;%
+    count(cluster, sample, name = &quot;n&quot;)
+
+  sample_cols &lt;- c(transplant = &quot;#D55E00&quot;, control = &quot;#0072B2&quot;)
+
+  p_count &lt;- ggplot(counts_df, aes(x = cluster, y = n, fill = sample)) +
+    geom_col() +
+    scale_fill_manual(values = sample_cols, name = NULL) +
+    scale_y_continuous(labels = comma) +
+    labs(x = &quot;Cluster&quot;, y = &quot;Cells&quot;, title = sprintf(&quot;Cells per cluster (resolution %s)&quot;, res)) +
+    plot_sizing
+
+  p_prop &lt;- ggplot(counts_df, aes(x = cluster, y = n, fill = sample)) +
+    geom_col(position = &quot;fill&quot;) +
+    scale_fill_manual(values = sample_cols, name = NULL) +
+    scale_y_continuous(labels = percent) +
+    labs(x = &quot;Cluster&quot;, y = &quot;Proportion of cells&quot;, title = &quot;Sample proportion per cluster&quot;) +
+    plot_sizing
+
+  (p_count | p_prop) + plot_layout(guides = &quot;collect&quot;) &amp;
+    theme(legend.position = &quot;bottom&quot;)
+}
+
+plot_cluster_sample_barplots(Level_01_seuratObject, res = selected_res)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/cluster_sample_barplots-1.png" width="1344" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="high-level-cell-type-annotation" class="section level1">
+<h1>High level cell type annotation</h1>
+<p>The main goal here is to just get a very high level annotation that
+allows us to subset to endothelial cells, which are the cell types
+wer’re interested in. We will try to give non-endothelial cells a
+high-level cell type label as well.</p>
+<div id="marker-genes" class="section level2 tabset">
+<h2 class="tabset">Marker genes</h2>
+<p>We will annotate the dataset as described in our previous work of
+30dpf endothelial cells (<a
+href="https://www.nature.com/articles/s41586-025-10003-3/figures/7"
+class="uri">https://www.nature.com/articles/s41586-025-10003-3/figures/7</a>)
+for expected cell types.</p>
+<pre class="r"><code>dotplot.level.01 &lt;- c(
+  &quot;flt1&quot;, #BEC
+  &quot;dll4&quot;, #BEC
+  &quot;kdrl&quot;,#BEC
+  &quot;cdh5&quot;,#BEC
+  &quot;lyve1b&quot;,#BEC/LEC
+  &quot;prox1a&quot;,#LEC
+  &quot;cdh6&quot;,#LEC
+  &quot;cxcr4a&quot;, #spec BEC
+  &quot;hey1&quot;,#spec BEC
+  &quot;sox17&quot;, #spec BEC
+  &quot;pcna&quot;, #cycling
+  &quot;mki67&quot;,#cycling
+  &quot;gata1a&quot;, #erythrocyte
+  &quot;klf1&quot;, #erythrocyte
+  &quot;mpeg1.1&quot;, #macro
+  &quot;mfap4&quot;,  #macro
+  &quot;epcam&quot;, #epithelial
+  &quot;cldni&quot;, #epithelial
+  &quot;pdgfra&quot;,#fibroblast
+  &quot;mmp14a&quot; #fibroblast
+  )</code></pre>
+<div id="dotplot-for-genes" class="section level3">
+<h3>Dotplot for genes</h3>
+<p>Make dotplot function:</p>
+<pre class="r"><code>p_umap + theme(legend.position = &quot;none&quot;) + DotPlot(Level_01_seuratObject, features = dotplot.level.01, group.by = paste0(&quot;RNA_snn_res.&quot;, selected_res)) + rotate_x + plot_layout(widths = c(1, 2))</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_dotplot_for_genes-1.png" width="1440" style="display: block; margin: auto;" /></p>
+</div>
+<div id="umaps-for-genes" class="section level3">
+<h3>UMAPs for genes</h3>
+<p>Cluster UMAP followed by a UMAP for each marker gene in
+<code>dotplot.level.01</code>.</p>
+<pre class="r"><code>plot_umap_genes &lt;- function(seurat, res, genes = dotplot.level.01) {
+  cluster_col  &lt;- paste0(&quot;RNA_snn_res.&quot;, res)
+  genes_to_plot &lt;- intersect(genes, rownames(seurat))
+
+  cluster_plot &lt;- DimPlot(seurat, reduction = &quot;umap&quot;,
+                          group.by = cluster_col, label = TRUE) +
+    NoLegend() +
+    NoAxes() +
+    labs(title = sprintf(&quot;Clusters (resolution %s)&quot;, res))
+
+  gene_plots &lt;- lapply(genes_to_plot, function(g) {
+    FeaturePlot(seurat, features = g, reduction = &quot;umap&quot;, order = TRUE) +
+      NoAxes()
+  })
+
+  wrap_plots(c(list(cluster_plot), gene_plots), ncol = 5)
+}
+
+plot_umap_genes(Level_01_seuratObject, res = selected_res)</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/umap_genes-1.png" width="2400" style="display: block; margin: auto;" /></p>
+</div>
+<div id="wilcox-marker-genes-for-clusters" class="section level3">
+<h3>Wilcox marker genes for clusters</h3>
+<p>This is just to double up</p>
+<p>Markers for each cluster (Wilcoxon rank-sum test, positive markers
+only). The object is copied so the identity change does not affect later
+chunks.</p>
+<pre class="r"><code>find_cluster_markers &lt;- function(seurat, res, top_n = 10) {
+  cluster_col &lt;- paste0(&quot;RNA_snn_res.&quot;, res)
+
+  markers_obj &lt;- seurat
+  Idents(markers_obj) &lt;- cluster_col
+
+  markers &lt;- FindAllMarkers(
+    markers_obj,
+    only.pos = TRUE,
+    min.pct = 0.25,
+    logfc.threshold = 0.25,
+    test.use = &quot;wilcox&quot;
+  ) %&gt;%
+    relocate(cluster, gene) %&gt;%
+    arrange(cluster, p_val_adj, desc(avg_log2FC))
+
+  top_markers &lt;- markers %&gt;%
+    group_by(cluster) %&gt;%
+    slice_max(order_by = avg_log2FC, n = top_n) %&gt;%
+    ungroup()
+
+  top_markers
+}
+
+cluster_markers &lt;- find_cluster_markers(Level_01_seuratObject, res = selected_res)
+
+knitr::kable(cluster_markers, digits = 3,
+             caption = sprintf(&quot;Top 10 marker genes per cluster (resolution %s)&quot;, selected_res))</code></pre>
+<table>
+<caption>Top 10 marker genes per cluster (resolution 0.2)</caption>
+<colgroup>
+<col width="12%" />
+<col width="28%" />
+<col width="9%" />
+<col width="16%" />
+<col width="9%" />
+<col width="9%" />
+<col width="15%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">cluster</th>
+<th align="left">gene</th>
+<th align="right">p_val</th>
+<th align="right">avg_log2FC</th>
+<th align="right">pct.1</th>
+<th align="right">pct.2</th>
+<th align="right">p_val_adj</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">0</td>
+<td align="left">lyve1b</td>
+<td align="right">0</td>
+<td align="right">5.549</td>
+<td align="right">0.893</td>
+<td align="right">0.083</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">0</td>
+<td align="left">hapln3</td>
+<td align="right">0</td>
+<td align="right">5.241</td>
+<td align="right">0.931</td>
+<td align="right">0.193</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">0</td>
+<td align="left">cftr</td>
+<td align="right">0</td>
+<td align="right">4.816</td>
+<td align="right">0.301</td>
+<td align="right">0.016</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">0</td>
+<td align="left">si:ch211-152c2.3</td>
+<td align="right">0</td>
+<td align="right">4.753</td>
+<td align="right">0.896</td>
+<td align="right">0.151</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">0</td>
+<td align="left">srgap1b</td>
+<td align="right">0</td>
+<td align="right">4.709</td>
+<td align="right">0.624</td>
+<td align="right">0.044</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">0</td>
+<td align="left">si:dkey-88l16.3</td>
+<td align="right">0</td>
+<td align="right">4.561</td>
+<td align="right">0.483</td>
+<td align="right">0.025</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">0</td>
+<td align="left">il1rapl2</td>
+<td align="right">0</td>
+<td align="right">4.552</td>
+<td align="right">0.758</td>
+<td align="right">0.122</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">0</td>
+<td align="left">lgi2a</td>
+<td align="right">0</td>
+<td align="right">4.496</td>
+<td align="right">0.350</td>
+<td align="right">0.019</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">0</td>
+<td align="left">igf2a</td>
+<td align="right">0</td>
+<td align="right">4.421</td>
+<td align="right">0.717</td>
+<td align="right">0.114</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">0</td>
+<td align="left">prox1a</td>
+<td align="right">0</td>
+<td align="right">4.352</td>
+<td align="right">0.843</td>
+<td align="right">0.098</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">lrp1ba.1</td>
+<td align="right">0</td>
+<td align="right">6.608</td>
+<td align="right">0.387</td>
+<td align="right">0.018</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">six1a</td>
+<td align="right">0</td>
+<td align="right">5.798</td>
+<td align="right">0.277</td>
+<td align="right">0.013</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">nlgn1</td>
+<td align="right">0</td>
+<td align="right">5.655</td>
+<td align="right">0.374</td>
+<td align="right">0.029</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">apcdd1l</td>
+<td align="right">0</td>
+<td align="right">5.334</td>
+<td align="right">0.374</td>
+<td align="right">0.027</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">six1b</td>
+<td align="right">0</td>
+<td align="right">5.238</td>
+<td align="right">0.391</td>
+<td align="right">0.020</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">gdf10a</td>
+<td align="right">0</td>
+<td align="right">5.220</td>
+<td align="right">0.319</td>
+<td align="right">0.014</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">mab21l2</td>
+<td align="right">0</td>
+<td align="right">5.116</td>
+<td align="right">0.420</td>
+<td align="right">0.048</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">six2a</td>
+<td align="right">0</td>
+<td align="right">5.000</td>
+<td align="right">0.273</td>
+<td align="right">0.014</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">1</td>
+<td align="left">TNC</td>
+<td align="right">0</td>
+<td align="right">4.944</td>
+<td align="right">0.424</td>
+<td align="right">0.041</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">1</td>
+<td align="left">krt91</td>
+<td align="right">0</td>
+<td align="right">4.841</td>
+<td align="right">0.634</td>
+<td align="right">0.151</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">2</td>
+<td align="left">plvapa</td>
+<td align="right">0</td>
+<td align="right">5.698</td>
+<td align="right">0.415</td>
+<td align="right">0.019</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="left">pdgfbb</td>
+<td align="right">0</td>
+<td align="right">5.405</td>
+<td align="right">0.860</td>
+<td align="right">0.062</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">2</td>
+<td align="left">slco1d1</td>
+<td align="right">0</td>
+<td align="right">5.237</td>
+<td align="right">0.266</td>
+<td align="right">0.011</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="left">aqp1a.1</td>
+<td align="right">0</td>
+<td align="right">5.156</td>
+<td align="right">0.284</td>
+<td align="right">0.029</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">2</td>
+<td align="left">si:dkey-262k9.2</td>
+<td align="right">0</td>
+<td align="right">5.073</td>
+<td align="right">0.380</td>
+<td align="right">0.033</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="left">lbx2</td>
+<td align="right">0</td>
+<td align="right">4.969</td>
+<td align="right">0.301</td>
+<td align="right">0.031</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">2</td>
+<td align="left">gpm6aa</td>
+<td align="right">0</td>
+<td align="right">4.964</td>
+<td align="right">0.585</td>
+<td align="right">0.048</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="left">thsd7aa</td>
+<td align="right">0</td>
+<td align="right">4.882</td>
+<td align="right">0.341</td>
+<td align="right">0.026</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">2</td>
+<td align="left">coro2bb</td>
+<td align="right">0</td>
+<td align="right">4.719</td>
+<td align="right">0.371</td>
+<td align="right">0.017</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">2</td>
+<td align="left">igsf5b</td>
+<td align="right">0</td>
+<td align="right">4.718</td>
+<td align="right">0.380</td>
+<td align="right">0.027</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="left">gdpd2</td>
+<td align="right">0</td>
+<td align="right">8.003</td>
+<td align="right">0.275</td>
+<td align="right">0.008</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">3</td>
+<td align="left">tcf21</td>
+<td align="right">0</td>
+<td align="right">7.393</td>
+<td align="right">0.468</td>
+<td align="right">0.009</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="left">si:ch211-270g19.5</td>
+<td align="right">0</td>
+<td align="right">7.112</td>
+<td align="right">0.351</td>
+<td align="right">0.011</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">3</td>
+<td align="left">angpt4</td>
+<td align="right">0</td>
+<td align="right">6.827</td>
+<td align="right">0.357</td>
+<td align="right">0.013</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="left">CABZ01073265.1</td>
+<td align="right">0</td>
+<td align="right">6.785</td>
+<td align="right">0.251</td>
+<td align="right">0.009</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">3</td>
+<td align="left">wt1b</td>
+<td align="right">0</td>
+<td align="right">6.527</td>
+<td align="right">0.287</td>
+<td align="right">0.011</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="left">cxcl8b.3</td>
+<td align="right">0</td>
+<td align="right">6.264</td>
+<td align="right">0.263</td>
+<td align="right">0.009</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">3</td>
+<td align="left">AL954191.2</td>
+<td align="right">0</td>
+<td align="right">6.142</td>
+<td align="right">0.374</td>
+<td align="right">0.020</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">3</td>
+<td align="left">asic1b</td>
+<td align="right">0</td>
+<td align="right">6.094</td>
+<td align="right">0.503</td>
+<td align="right">0.028</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">3</td>
+<td align="left">cyp2ad2</td>
+<td align="right">0</td>
+<td align="right">6.061</td>
+<td align="right">0.251</td>
+<td align="right">0.015</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">4</td>
+<td align="left">si:ch211-195b11.3</td>
+<td align="right">0</td>
+<td align="right">11.433</td>
+<td align="right">0.481</td>
+<td align="right">0.005</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="left">gfi1b</td>
+<td align="right">0</td>
+<td align="right">11.157</td>
+<td align="right">0.407</td>
+<td align="right">0.001</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">4</td>
+<td align="left">itga2b</td>
+<td align="right">0</td>
+<td align="right">10.843</td>
+<td align="right">0.731</td>
+<td align="right">0.012</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="left">RGS13</td>
+<td align="right">0</td>
+<td align="right">10.705</td>
+<td align="right">0.481</td>
+<td align="right">0.002</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">4</td>
+<td align="left">CABZ01089980.1</td>
+<td align="right">0</td>
+<td align="right">10.491</td>
+<td align="right">0.398</td>
+<td align="right">0.002</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="left">f5</td>
+<td align="right">0</td>
+<td align="right">10.360</td>
+<td align="right">0.713</td>
+<td align="right">0.012</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">4</td>
+<td align="left">si:ch211-114l13.12</td>
+<td align="right">0</td>
+<td align="right">10.236</td>
+<td align="right">0.361</td>
+<td align="right">0.001</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="left">dok2</td>
+<td align="right">0</td>
+<td align="right">10.154</td>
+<td align="right">0.824</td>
+<td align="right">0.005</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">4</td>
+<td align="left">fermt3b</td>
+<td align="right">0</td>
+<td align="right">10.142</td>
+<td align="right">0.926</td>
+<td align="right">0.010</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">4</td>
+<td align="left">btk</td>
+<td align="right">0</td>
+<td align="right">10.102</td>
+<td align="right">0.731</td>
+<td align="right">0.007</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">5</td>
+<td align="left">apoc1</td>
+<td align="right">0</td>
+<td align="right">8.287</td>
+<td align="right">0.606</td>
+<td align="right">0.003</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">5</td>
+<td align="left">serpina1l</td>
+<td align="right">0</td>
+<td align="right">8.243</td>
+<td align="right">0.375</td>
+<td align="right">0.001</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">5</td>
+<td align="left">apoa2</td>
+<td align="right">0</td>
+<td align="right">8.229</td>
+<td align="right">0.846</td>
+<td align="right">0.008</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">5</td>
+<td align="left">apoa1b</td>
+<td align="right">0</td>
+<td align="right">7.718</td>
+<td align="right">0.894</td>
+<td align="right">0.014</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">5</td>
+<td align="left">oit3</td>
+<td align="right">0</td>
+<td align="right">7.633</td>
+<td align="right">0.990</td>
+<td align="right">0.017</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">5</td>
+<td align="left">apoc2</td>
+<td align="right">0</td>
+<td align="right">7.464</td>
+<td align="right">0.250</td>
+<td align="right">0.001</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">5</td>
+<td align="left">apoa4b.1</td>
+<td align="right">0</td>
+<td align="right">7.444</td>
+<td align="right">0.269</td>
+<td align="right">0.001</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">5</td>
+<td align="left">serpina1</td>
+<td align="right">0</td>
+<td align="right">7.371</td>
+<td align="right">0.327</td>
+<td align="right">0.001</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">5</td>
+<td align="left">afp4.1</td>
+<td align="right">0</td>
+<td align="right">7.256</td>
+<td align="right">0.404</td>
+<td align="right">0.003</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">5</td>
+<td align="left">fetub</td>
+<td align="right">0</td>
+<td align="right">7.085</td>
+<td align="right">0.635</td>
+<td align="right">0.013</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">6</td>
+<td align="left">si:ch1073-153i20.5</td>
+<td align="right">0</td>
+<td align="right">8.424</td>
+<td align="right">0.678</td>
+<td align="right">0.004</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">6</td>
+<td align="left">FP236630.1</td>
+<td align="right">0</td>
+<td align="right">8.147</td>
+<td align="right">0.822</td>
+<td align="right">0.013</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">6</td>
+<td align="left">nusap1</td>
+<td align="right">0</td>
+<td align="right">8.132</td>
+<td align="right">0.811</td>
+<td align="right">0.015</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">6</td>
+<td align="left">FP325123.1</td>
+<td align="right">0</td>
+<td align="right">8.122</td>
+<td align="right">0.644</td>
+<td align="right">0.004</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">6</td>
+<td align="left">hist1h2a3.4</td>
+<td align="right">0</td>
+<td align="right">8.081</td>
+<td align="right">0.733</td>
+<td align="right">0.007</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">6</td>
+<td align="left">FP325123.2</td>
+<td align="right">0</td>
+<td align="right">8.038</td>
+<td align="right">0.611</td>
+<td align="right">0.003</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">6</td>
+<td align="left">H3C10</td>
+<td align="right">0</td>
+<td align="right">7.969</td>
+<td align="right">0.500</td>
+<td align="right">0.001</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">6</td>
+<td align="left">hist1h4l.14</td>
+<td align="right">0</td>
+<td align="right">7.926</td>
+<td align="right">0.622</td>
+<td align="right">0.007</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">6</td>
+<td align="left">CR354435.1</td>
+<td align="right">0</td>
+<td align="right">7.816</td>
+<td align="right">0.389</td>
+<td align="right">0.001</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">6</td>
+<td align="left">si:ch211-113a14.18</td>
+<td align="right">0</td>
+<td align="right">7.792</td>
+<td align="right">0.822</td>
+<td align="right">0.032</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">7</td>
+<td align="left">enam</td>
+<td align="right">0</td>
+<td align="right">10.175</td>
+<td align="right">0.463</td>
+<td align="right">0.004</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">7</td>
+<td align="left">and1</td>
+<td align="right">0</td>
+<td align="right">9.974</td>
+<td align="right">0.478</td>
+<td align="right">0.019</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">7</td>
+<td align="left">ucp3</td>
+<td align="right">0</td>
+<td align="right">9.925</td>
+<td align="right">0.552</td>
+<td align="right">0.002</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">7</td>
+<td align="left">and2</td>
+<td align="right">0</td>
+<td align="right">9.820</td>
+<td align="right">0.716</td>
+<td align="right">0.038</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">7</td>
+<td align="left">sp9</td>
+<td align="right">0</td>
+<td align="right">9.639</td>
+<td align="right">0.433</td>
+<td align="right">0.001</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">7</td>
+<td align="left">CABZ01074130.1</td>
+<td align="right">0</td>
+<td align="right">9.292</td>
+<td align="right">0.731</td>
+<td align="right">0.065</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">7</td>
+<td align="left">pah</td>
+<td align="right">0</td>
+<td align="right">8.904</td>
+<td align="right">0.896</td>
+<td align="right">0.038</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">7</td>
+<td align="left">ucp1</td>
+<td align="right">0</td>
+<td align="right">8.853</td>
+<td align="right">0.791</td>
+<td align="right">0.120</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">7</td>
+<td align="left">rspo4</td>
+<td align="right">0</td>
+<td align="right">8.680</td>
+<td align="right">0.582</td>
+<td align="right">0.005</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">7</td>
+<td align="left">gsg1l</td>
+<td align="right">0</td>
+<td align="right">8.503</td>
+<td align="right">0.791</td>
+<td align="right">0.005</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">8</td>
+<td align="left">cbln1</td>
+<td align="right">0</td>
+<td align="right">10.433</td>
+<td align="right">0.333</td>
+<td align="right">0.004</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">8</td>
+<td align="left">zgc:158445</td>
+<td align="right">0</td>
+<td align="right">9.241</td>
+<td align="right">0.500</td>
+<td align="right">0.001</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">8</td>
+<td align="left">fgf8a</td>
+<td align="right">0</td>
+<td align="right">8.739</td>
+<td align="right">0.800</td>
+<td align="right">0.004</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">8</td>
+<td align="left">c1ql3b.1</td>
+<td align="right">0</td>
+<td align="right">8.601</td>
+<td align="right">0.367</td>
+<td align="right">0.001</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">8</td>
+<td align="left">ptx4</td>
+<td align="right">0</td>
+<td align="right">8.399</td>
+<td align="right">0.900</td>
+<td align="right">0.009</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">8</td>
+<td align="left">chodl</td>
+<td align="right">0</td>
+<td align="right">8.213</td>
+<td align="right">0.567</td>
+<td align="right">0.001</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">8</td>
+<td align="left">si:dkey-163f14.6</td>
+<td align="right">0</td>
+<td align="right">7.417</td>
+<td align="right">0.833</td>
+<td align="right">0.013</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">8</td>
+<td align="left">pappa2</td>
+<td align="right">0</td>
+<td align="right">6.773</td>
+<td align="right">0.900</td>
+<td align="right">0.019</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">8</td>
+<td align="left">tnn</td>
+<td align="right">0</td>
+<td align="right">6.636</td>
+<td align="right">0.967</td>
+<td align="right">0.041</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">8</td>
+<td align="left">col22a1</td>
+<td align="right">0</td>
+<td align="right">6.625</td>
+<td align="right">1.000</td>
+<td align="right">0.055</td>
+<td align="right">0</td>
+</tr>
+</tbody>
+</table>
+<p>Dotplot of the top 5 markers per cluster at the selected
+resolution.</p>
+<pre class="r"><code>top5_genes &lt;- cluster_markers %&gt;%
+  group_by(cluster) %&gt;%
+  slice_max(order_by = avg_log2FC, n = 5) %&gt;%
+  ungroup() %&gt;%
+  pull(gene) %&gt;%
+  unique()
+
+DotPlot(Level_01_seuratObject, features = top5_genes,group.by = paste0(&quot;RNA_snn_res.&quot;, selected_res)) + rotate_x</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_wilcox_marker_genes_for_clusters-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>Learnings:</p>
+<ul>
+<li><p>cluster 4: thrombocytes - low activity (low ribo, low lib size),
+and expression of <em>itga2b</em> - in addition to macrophages in this
+cluster</p></li>
+<li><p>cluster 5: <em>apoc/apoe/oit3</em> genes are commonly seen in
+liver cells or fenestrated vasculature. Considering these cells express
+<em>cdh5</em>, its incredibly likely these are fenestrated ECs -&gt; add
+our usual markers to annotation dotplot: <em>oit3, ehd3,
+myo1hb</em></p></li>
+<li><p>cluster 7: <em>and1/2</em> mark (fin) mesenchyme - the exact
+annotation here is not critical as we are not interested in
+non-endothelial cell types</p></li>
+</ul>
+<p>For simplicity, we will refer to any cluster that appears mesenchymal
+as fibroblasts.</p>
+</div>
+</div>
+<div id="add-annotation" class="section level2">
+<h2>Add annotation</h2>
+<pre class="r"><code>#write functions
+annotate_clusters &lt;- function(seurat, cluster_col, annotations, new_col = &quot;level_01_cell_type&quot;) {
+  clusters &lt;- as.character(seurat@meta.data[[cluster_col]])
+  seurat[[new_col]] &lt;- unname(annotations[clusters])
+  Idents(seurat) &lt;- new_col
+  seurat
+}
+
+#annotations
+annotations_celltype_dic &lt;- c(
+  &quot;0&quot; = &quot;LEC&quot;,
+  &quot;1&quot; = &quot;Fibroblast&quot;,
+  &quot;2&quot; = &quot;BEC&quot;,
+  &quot;3&quot; = &quot;Fibroblast&quot;,
+  &quot;4&quot; = &quot;Macrophage/Thrombocyte&quot;,
+  &quot;5&quot; = &quot;fenestrated EC&quot;,
+  &quot;6&quot; = &quot;cycling EC&quot;,
+  &quot;7&quot; = &quot;Fibroblast&quot;,
+  &quot;8&quot; = &quot;Fibroblast&quot;)
+
+Level_01_seuratObject &lt;- annotate_clusters(
+  Level_01_seuratObject,
+  cluster_col = paste0(&quot;RNA_snn_res.&quot;, selected_res),
+  annotations = annotations_celltype_dic
+)</code></pre>
+<pre class="r"><code>celltype_umap &lt;- DimPlot(Level_01_seuratObject, group.by = &quot;level_01_cell_type&quot;, label = T, label.box = T, repel = T) + theme(legend.position = &quot;none&quot;)
+celltype_umap</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_add_annotation_2-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>Update dotplot genes</p>
+<pre class="r"><code>dotplot.level.01_updated &lt;- c(
+  &quot;flt1&quot;, #BEC
+  &quot;dll4&quot;, #BEC
+  &quot;kdrl&quot;,#BEC
+  &quot;cdh5&quot;,#BEC
+  &quot;lyve1b&quot;,#BEC/LEC
+  &quot;prox1a&quot;,#LEC
+  &quot;cdh6&quot;,#LEC
+  &quot;cxcr4a&quot;, #spec BEC
+  &quot;hey1&quot;,#spec BEC
+  &quot;sox17&quot;, #spec BEC
+  &quot;oit3&quot;, #fenestrated
+  &quot;ehd3&quot;, #fenestrated
+  &quot;pcna&quot;, #cycling
+  &quot;mki67&quot;,#cycling
+  &quot;gata1a&quot;, #erythrocyte
+  &quot;klf1&quot;, #erythrocyte
+  &quot;mpeg1.1&quot;, #macro
+  &quot;mfap4&quot;,  #macro
+  &quot;itga2b&quot;, #thrombo
+  &quot;gp1bb&quot;, #thrombo
+  &quot;pdgfra&quot;,#fibroblast
+  &quot;mmp14a&quot; #fibroblast
+  )</code></pre>
+<pre class="r"><code>celltype_umap  + DotPlot(Level_01_seuratObject, features = dotplot.level.01_updated, group.by = &quot;level_01_cell_type&quot;) + rotate_x + plot_layout(widths = c(1, 2))</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_add_annotation_4-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>Make stacked barplot</p>
+<pre class="r"><code>counts_df &lt;- Level_01_seuratObject@meta.data %&gt;%
+    count(level_01_cell_type, SampleName, name = &quot;n&quot;)
+
+sample_cols &lt;- c(transplant = &quot;#D55E00&quot;, control = &quot;#0072B2&quot;)
+
+# total cells per cell type, used as x-axis labels (&quot;Cell type (n = X)&quot;)
+celltype_totals &lt;- counts_df %&gt;%
+    group_by(level_01_cell_type) %&gt;%
+    summarise(total = sum(n), .groups = &quot;drop&quot;)
+celltype_labels &lt;- setNames(
+    paste0(celltype_totals$level_01_cell_type, &quot;\nn = &quot;, celltype_totals$total),
+    celltype_totals$level_01_cell_type
+)
+
+p_prop &lt;- ggplot(counts_df, aes(x = level_01_cell_type, y = n, fill = SampleName)) +
+    geom_col(position = &quot;fill&quot;) +
+    scale_fill_manual(values = sample_cols, name = NULL) +
+    scale_y_continuous(labels = percent) +
+    scale_x_discrete(labels = celltype_labels) +
+    labs(x = &quot;Cluster&quot;, y = &quot;Proportion of cells&quot;, title = &quot;Sample proportion per cluster&quot;) +
+    plot_sizing + rotate_x
+
+p_prop</code></pre>
+<p><img src="figure/pre_processing_lymphatic_regeneration_level_01.Rmd/chunk_add_annotation_5-1.png" width="960" style="display: block; margin: auto;" /></p>
+</div>
+</div>
+<div id="export" class="section level1">
+<h1>Export</h1>
+<p>Exporting:</p>
+<ul>
+<li><p>list with both samples, unfiltered but QC flags</p></li>
+<li><p>filtered and annotated Level 01 object</p></li>
+</ul>
+<pre class="r"><code>#filtered and annotated Level 01 object
+filename &lt;- here(&quot;output&quot;, &quot;data&quot;, &quot;lymphatic_regeneration_level_01.qs2&quot;)
+qs_save(object = Level_01_seuratObject, file = filename)
+
+
+#filtered and annotated Level 01 object
+filename &lt;- here(&quot;output&quot;, &quot;data&quot;, &quot;lymphatic_regeneration_each_sample_qc_flagged_list.qs2&quot;)
+qs_save(object = flagged_list, file = filename)</code></pre>
+<br>
+<p>
+<button type="button" class="btn btn-default btn-workflowr btn-workflowr-sessioninfo" data-toggle="collapse" data-target="#workflowr-sessioninfo" style="display: block;">
+<span class="glyphicon glyphicon-wrench" aria-hidden="true"></span>
+Session information
+</button>
+</p>
+<div id="workflowr-sessioninfo" class="collapse">
+<pre class="r"><code>sessionInfo()</code></pre>
+<pre><code>R version 4.5.0 (2025-04-11)
+Platform: aarch64-apple-darwin20
+Running under: macOS 27.2.1
+
+Matrix products: default
+BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib 
+LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+
+locale:
+[1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
+
+time zone: Australia/Melbourne
+tzcode source: internal
+
+attached base packages:
+[1] stats4    stats     graphics  grDevices datasets  utils     methods  
+[8] base     
+
+other attached packages:
+ [1] qs2_0.4.0                   DropletQC_0.0.0.9000       
+ [3] clustree_0.5.1              ggraph_2.2.2               
+ [5] scDblFinder_1.24.10         ggpubr_1.0.0               
+ [7] Seurat_6.0.0                SeuratObject_5.4.0         
+ [9] sp_2.2-4                    scran_1.38.1               
+[11] here_1.0.2                  BiocParallel_1.44.0        
+[13] scales_1.4.0                UpSetR_1.4.1               
+[15] patchwork_1.3.2             lubridate_1.9.5            
+[17] forcats_1.0.1               stringr_1.5.1              
+[19] dplyr_1.2.1                 purrr_1.2.2                
+[21] readr_2.2.0                 tidyr_1.3.2                
+[23] tibble_3.3.1                tidyverse_2.0.0            
+[25] data.table_1.18.6.1         rhdf5_2.54.1               
+[27] hdf5r_1.3.16                Matrix_1.7-6               
+[29] scater_1.38.1               ggplot2_4.0.4              
+[31] scuttle_1.20.0              DropletUtils_1.30.0        
+[33] SingleCellExperiment_1.32.0 SummarizedExperiment_1.40.0
+[35] Biobase_2.70.0              GenomicRanges_1.62.1       
+[37] Seqinfo_1.0.0               IRanges_2.44.0             
+[39] S4Vectors_0.48.1            BiocGenerics_0.56.0        
+[41] generics_0.1.4              MatrixGenerics_1.22.0      
+[43] matrixStats_1.5.0           workflowr_1.7.1            
+
+loaded via a namespace (and not attached):
+  [1] fs_1.6.6                  bitops_1.1-0             
+  [3] httr_1.4.7                RColorBrewer_1.1-3       
+  [5] tools_4.5.0               sctransform_0.4.3        
+  [7] backports_1.5.1           R6_2.6.1                 
+  [9] HDF5Array_1.38.0          mgcv_1.9-1               
+ [11] uwot_0.2.5                rhdf5filters_1.22.0      
+ [13] withr_3.0.3               gridExtra_2.3.1          
+ [15] progressr_1.1.0           cli_3.6.5                
+ [17] fastDummies_1.7.6         labeling_0.4.3           
+ [19] sass_0.4.10               mvtnorm_1.5-0            
+ [21] S7_1.0.0                  ggridges_0.5.7           
+ [23] pbapply_1.7-5             Rsamtools_2.26.0         
+ [25] R.utils_2.13.0            parallelly_1.50.0        
+ [27] limma_3.66.0              rstudioapi_0.17.1        
+ [29] FNN_1.1.4.1               BiocIO_1.20.0            
+ [31] ica_1.0-3                 car_3.1-5                
+ [33] ggbeeswarm_0.7.3          abind_1.4-8              
+ [35] R.methodsS3_1.8.2         lifecycle_1.0.5          
+ [37] whisker_0.4.1             yaml_2.3.10              
+ [39] edgeR_4.8.2               carData_3.0-6            
+ [41] SparseArray_1.10.10       Rtsne_0.17               
+ [43] grid_4.5.0                promises_1.3.3           
+ [45] pls_2.9-0                 dqrng_0.4.1              
+ [47] crayon_1.5.3              lattice_0.22-6           
+ [49] beachmat_2.26.0           cowplot_1.2.0            
+ [51] cigarillo_1.0.0           charport_0.2.0           
+ [53] pillar_1.11.1             knitr_1.50               
+ [55] metapod_1.18.0            rjson_0.2.23             
+ [57] xgboost_3.2.1.1           future.apply_1.21.0      
+ [59] codetools_0.2-20          glue_1.8.0               
+ [61] getPass_0.2-4             vctrs_0.7.3              
+ [63] png_0.1-9                 spam_2.11-4              
+ [65] gtable_0.3.6              ks_1.15.3                
+ [67] cachem_1.1.0              xfun_0.52                
+ [69] S4Arrays_1.10.1           tidygraph_1.3.1          
+ [71] pracma_2.4.6              statmod_1.5.2            
+ [73] bluster_1.20.0            nlme_3.1-168             
+ [75] bit64_4.8.6               RcppAnnoy_0.0.23         
+ [77] GenomeInfoDb_1.46.2       rprojroot_2.1.1          
+ [79] bslib_0.9.0               irlba_2.4.1              
+ [81] vipor_0.4.7               KernSmooth_2.23-26       
+ [83] tidyselect_1.2.1          processx_3.8.6           
+ [85] bit_4.6.0                 compiler_4.5.0           
+ [87] curl_6.2.2                git2r_0.36.2             
+ [89] BiocNeighbors_2.4.0       h5mread_1.2.1            
+ [91] DelayedArray_0.36.1       rtracklayer_1.70.1       
+ [93] checkmate_2.3.4           callr_3.7.6              
+ [95] digest_0.6.37             presto_1.1.0             
+ [97] rmarkdown_2.29            XVector_0.50.0           
+ [99] htmltools_0.5.8.1         pkgconfig_2.0.3          
+[101] sparseMatrixStats_1.22.0  fastmap_1.2.0            
+[103] rlang_1.3.0               UCSC.utils_1.6.1         
+[105] DelayedMatrixStats_1.32.0 farver_2.1.2             
+[107] jquerylib_0.1.4           jsonlite_2.0.0           
+[109] mclust_6.1.4              R.oo_1.27.1              
+[111] BiocSingular_1.26.1       RCurl_1.98-1.20          
+[113] magrittr_2.0.3            Formula_1.2-6            
+[115] dotCall64_1.2             Rhdf5lib_1.32.0          
+[117] Rcpp_1.1.2                viridis_0.6.5            
+[119] stringi_1.8.7             MASS_7.3-65              
+[121] plyr_1.8.9                parallel_4.5.0           
+[123] listenv_1.1.0             ggrepel_0.9.8            
+[125] splines_4.5.0             Biostrings_2.78.0        
+[127] graphlayouts_1.2.5        hms_1.1.4                
+[129] locfit_1.5-9.12           ps_1.9.1                 
+[131] igraph_2.3.4              ggsignif_0.6.4           
+[133] RcppHNSW_0.7.0            reshape2_1.4.5           
+[135] ScaledMatrix_1.18.0       XML_3.99-0.25            
+[137] evaluate_1.0.3            RcppParallel_6.2.1       
+[139] renv_1.1.4                BiocManager_1.30.27      
+[141] tzdb_0.5.0                tweenr_2.0.3             
+[143] httpuv_1.6.16             RANN_2.6.3               
+[145] polyclip_1.10-7           future_1.82.0            
+[147] scattermore_1.2           ggforce_0.6.0            
+[149] rsvd_2.0.0                broom_1.0.13             
+[151] restfulr_0.0.17           RSpectra_0.16-2          
+[153] rstatix_1.1.0             later_1.4.2              
+[155] viridisLite_0.4.3         memoise_2.0.1            
+[157] beeswarm_0.4.0            GenomicAlignments_1.46.0 
+[159] cluster_2.1.8.1           timechange_0.4.0         
+[161] globals_0.20.0           </code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+
+<!-- Adjust MathJax settings so that all math formulae are shown using
+TeX fonts only; see
+https://docs.mathjax.org/en/latest/web/configuration.html. This will make
+the presentation more consistent at the cost of the webpage sometimes
+taking slightly longer to load. Note that this only works because the
+footer is added to webpages before the MathJax javascript. -->
+<script type="text/x-mathjax-config">
+  MathJax.Hub.Config({
+    "HTML-CSS": { availableFonts: ["TeX"] }
+  });
+</script>
+
+
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2,h3",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = true;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

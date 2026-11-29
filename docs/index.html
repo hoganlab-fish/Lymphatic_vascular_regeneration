@@ -11,7 +11,7 @@
 
 
 
-<title>Home</title>
+<title>Lymphatic regeneration scRNA-seq</title>
 
 <script src="site_libs/header-attrs-2.29/header-attrs.js"></script>
 <script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
@@ -248,12 +248,36 @@ $(document).ready(function () {
         <span class="icon-bar"></span>
         <span class="icon-bar"></span>
       </button>
-      <a class="navbar-brand" href="index.html">lymphatic_regeneration</a>
+      <a class="navbar-brand" href="index.html">Lymphatic regeneration</a>
     </div>
     <div id="navbar" class="navbar-collapse collapse">
       <ul class="nav navbar-nav">
         <li>
   <a href="index.html">Home</a>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Analyses
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="qc_ambient_cellcalling_problem.html">1. Ambient RNA and cell calling</a>
+    </li>
+    <li>
+      <a href="qc_lymphatic_regeneration_level_01_further_considerations.html">2. Level 01 QC: further considerations</a>
+    </li>
+    <li>
+      <a href="pre_processing_lymphatic_regeneration_level_01.html">3. Pre-processing: level 01 (all cells)</a>
+    </li>
+    <li>
+      <a href="pre_processing_lymphatic_regeneration_level_02.html">4. Pre-processing: level 02 (ECs)</a>
+    </li>
+    <li>
+      <a href="analysis_lymphatic_regeneration_level_02.html">5. Analysis: level 02</a>
+    </li>
+  </ul>
 </li>
 <li>
   <a href="about.html">About</a>
@@ -273,7 +297,7 @@ $(document).ready(function () {
 
 
 
-<h1 class="title toc-ignore">Home</h1>
+<h1 class="title toc-ignore">Lymphatic regeneration scRNA-seq</h1>
 
 </div>
 
@@ -302,7 +326,7 @@ class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span>
 <div class="tab-content">
 <div id="summary" class="tab-pane fade in active">
 <p>
-<strong>Last updated:</strong> 2026-11-24
+<strong>Last updated:</strong> 2026-11-30
 </p>
 <p>
 <strong>Checks:</strong> <span
@@ -349,13 +373,13 @@ results.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongf3a240c">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongaf7e1e7">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> f3a240c
+aria-hidden="true"></span> <strong>Repository version:</strong> af7e1e7
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrongf3a240c"
+<div id="strongRepositoryversionstrongaf7e1e7"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -364,7 +388,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version f3a240c.
+The results in this page were generated with repository version af7e1e7.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -382,16 +406,25 @@ Ignored files:
     Ignored:    .DS_Store
     Ignored:    .Rhistory
     Ignored:    .Rproj.user/
-    Ignored:    data/.DS_Store
+    Ignored:    data/cellbender/
+    Ignored:    data/cellranger/
+    Ignored:    data/droplet_qc/
+    Ignored:    data/genesets/
+    Ignored:    output/.DS_Store
+    Ignored:    output/data/
+    Ignored:    renv/
 
 Untracked files:
-    Untracked:  data/cellbender/
-    Untracked:  data/cellranger/
+    Untracked:  analysis/analysis_lymphatic_regeneration_level_02.Rmd
+    Untracked:  output/analysis/
     Untracked:  renv.lock
-    Untracked:  renv/
 
 Unstaged changes:
     Modified:   .Rprofile
+    Modified:   .gitignore
+    Modified:   README.md
+    Modified:   analysis/_site.yml
+    Modified:   analysis/about.Rmd
 
 </code></pre>
 <p>
@@ -435,6 +468,40 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+af7e1e7
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+<td>
+wflow_publish("analysis/index.Rmd")
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+51ea6a4
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-24
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 html
@@ -510,9 +577,103 @@ Start workflowr project.
 </div>
 </div>
 </div>
-<p>Welcome to my research website.</p>
-<p><a href="qc_ambient_cellcalling_problem.html">Ambient + Cell Calling
-explorations</a></p>
+<p>Single-cell RNA-seq of lymphatic regeneration in 21 dpf zebrafish:
+FACS-sorted endothelial cells from transplant animals
+(<em>-70prox1a:eGFP+, lyve1b+</em>) compared with controls
+(<em>-70prox1a:eGFP+</em>). Each condition is one 10x sample pooled from
+2 animals. See <a href="about.html">About</a> for study design, data
+availability and reproducibility.</p>
+<div id="analysis-workflow" class="section level2">
+<h2>Analysis workflow</h2>
+<p>Run in this order; each step reads the object written by the step
+before it.</p>
+<table>
+<colgroup>
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Step</th>
+<th>Analysis</th>
+<th>What it does</th>
+<th>Main output</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><a href="qc_ambient_cellcalling_problem.html">Ambient RNA and cell
+calling</a></td>
+<td>Compares CellRanger, CellBender and EmptyDrops cell calls and QC.
+Alternatives did not improve the called cells, so CellRanger calls are
+used downstream.</td>
+<td>— (decision only)</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><a
+href="qc_lymphatic_regeneration_level_01_further_considerations.html">Level
+01 QC: further considerations</a></td>
+<td>Exploratory first pass of MAD-based filtering and low-quality
+cluster removal. Led to using dropletQC from the start in step 3.
+<em>Superseded by step 3.</em></td>
+<td>— (exploratory)</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><a
+href="pre_processing_lymphatic_regeneration_level_01.html">Pre-processing:
+level 01 (all cells)</a></td>
+<td>Empty-droplet removal (dropletQC), MAD filtering, doublet removal
+(scDblFinder), clustering and broad cell type annotation. Flags damaged
+cells (dropletQC) and assigns cell cycle position (tricycle).</td>
+<td><code>output/data/lymphatic_regeneration_level_01.qs2</code></td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><a
+href="pre_processing_lymphatic_regeneration_level_02.html">Pre-processing:
+level 02 (endothelial cells)</a></td>
+<td>Removes damaged cells, subsets to endothelial cells, re-clusters and
+annotates EC subtypes (LEC, BEC, specialised BEC, fenestrated EC,
+cycling EC).</td>
+<td><code>output/data/lymphatic_regeneration_level_02.qs2</code></td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><a href="analysis_lymphatic_regeneration_level_02.html">Analysis:
+level 02, transplant vs control</a></td>
+<td>Per-cell-type differential expression (Wilcoxon and edgeR
+pseudobulk), GSEA and ORA (Hallmark, GO BP), sample mixing metric, LEC
+marker expression and module scores (MAPK, Wnt, LEC/VEC identity).</td>
+<td><code>output/analysis/level_02/*.csv</code>,
+<code>output/data/lymphatic_regeneration_level_02_analysed.qs2</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="output-files" class="section level2">
+<h2>Output files</h2>
+<ul>
+<li><strong>Objects</strong> (<code>output/data/</code>, Seurat objects
+saved with <code>qs2</code>): level 01, level 02, level 02 analysed, and
+the per-sample QC flag list.</li>
+<li><strong>Results tables</strong>
+(<code>output/analysis/level_02/</code>):
+<ul>
+<li>DEGs: <code>*_wilcox_DEG_*.csv</code>,
+<code>*_pseudobulk_edgeR_DEG_*_3reps.csv</code>,
+<code>*_pseudobulk_edgeR_DEG_*_5reps.csv</code></li>
+<li>Enrichment:
+<code>*_{GSEA,ORA}_{Wilcoxon,Pseudobulk}_{Hallmark,GO_BP}_transplantVSctrl.csv</code></li>
+</ul></li>
+</ul>
+<p>All fold changes are transplant relative to control (positive =
+higher in transplant).</p>
+</div>
 </div>
 </div>
 </div>

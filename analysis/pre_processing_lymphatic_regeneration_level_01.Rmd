@@ -10,7 +10,7 @@ editor_options:
 
 # Introduction
 
-This markdown processes the cellranger output for the lymphatic regeneration dataset to level 01 (all cells, QC filtered). 
+This markdown processes the cellranger output for the lymphatic regeneration dataset to level 01 (all cells, QC filtered). After annotation, we flag damaged cells with dropletQC (they are removed at level 02) and estimate cell cycle positions with `tricycle`.
 
 Dataset specs:
 
@@ -58,6 +58,7 @@ suppressPackageStartupMessages({
   library(clustree)
   library(DropletQC)
   library(qs2)
+  library(tricycle)
 })
 ```
 
@@ -81,6 +82,8 @@ rotate_x <- theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1)
 
 strip_fix <- theme(strip.background = element_rect(fill = "white"),
                    strip.text = element_text(size = 14))
+
+cols_cellcycle <- c(`G1/G0` = "#ffff66", S = "#cc85ff", G2M = "#a0d0e0") # tricycle stages
 ```
 
 
@@ -848,7 +851,7 @@ knitr::kable(dbl_table,
 ```
 
 
-## Summary 
+# Summary removed cells
 
 An UpSet plot shows each combination of removal reasons (bars) and which criteria make up each combination (dots below). It is drawn with ggplot2 so that it renders reliably in knitr.
 
@@ -1451,13 +1454,281 @@ p_prop
 
 
 
+# DropletQC - check for damaged cells
+
+Damaged cells often keep a high nuclear fraction (the nucleus stays intact while cytoplasmic RNA leaks out) and have a lower UMI count than intact cells of the same type. dropletQC's `identify_damaged_cells()` fits a two-component Gaussian mixture per cell type on the nuclear fraction and log10 UMI count and flags the component with the higher nuclear fraction and lower UMI count as damaged. Cells are only flagged if the two components are separated by at least `nf_sep` in nuclear fraction and `umi_sep_perc` % in UMI count.
+
+Because the model is fitted per cell type, we run this on all cells, using `level_01_cell_type`, separately for each sample. Cells are only flagged here (`damaged_cell`), not removed. The flag is saved with the level 01 object, and damaged cells are removed at the start of level 02, before subsetting to endothelial cells.
+
+```{r damaged_cells_run}
+nf_sep       <- 0.15 # dropletQC default
+umi_sep_perc <- 50   # dropletQC default
+min_cells    <- 50   # cell types with fewer cells per sample are not modelled (not flagged)
+
+run_damaged_cells_dropletqc <- function(seu, sample_name) {
+  set.seed(1997)
+  md <- seu@meta.data %>%
+    rownames_to_column("barcode") %>%
+    filter(SampleName == sample_name, !is.na(nuclear_fraction), nCount_RNA > 0) %>%
+    add_count(level_01_cell_type, name = "n_ct") %>%
+    filter(n_ct >= min_cells)
+
+  nf_umi_ed_ct <- data.frame(nf          = md$nuclear_fraction,
+                             umi         = md$nCount_RNA,
+                             cell_status = "cell",
+                             cell_type   = md$level_01_cell_type,
+                             row.names   = md$barcode)
+
+  res <- identify_damaged_cells(nf_umi_ed_ct = nf_umi_ed_ct,
+                                nf_sep       = nf_sep,
+                                umi_sep_perc = umi_sep_perc,
+                                output_plots = TRUE,
+                                verbose      = FALSE)
+
+  status <- res$df
+  stopifnot(nrow(status) == nrow(md))
+
+  list(status = tibble(barcode     = md$barcode,
+                       cell_status = as.character(status$cell_status)),
+       plots  = res$plots) # named list, one ggarrange per cell type
+}
+
+damaged_res <- lapply(unique(Level_01_seuratObject$SampleName), function(s) {
+  run_damaged_cells_dropletqc(Level_01_seuratObject, s)
+})
+names(damaged_res) <- unique(Level_01_seuratObject$SampleName)
+
+# add flag to metadata; cells without a nuclear fraction, or in cell types below min_cells, are not flagged
+damaged_status <- bind_rows(lapply(damaged_res, `[[`, "status"))
+damaged_flag   <- setNames(rep(FALSE, ncol(Level_01_seuratObject)), colnames(Level_01_seuratObject))
+damaged_flag[damaged_status$barcode] <- damaged_status$cell_status == "damaged_cell"
+Level_01_seuratObject$damaged_cell <- unname(damaged_flag)
+```
+
+dropletQC model plots per sample and cell type. Left: nuclear fraction vs log10(UMIs) with damaged cells highlighted (expected in the lower right). Middle and right: model fits to the nuclear fraction and UMI distributions; solid lines are the component means, dashed lines the `nf_sep` and `umi_sep_perc` thresholds.
+
+```{r damaged_cells_dropletqc_plots, fig.width=15, fig.height=4.5}
+for (nm in names(damaged_res)) {
+  for (ct in names(damaged_res[[nm]]$plots)) {
+    print(annotate_figure(damaged_res[[nm]]$plots[[ct]],
+                          top = text_grob(sprintf("%s - %s", nm, ct), size = 16, face = "bold")))
+  }
+}
+```
+
+## Damaged cells per sample and cell type
+
+```{r damaged_cells_table}
+Level_01_seuratObject@meta.data %>%
+  group_by(SampleName, level_01_cell_type) %>%
+  summarise(n_cells   = n(),
+            n_damaged = sum(damaged_cell),
+            .groups   = "drop") %>%
+  mutate(percent_damaged = round(100 * n_damaged / n_cells, 2)) %>%
+  arrange(SampleName, level_01_cell_type) %>%
+  knitr::kable(col.names = c("Sample", "Cell type", "Cells", "Damaged", "% damaged"),
+               caption = "Cells flagged as damaged by dropletQC (identify_damaged_cells)")
+```
+
+## Visualise damaged cells
+
+Nuclear fraction vs library size per cell type, coloured by the damaged flag.
+
+```{r damaged_cells_scatter, fig.width=16, fig.height=10}
+Level_01_seuratObject@meta.data %>%
+  filter(!is.na(nuclear_fraction)) %>%
+  arrange(damaged_cell) %>%
+  ggplot(aes(x = log10(nCount_RNA), y = nuclear_fraction, colour = damaged_cell)) +
+  geom_point(size = 0.5, alpha = 0.7) +
+  scale_colour_manual(values = c(`FALSE` = "grey70", `TRUE` = "red3"), name = "Damaged") +
+  facet_grid(SampleName ~ level_01_cell_type) +
+  labs(x = "log10(UMIs)", y = "Nuclear fraction") +
+  plot_sizing_keep_legend + strip_fix
+```
+
+On the level 01 UMAP:
+
+```{r damaged_cells_umap, fig.width=14, fig.height=6}
+DimPlot(Level_01_seuratObject, group.by = "level_01_cell_type", reduction = "umap",
+        label = TRUE, repel = TRUE) + NoLegend() +
+  DimPlot(Level_01_seuratObject, group.by = "damaged_cell", reduction = "umap",
+          order = "TRUE", cols = c(`FALSE` = "grey80", `TRUE` = "red3")) +
+  labs(title = "Damaged cells (dropletQC)")
+```
+
+QC metrics of damaged vs intact cells per cell type:
+
+```{r damaged_cells_violins, fig.width=14, fig.height=8}
+Level_01_seuratObject@meta.data %>%
+  transmute(level_01_cell_type, damaged_cell,
+            `log10(UMIs)`      = log10(nCount_RNA),
+            `log10(features)`  = log10(nFeature_RNA),
+            `% mito`           = percent.mt,
+            `Nuclear fraction` = nuclear_fraction) %>%
+  pivot_longer(-c(level_01_cell_type, damaged_cell), names_to = "metric", values_to = "value") %>%
+  ggplot(aes(x = level_01_cell_type, y = value, fill = damaged_cell)) +
+  geom_violin(scale = "width", linewidth = 0.3, position = position_dodge(0.8)) +
+  geom_boxplot(width = 0.15, outlier.shape = NA, colour = "black", linewidth = 0.3,
+               position = position_dodge(0.8), show.legend = FALSE) +
+  scale_fill_manual(values = c(`FALSE` = "grey70", `TRUE` = "red3"), name = "Damaged") +
+  facet_wrap(~metric, scales = "free_y", ncol = 2) +
+  labs(x = NULL, y = NULL) +
+  plot_sizing_keep_legend + strip_fix + rotate_x
+```
+
+
+# Tricycle for cell cycle
+
+## Run cell cycle analysis
+
+Read in mouse -> fish names for tricycle.
+
+```{r}
+mouse_to_fish <- qs_read(here("data/genesets/geneMap_mmusculus_to_drerio.qs2"))
+```
+
+
+Make function.
+
+```{r}
+
+run_tricycle_for_fish <- function(seurat, x_species_dictionary = mouse_to_fish){
+  #prepare
+  sce <- as.SingleCellExperiment(seurat, assay = "RNA") #convert to SCE
+  sub_sce <- sce[rownames(sce) %in% x_species_dictionary$drerio_zfin_id_symbol,] #subset to genes in dic
+  sub_x_species_dictionary <- x_species_dictionary %>%  #subset dictionary to only include the genes that we kept 
+  filter(., drerio_zfin_id_symbol %in% rownames(sub_sce)) %>% 
+  distinct(drerio_zfin_id_symbol, .keep_all = TRUE) #needed for function
+  sub_x_species_dictionary <- sub_x_species_dictionary[match(rownames(sub_sce),
+                                                             sub_x_species_dictionary$drerio_zfin_id_symbol),]
+  stopifnot(all(sub_x_species_dictionary$drerio_zfin_id_symbol == rownames(sub_sce))) #check
+  
+  #run tricycle
+  sub_sce <- project_cycle_space(sub_sce, 
+                                 gname = sub_x_species_dictionary$mmusculus_mgi_symbol, 
+                                 species = "mouse", 
+                                 gname.type = "SYMBOL")
+  #estimate position
+  sub_sce <- estimate_cycle_position(sub_sce)
+  
+  
+  #add back to seurat object
+  seurat$tricycle_position <- sub_sce$tricyclePosition
+  
+  #add categorical cell cycle:
+  # https://github.com/lb15/multiciliation_cycle/blob/main/mcc_timecourse/mcc_timecourse_analysis.R#L619
+  seurat$tricycle_stage <- case_when(seurat$tricycle_position > pi/2 & seurat$tricycle_position < pi ~ "S",
+                             seurat$tricycle_position >= pi & seurat$tricycle_position < pi*7/4 ~ "G2M",
+                             TRUE ~ "G1/G0")
+  
+  rm(sce,sub_sce, sub_x_species_dictionary); gc()
+  return(seurat)
+  
+
+}
+
+```
+
+
+```{r}
+Level_01_seuratObject <-  run_tricycle_for_fish(Level_01_seuratObject)
+```
+
+## Visualise test genes
+
+Write function:
+
+```{r}
+
+make_tricycle_plots <- function(seurat){
+  rects <- data.frame(xmin = c(0, 0.5*pi, pi, 1.75*pi),
+                    xmax = c(0.5*pi, pi, 1.75*pi, 2*pi),
+                    fill = unname(cols_cellcycle[c("G1/G0", "S", "G2M", "G1/G0")]))
+  
+  
+  plot_list <- list()
+  plot_list[[1]] <- fit_periodic_loess(seurat$tricycle_position,
+                                       seurat[["RNA"]]@layers$data[which(rownames(seurat) == 'cdt1'),],
+                                       plot = TRUE,
+                                       x_lab = "Cell cycle position \u03b8", y_lab = "cdt1 expression",
+                                       fig.title = paste0("Expression of cdt1 (G1-phase)"))$fig +
+    plot_sizing +
+    annotate(geom = "text", x = c(0.25*pi, 0.75*pi, 1.4*pi, 1.9*pi), y = 4, label = c("G0/G1", "S", "G2M","G0/G1"), size = 4) +
+    coord_cartesian(expand = FALSE, clip = "off", ylim = c(0, 4.5)) +
+    geom_vline(xintercept=0.5*pi,linetype="dashed")+
+    geom_vline(xintercept =pi,linetype="dashed")+
+    geom_vline(xintercept=1.75*pi,linetype="dashed")  +
+    geom_rect(aes(xmin = xmin, xmax = xmax, fill = fill, ymin = -Inf, ymax = Inf),
+              data = rects, inherit.aes = FALSE, size = 1, alpha = .1) +
+    scale_fill_identity() +
+    theme(legend.position = "none")
+
+
+  plot_list[[2]] <- fit_periodic_loess(seurat$tricycle_position,
+                                       seurat[["RNA"]]@layers$data[which(rownames(seurat) == 'pcna'),],
+                                       plot = TRUE,
+                                       x_lab = "Cell cycle position \u03b8", y_lab = "pcna expression",
+                                       fig.title = paste0("Expression of pcna (S-phase)"))$fig + 
+    plot_sizing +
+    annotate(geom = "text", x = c(0.25*pi, 0.75*pi, 1.4*pi, 1.9*pi), y = 4, label = c("G0/G1", "S", "G2M","G0/G1"), size = 4) +
+    coord_cartesian(expand = FALSE, clip = "off", ylim = c(0, 6)) +
+    geom_vline(xintercept=0.5*pi,linetype="dashed")+
+    geom_vline(xintercept =pi,linetype="dashed")+
+    geom_vline(xintercept=1.75*pi,linetype="dashed") +
+    geom_rect(aes(xmin = xmin, xmax = xmax, fill = fill, ymin = -Inf, ymax = Inf),
+              data = rects, inherit.aes = FALSE, size = 1, alpha = .1) +
+    scale_fill_identity() +
+    theme(legend.position = "none")
+  
+  plot_list[[3]] <- fit_periodic_loess(seurat$tricycle_position,
+                                       seurat[["RNA"]]@layers$data[which(rownames(seurat) == 'mki67'),],
+                                       plot = TRUE,
+                                       x_lab = "Cell cycle position \u03b8", y_lab = "mki67 expression",
+                                       fig.title = paste0("Expression of mki67 (G2M-phase)"))$fig +
+    plot_sizing +
+    annotate(geom = "text", x = c(0.25*pi, 0.75*pi, 1.4*pi, 1.9*pi), y = 4, label = c("G0/G1", "S", "G2M","G0/G1"), size = 4) +
+    coord_cartesian(expand = FALSE, clip = "off", ylim = c(0, 4.5)) +
+    geom_vline(xintercept=0.5*pi,linetype="dashed")+
+    geom_vline(xintercept =pi,linetype="dashed")+
+    geom_vline(xintercept=1.75*pi,linetype="dashed") +
+    geom_rect(aes(xmin = xmin, xmax = xmax, fill = fill, ymin = -Inf, ymax = Inf),
+              data = rects, inherit.aes = FALSE, size = 1, alpha = .1) +
+    scale_fill_identity() +
+    theme(legend.position = "none")
+  
+  return(plot_list)
+}
+
+
+```
+
+Run for all
+
+```{r, fig.align='center', fig.height=5, fig.width=15}
+make_tricycle_plots(Level_01_seuratObject) %>% wrap_plots()
+```
+
+### UMAPs for cell cycle stages
+
+```{r}
+run_umap_stages <- function(seurat){
+  #plot
+  DimPlot(seurat, group.by = "tricycle_stage", cols = cols_cellcycle) + ggtitle("Cell cycle stages")
+}
+```
+
+```{r, fig.align='center', fig.height=5, fig.width=5}
+run_umap_stages(Level_01_seuratObject)
+```
+
+
 # Export 
 
 Exporting:
 
 - list with both samples, unfiltered but QC flags
 
-- filtered and annotated Level 01 object
+- filtered and annotated Level 01 object, with the dropletQC damaged cell flag (`damaged_cell`) 
 
 
 ```{r chunk_export}

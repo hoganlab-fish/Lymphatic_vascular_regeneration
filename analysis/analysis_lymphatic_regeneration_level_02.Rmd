@@ -1,0 +1,1384 @@
+---
+title: "Analysis of lymphatic regeneration dataset at level 02 (all ECs)"
+author: "Michelle Meier"
+date: "`r format(Sys.time(), '%d. %B %Y')`"
+editor_options:
+  chunk_output_type: inline
+---
+
+
+# Introduction
+
+This markdown performs analysis on the level 02 object (endothelial cells only) produced in [pre_processing_lymphatic_regeneration_level_01](pre_processing_lymphatic_regeneration_level_02.html) 
+
+Dataset specs:
+
+- 2 animals with transplants -> 1 sample ("transplant" or "MUT")
+
+- 2 control animals -> 1 sample ("control" or "WT")
+
+- 21dpf
+
+- FACS: transplant: -70prox1a:eGFP+, lyve1b+ ; control: -70prox1a:eGFP+
+
+**log2FC thresholds used in this document** (positive log2FC = higher in transplant):
+
+| Where | log2FC threshold | Other filters |
+|---|---|---|
+| Wilcoxon DEG test (`FindMarkers`, `log2_t`) | 0.1 (pre-filter, lenient) | `min.pct` = 0.25 |
+| Pseudobulk DEG test (edgeR) | none | `filterByExpr`; ≥ 10 cells per pseudo-replicate |
+| Volcano plots, UpSet overlap, ORA DEG lists (`lfc_cutoff`) | \|log2FC\| > 0.5 | adj. p / FDR < 0.05 (`padj_cutoff`) |
+| DEG count barplots (`lfc_thresholds`) | 0.1, 0.25, 0.5, 1, 1.5 | adj. p / FDR < 0.05 |
+| DEG tables | none (filter interactively) | adj. p < 0.05 |
+| LEC marker violin labels | none (log2FC shown) | stars from adj. p / FDR |
+| GSEA (ranking) | none (all tested genes ranked) | — |
+| EMBO LEC/VEC gene sets, "Load gene sets" chunk | none | adj. p < 0.05, top 25 by log2FC |
+| EMBO LEC/VEC gene sets, module score chunk (`top_markers`) | log2FC > 1 | adj. p < 0.05, top 50 by log2FC |
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center"
+)
+```
+
+## Libraries
+
+```{r libraries}
+suppressPackageStartupMessages({
+  library(SingleCellExperiment)
+  library(scater)
+  library(scuttle)
+  library(Matrix)
+  library(tidyverse)
+  library(patchwork)
+  library(scales)
+  library(here)
+  library(scran)
+  library(Seurat)
+  library(ggpubr)
+  library(qs2)
+  library(edgeR)
+})
+```
+
+## Plotting settings
+
+```{r plotting_settings}
+plot_sizing <- theme_bw() + theme(axis.title = element_text(size = 18),
+        axis.text = element_text(size = 16, colour = "black"),
+        plot.title = element_text(size = 20, face = "italic"),
+        plot.subtitle = element_text(size = 18, face = "bold"),
+        legend.text = element_text(size = 14),
+        legend.title = element_blank())
+
+plot_sizing_keep_legend <- theme_bw() + theme(axis.title = element_text(size = 18),
+        axis.text = element_text(size = 16, colour = "black"),
+        plot.title = element_text(size = 22),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16))
+
+rotate_x <- theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+
+strip_fix <- theme(strip.background = element_rect(fill = "white"),
+                   strip.text = element_text(size = 14))
+
+sample_cols <- c(transplant = "#D55E00", control = "#0072B2")
+```
+
+## Paths
+
+```{r}
+results_path <- here("output", "analysis", "level_02")
+project_name <- "lymphatic_regeneration_level_02"
+```
+
+## Load gene sets
+
+```{r}
+mapk_targets <- read.table(here("data/genesets/MAPK_genes.csv"), header = T)
+wnt_targets <- read.table(here("data/genesets/Wnt_genes.csv"), header = T)
+
+embo_paper_markers <- readRDS(here("data/genesets/EMBO_L2_VECLEC_markers_3_5dpf.RDS"))
+lec_score <- embo_paper_markers$LEC %>%
+  filter(., p_val_adj < 0.05) %>%
+  top_n(., n = 25, wt = avg_log2FC) %>%
+  rownames_to_column("Gene") %>% pull(Gene)
+
+vec_score <- embo_paper_markers$VEC %>%
+  filter(., p_val_adj < 0.05) %>%
+  top_n(., n = 25, wt = avg_log2FC) %>%
+  rownames_to_column("Gene") %>% pull(Gene)
+
+```
+
+
+
+## Read data
+
+```{r read_level_01}
+level_02_file <- here("output", "data", "lymphatic_regeneration_level_02.qs2")
+
+Level_02_seuratObject <- qs_read(level_02_file)
+Level_02_seuratObject
+```
+
+# Compute DEGs
+
+We will be using the most simple Wilcox test. 
+
+```{r}
+run_wilcox_degs_transplant_ctrl <- function(seurat,
+                            group,
+                            save_dir= results_path,
+                            name= project_name,
+                            log2_t =0.1,  #lenient, can filter later
+                            min_pct = 0.25){
+  #all idents for the group
+  all_results <- lapply(seurat@meta.data[,group] %>% unique(), function(unit){
+    seurat_subset <- subset(seurat, cells = colnames(seurat)[seurat@meta.data[,group] == unit])
+    seurat_subset$SampleName <- factor(seurat_subset$SampleName, levels = c("transplant", "control"))
+    if (all(table(seurat_subset$SampleName) > 5)){
+      Idents(seurat_subset) <- "SampleName"
+      FindMarkers(object = seurat_subset,
+                  group.by = "SampleName",
+                  ident.1 = "transplant",
+                  ident.2 = "control",
+                  min.pct = min_pct,
+                  assay = "RNA",
+                  logfc.threshold = log2_t) %>%
+        rownames_to_column("Gene") %>%
+        mutate(., group = unit)
+    }} ) %>% bind_rows()
+
+  file_name <- sprintf("%s/%s_wilcox_DEG_transplantVSctrl_%s_fc%0.2f_minpct_%0.2f.csv", save_dir, name, group, log2_t, min_pct)
+  write.csv(file = file_name, x = all_results, row.names = F)
+
+  return(all_results)
+
+}
+```
+
+
+```{r}
+all_degs_wilcox <- run_wilcox_degs_transplant_ctrl(seurat = Level_02_seuratObject, group = "level_02_cell_type")
+```
+
+## P-value distributions
+
+Histograms of raw p-values for each transplant vs control comparison. A well-behaved test shows a roughly uniform background with a peak near 0. Note that `FindMarkers` pre-filters genes by `min.pct` and `logfc.threshold`, so the distributions only cover tested genes.
+
+```{r pval_distributions, fig.width=12, fig.height=8}
+n_genes <- all_degs_wilcox %>%
+  count(group, name = "n_genes")
+
+p_pval_hist <- all_degs_wilcox %>%
+  ggplot(aes(x = p_val)) +
+  geom_histogram(breaks = seq(0, 1, by = 0.05), fill = "grey60", colour = "black", boundary = 0) +
+  geom_text(data = n_genes, aes(x = 0.5, y = Inf, label = paste0("n = ", n_genes)),
+            vjust = 1.5, size = 4, inherit.aes = FALSE) +
+  facet_wrap(~ group, scales = "free_y") +
+  labs(x = "Raw p-value", y = "Number of genes",
+       title = "Wilcoxon p-value distributions (transplant vs control)") +
+  plot_sizing +
+  strip_fix
+
+p_pval_hist
+```
+
+## Volcano plots
+
+Genes are called significant at adjusted p-value < 0.05 and |log2FC| > 0.5. Positive log2FC means higher in transplant. The top 10 significant genes per comparison (by adjusted p-value) are labelled. Adjusted p-values of 0 are capped at 1e-300 so they can be plotted.
+
+```{r volcano_plots, fig.width=14, fig.height=10}
+padj_cutoff <- 0.05
+lfc_cutoff <- 0.5
+
+volcano_df <- all_degs_wilcox %>%
+  mutate(p_val_adj_capped = pmax(p_val_adj, 1e-300),
+         direction = case_when(
+           p_val_adj < padj_cutoff & avg_log2FC >  lfc_cutoff ~ "transplant",
+           p_val_adj < padj_cutoff & avg_log2FC < -lfc_cutoff ~ "control",
+           TRUE ~ "ns"),
+         direction = factor(direction, levels = c("transplant", "control", "ns")))
+
+top_labels <- volcano_df %>%
+  filter(direction != "ns") %>%
+  group_by(group) %>%
+  slice_min(p_val_adj, n = 10, with_ties = FALSE) %>%
+  ungroup()
+
+p_volcano <- ggplot(volcano_df, aes(x = avg_log2FC, y = -log10(p_val_adj_capped), colour = direction)) +
+  geom_point(size = 1, alpha = 0.7) +
+  geom_vline(xintercept = c(-lfc_cutoff, lfc_cutoff), linetype = "dashed", colour = "grey40") +
+  geom_hline(yintercept = -log10(padj_cutoff), linetype = "dashed", colour = "grey40") +
+  ggrepel::geom_text_repel(data = top_labels, aes(label = Gene),
+                           size = 3, max.overlaps = Inf, show.legend = FALSE) +
+  scale_colour_manual(values = c(sample_cols, ns = "grey75"),
+                      labels = c(transplant = "Up in transplant", control = "Up in control", ns = "Not significant"),
+                      drop = FALSE) +
+  facet_wrap(~ group, scales = "free") +
+  labs(x = "avg log2FC (transplant / control)", y = "-log10 adjusted p-value",
+       title = "Wilcoxon DEGs: transplant vs control") +
+  plot_sizing +
+  strip_fix
+
+p_volcano
+```
+
+## DEG counts across log2FC thresholds
+
+Number of significant DEGs (adjusted p-value < `padj_cutoff`) per cell type, split into up in transplant vs up in control, at several |log2FC| thresholds. The lowest threshold matches the `logfc.threshold` used in `FindMarkers`.
+
+```{r deg_counts, fig.width=14, fig.height=9}
+lfc_thresholds <- c(0.1, 0.25, 0.5, 1, 1.5)
+
+deg_counts <- lapply(lfc_thresholds, function(lfc){
+  all_degs_wilcox %>%
+    filter(p_val_adj < padj_cutoff, abs(avg_log2FC) > lfc) %>%
+    mutate(direction = ifelse(avg_log2FC > 0, "transplant", "control")) %>%
+    count(group, direction) %>%
+    mutate(lfc_threshold = lfc)
+}) %>%
+  bind_rows() %>%
+  complete(group = unique(all_degs_wilcox$group),
+           direction = c("transplant", "control"),
+           lfc_threshold = lfc_thresholds,
+           fill = list(n = 0)) %>%
+  mutate(direction = factor(direction, levels = c("transplant", "control")),
+         lfc_threshold = factor(paste0("|log2FC| > ", lfc_threshold),
+                                levels = paste0("|log2FC| > ", lfc_thresholds)))
+
+p_deg_counts <- ggplot(deg_counts, aes(x = group, y = n, fill = direction)) +
+  geom_col(colour = "black", linewidth = 0.2) +
+  geom_text(data = filter(deg_counts, n > 0), aes(label = n),
+            position = position_stack(vjust = 0.5), size = 3) +
+  scale_fill_manual(values = sample_cols,
+                    labels = c(transplant = "Up in transplant", control = "Up in control")) +
+  facet_wrap(~ lfc_threshold, scales = "free_y") +
+  labs(x = NULL, y = "Number of DEGs",
+       title = paste0("DEGs per cell type (adj. p < ", padj_cutoff, ")")) +
+  plot_sizing +
+  strip_fix +
+  rotate_x
+
+p_deg_counts
+```
+
+# Compute DEGs with pseudobulk
+
+We have one sample per condition, so there are no biological replicates to aggregate over. Instead, cells within each `SampleName` × cell type combination are randomly split into `n_pseudoreps` pseudo-replicates (we compare 3 and 5), counts are summed per pseudo-replicate, and edgeR quasi-likelihood is run on the pseudobulk profiles (transplant vs control, control as reference).
+
+Caveat: pseudo-replicates only capture cell-to-cell sampling variability, not animal-to-animal variability, so p-values will still be anti-conservative compared with a design using real replicates. Results should be treated as a ranking rather than formal inference.
+
+```{r}
+run_pseudobulk_degs_transplant_ctrl <- function(seurat,
+                                                group,
+                                                n_pseudoreps = 3,
+                                                min_cells_per_rep = 10,
+                                                seed = 1997,
+                                                save_dir = results_path,
+                                                name = project_name){
+  counts <- LayerData(seurat, assay = "RNA", layer = "counts")
+  meta <- seurat@meta.data
+
+  all_results <- lapply(meta[, group] %>% unique(), function(unit){
+    cells_unit <- rownames(meta)[meta[, group] == unit]
+    sample_unit <- factor(meta[cells_unit, "SampleName"], levels = c("control", "transplant"))
+
+    # need enough cells in both samples to form the pseudo-replicates
+    if (!all(table(sample_unit) >= n_pseudoreps * min_cells_per_rep)) return(NULL)
+
+    # randomly assign cells to balanced pseudo-replicates within each sample
+    set.seed(seed)
+    pseudorep <- ave(seq_along(cells_unit), sample_unit,
+                     FUN = function(i) sample(rep_len(seq_len(n_pseudoreps), length(i))))
+    pb_id <- factor(paste(sample_unit, pseudorep, sep = "_"))
+
+    # sum counts per pseudo-replicate
+    pb_counts <- counts[, cells_unit] %*% Matrix::sparse.model.matrix(~ 0 + pb_id)
+    colnames(pb_counts) <- levels(pb_id)
+    pb_counts <- as.matrix(pb_counts)
+
+    condition <- factor(sub("_\\d+$", "", colnames(pb_counts)), levels = c("control", "transplant"))
+
+    # edgeR quasi-likelihood
+    dge <- edgeR::DGEList(counts = pb_counts, group = condition)
+    dge <- dge[edgeR::filterByExpr(dge, group = condition), , keep.lib.sizes = FALSE]
+    dge <- edgeR::normLibSizes(dge)
+    design <- model.matrix(~ condition)
+    dge <- edgeR::estimateDisp(dge, design)
+    fit <- edgeR::glmQLFit(dge, design)
+    qlf <- edgeR::glmQLFTest(fit, coef = "conditiontransplant")
+
+    edgeR::topTags(qlf, n = Inf)$table %>%
+      rownames_to_column("Gene") %>%
+      dplyr::rename(avg_log2FC = logFC, p_val = PValue, p_val_adj = FDR) %>%
+      mutate(group = unit)
+  }) %>% bind_rows()
+
+  file_name <- sprintf("%s/%s_pseudobulk_edgeR_DEG_transplantVSctrl_%s_%dreps.csv",
+                       save_dir, name, group, n_pseudoreps)
+  write.csv(file = file_name, x = all_results, row.names = F)
+
+  return(all_results)
+}
+```
+
+We run the pseudobulk test with 3 and 5 pseudo-replicates per condition to see how sensitive the results are to this choice. With 5 pseudo-replicates, a cell type needs at least 50 cells per sample (vs 30 for 3), so smaller cell types may drop out.
+
+```{r}
+n_pseudoreps_to_test <- c(3, 5)
+
+all_degs_pb <- lapply(n_pseudoreps_to_test, function(k){
+  run_pseudobulk_degs_transplant_ctrl(seurat = Level_02_seuratObject,
+                                      group = "level_02_cell_type",
+                                      n_pseudoreps = k) %>%
+    mutate(n_reps = k)
+}) %>%
+  bind_rows() %>%
+  mutate(n_reps = factor(paste0(n_reps, " pseudo-reps"),
+                         levels = paste0(n_pseudoreps_to_test, " pseudo-reps")))
+```
+
+## P-value distributions
+
+```{r pval_distributions_pb, fig.width=16, fig.height=8}
+n_genes_pb <- all_degs_pb %>%
+  count(n_reps, group, name = "n_genes")
+
+p_pval_hist_pb <- all_degs_pb %>%
+  ggplot(aes(x = p_val)) +
+  geom_histogram(breaks = seq(0, 1, by = 0.05), fill = "grey60", colour = "black") +
+  geom_text(data = n_genes_pb, aes(x = 0.5, y = Inf, label = paste0("n = ", n_genes)),
+            vjust = 1.5, size = 4, inherit.aes = FALSE) +
+  facet_grid(n_reps ~ group, scales = "free_y") +
+  labs(x = "Raw p-value", y = "Number of genes",
+       title = "Pseudobulk edgeR p-value distributions (transplant vs control)") +
+  plot_sizing +
+  strip_fix
+
+p_pval_hist_pb
+```
+
+## Volcano plots
+
+Same thresholds as for the Wilcoxon results (`padj_cutoff`, `lfc_cutoff`).
+
+```{r volcano_plots_pb, fig.width=18, fig.height=10}
+volcano_df_pb <- all_degs_pb %>%
+  mutate(p_val_adj_capped = pmax(p_val_adj, 1e-300),
+         direction = case_when(
+           p_val_adj < padj_cutoff & avg_log2FC >  lfc_cutoff ~ "transplant",
+           p_val_adj < padj_cutoff & avg_log2FC < -lfc_cutoff ~ "control",
+           TRUE ~ "ns"),
+         direction = factor(direction, levels = c("transplant", "control", "ns")))
+
+top_labels_pb <- volcano_df_pb %>%
+  filter(direction != "ns") %>%
+  group_by(n_reps, group) %>%
+  slice_min(p_val_adj, n = 10, with_ties = FALSE) %>%
+  ungroup()
+
+p_volcano_pb <- ggplot(volcano_df_pb, aes(x = avg_log2FC, y = -log10(p_val_adj_capped), colour = direction)) +
+  geom_point(size = 1, alpha = 0.7) +
+  geom_vline(xintercept = c(-lfc_cutoff, lfc_cutoff), linetype = "dashed", colour = "grey40") +
+  geom_hline(yintercept = -log10(padj_cutoff), linetype = "dashed", colour = "grey40") +
+  ggrepel::geom_text_repel(data = top_labels_pb, aes(label = Gene),
+                           size = 3, max.overlaps = Inf, show.legend = FALSE) +
+  scale_colour_manual(values = c(sample_cols, ns = "grey75"),
+                      labels = c(transplant = "Up in transplant", control = "Up in control", ns = "Not significant"),
+                      drop = FALSE) +
+  facet_grid(n_reps ~ group, scales = "free") +
+  labs(x = "log2FC (transplant / control)", y = "-log10 FDR",
+       title = "Pseudobulk edgeR DEGs: transplant vs control") +
+  plot_sizing +
+  strip_fix
+
+p_volcano_pb
+```
+
+## DEG counts across log2FC thresholds
+
+```{r deg_counts_pb, fig.width=16, fig.height=9}
+deg_counts_pb <- lapply(lfc_thresholds, function(lfc){
+  all_degs_pb %>%
+    filter(p_val_adj < padj_cutoff, abs(avg_log2FC) > lfc) %>%
+    mutate(direction = ifelse(avg_log2FC > 0, "transplant", "control")) %>%
+    count(n_reps, group, direction) %>%
+    mutate(lfc_threshold = lfc)
+}) %>%
+  bind_rows() %>%
+  complete(n_reps, 
+           group = unique(all_degs_pb$group),
+           direction = c("transplant", "control"),
+           lfc_threshold = lfc_thresholds,
+           fill = list(n = 0)) %>%
+  mutate(direction = factor(direction, levels = c("transplant", "control")),
+         lfc_threshold = factor(paste0("|log2FC| > ", lfc_threshold),
+                                levels = paste0("|log2FC| > ", lfc_thresholds)))
+
+p_deg_counts_pb <- ggplot(deg_counts_pb, aes(x = group, y = n, fill = direction)) +
+  geom_col(colour = "black", linewidth = 0.2) +
+  geom_text(data = filter(deg_counts_pb, n > 0), aes(label = n),
+            position = position_stack(vjust = 0.5), size = 3) +
+  scale_fill_manual(values = sample_cols,
+                    labels = c(transplant = "Up in transplant", control = "Up in control")) +
+  facet_grid(n_reps ~ lfc_threshold, scales = "free_y") +
+  labs(x = NULL, y = "Number of DEGs",
+       title = paste0("Pseudobulk DEGs per cell type (FDR < ", padj_cutoff, ")")) +
+  plot_sizing +
+  strip_fix +
+  rotate_x
+
+p_deg_counts_pb
+```
+
+## Overlap between Wilcoxon and pseudobulk (3 and 5 pseudo-replicates)
+
+For each cell type, an UpSet plot of the significant DEGs (adjusted p / FDR < `padj_cutoff`, |log2FC| > `lfc_cutoff`) from the Wilcoxon test and the two pseudobulk runs. A gene counts as shared if it is significant in each method, regardless of direction. Cell types with DEGs in fewer than two methods are skipped.
+
+```{r deg_overlap_upset, fig.width=9, fig.height=5, results="asis"}
+sig_all <- bind_rows(
+  volcano_df %>%
+    filter(direction != "ns") %>%
+    transmute(method = "Wilcoxon", group, Gene),
+  volcano_df_pb %>%
+    filter(direction != "ns") %>%
+    transmute(method = paste0("PB ", sub(" pseudo-reps", "", n_reps)), group, Gene)
+) %>%
+  distinct()
+
+method_order <- c("Wilcoxon", paste0("PB ", n_pseudoreps_to_test))
+
+for (unit in sort(unique(all_degs_wilcox$group))) {
+  gene_sets <- lapply(setNames(method_order, method_order), function(m){
+    sig_all %>% filter(group == unit, method == m) %>% pull(Gene)
+  })
+  gene_sets <- gene_sets[lengths(gene_sets) > 0]
+
+  cat("\n\n### ", unit, "\n\n")
+
+  if (length(gene_sets) < 2) {
+    cat("DEGs found in fewer than two methods: ",
+        paste0(names(gene_sets), " (", lengths(gene_sets), ")", collapse = ", "), "\n\n")
+    next
+  }
+
+  print(UpSetR::upset(UpSetR::fromList(gene_sets),
+                      sets = rev(names(gene_sets)),
+                      keep.order = TRUE,
+                      order.by = "freq",
+                      main.bar.color = "grey30",
+                      sets.bar.color = "grey60",
+                      mainbar.y.label = "DEGs in intersection",
+                      sets.x.label = "DEGs per method",
+                      text.scale = 1.5))
+  # UpSetR has no title argument, so draw it on top with grid
+  grid::grid.text(paste0(unit, ": DEG overlap"), x = 0.65, y = 0.97,
+                  gp = grid::gpar(fontsize = 16, fontface = "bold"))
+}
+```
+Its very unusual to have pseudobulking give us more hits, usually the false discovery rate is very inflated in wilcox. In this case, because the way we aggregate the samples is not meaningful, its better to stick to wilcox and accept its limitations.
+
+# DEG tables{.tabset}
+
+Interactive tables of DEG results, pre-filtered to adjusted p-value < `padj_cutoff` (0.05; change via the `padj_max` argument of `make_deg_table`). Use the boxes under each column header to filter: cell type has a dropdown, and numeric columns take a range (e.g. drag the slider or type `0 ... 0.05`). The buttons above each table copy or download the currently filtered rows.
+
+```{r deg_table_function}
+make_deg_table <- function(df, caption, padj_max = padj_cutoff){
+  df %>%
+    filter(p_val_adj < padj_max) %>%
+    mutate(group = factor(group)) %>%
+    dplyr::relocate(group, Gene, avg_log2FC, p_val, p_val_adj) %>%
+    dplyr::rename(cell_type = group) %>%
+    DT::datatable(caption = paste0(caption, " | adj. p < ", padj_max),
+                  filter = "top",
+                  rownames = FALSE,
+                  extensions = "Buttons",
+                  options = list(pageLength = 25,
+                                 scrollX = TRUE,
+                                 order = list(list(4, "asc")),  # sort by p_val_adj
+                                 dom = "Bfrtip",
+                                 buttons = c("copy", "csv", "excel"))) %>%
+    DT::formatSignif(columns = intersect(c("avg_log2FC", "p_val", "p_val_adj", "logCPM", "F"), colnames(df)),
+                     digits = 3)
+}
+```
+
+## Wilcoxon
+
+```{r deg_table_wilcox}
+make_deg_table(all_degs_wilcox,
+               caption = "Wilcoxon DEGs: transplant vs control (positive log2FC = higher in transplant)")
+```
+
+## Pseudobulk, 3 pseudo-replicates
+
+```{r deg_table_pb3}
+all_degs_pb %>%
+  filter(n_reps == "3 pseudo-reps") %>%
+  dplyr::select(-n_reps) %>%
+  make_deg_table(caption = "Pseudobulk edgeR DEGs, 3 pseudo-reps: transplant vs control (positive log2FC = higher in transplant)")
+```
+
+## Pseudobulk, 5 pseudo-replicates
+
+```{r deg_table_pb5}
+all_degs_pb %>%
+  filter(n_reps == "5 pseudo-reps") %>%
+  dplyr::select(-n_reps) %>%
+  make_deg_table(caption = "Pseudobulk edgeR DEGs, 5 pseudo-reps: transplant vs control (positive log2FC = higher in transplant)")
+```
+
+
+# Top DEGs per cell type {.tabset}
+
+For each cell type, the top 15 Wilcoxon DEGs (adj. p < `padj_cutoff`, |log2FC| > `lfc_cutoff`; ranked by adjusted p-value, ties broken by |log2FC|) shown as log-normalised expression in transplant vs control cells of that cell type. Genes are ordered by log2FC (up in transplant first). Labels give BH-adjusted p-value stars and log2FC from the Wilcoxon test.
+
+```{r top_degs_per_celltype, results="asis", fig.width=16, fig.height=10}
+top_n_degs <- 15
+
+for (unit in sort(unique(all_degs_wilcox$group))) {
+  cat("\n\n## ", unit, "\n\n")
+
+  top_degs <- all_degs_wilcox %>%
+    filter(group == unit, p_val_adj < padj_cutoff, abs(avg_log2FC) > lfc_cutoff) %>%
+    arrange(p_val_adj, desc(abs(avg_log2FC))) %>%
+    slice_head(n = top_n_degs) %>%
+    arrange(desc(avg_log2FC)) %>%
+    mutate(signif = case_when(p_val_adj < 1e-4 ~ "****",
+                              p_val_adj < 1e-3 ~ "***",
+                              p_val_adj < 0.01 ~ "**",
+                              TRUE ~ "*"),
+           label = sprintf("%s  log2FC %+.2f", signif, avg_log2FC))
+
+  if (nrow(top_degs) == 0) {
+    cat("No significant DEGs in this cell type.\n\n")
+    next
+  }
+
+  print(knitr::kable(top_degs %>%
+                       dplyr::select(Gene, avg_log2FC, pct.1, pct.2, p_val, p_val_adj) %>%
+                       mutate(across(c(avg_log2FC, p_val, p_val_adj), ~ signif(.x, 3))),
+                     caption = sprintf("%s: top %d DEGs (pct.1 = transplant, pct.2 = control)", unit, nrow(top_degs))))
+  cat("\n\n")
+
+  cells_unit <- colnames(Level_02_seuratObject)[Level_02_seuratObject$level_02_cell_type == unit]
+  expr <- FetchData(Level_02_seuratObject, vars = c(top_degs$Gene, "SampleName"),
+                    cells = cells_unit, layer = "data") %>%
+    pivot_longer(all_of(top_degs$Gene), names_to = "Gene", values_to = "expression") %>%
+    mutate(Gene = factor(Gene, levels = top_degs$Gene),
+           SampleName = factor(SampleName, levels = c("transplant", "control")))
+
+  p <- ggplot(expr, aes(x = SampleName, y = expression, fill = SampleName)) +
+    geom_violin(scale = "width", trim = TRUE) +
+    geom_boxplot(width = 0.15, outlier.shape = NA, fill = "white") +
+    geom_text(data = top_degs %>% mutate(Gene = factor(Gene, levels = top_degs$Gene)),
+              aes(x = 1.5, y = Inf, label = label), inherit.aes = FALSE,
+              vjust = 1.5, size = 5.5) +
+    scale_y_continuous(expand = expansion(mult = c(0.02, 0.2))) +
+    scale_fill_manual(values = sample_cols) +
+    facet_wrap(~ Gene, scales = "free_y", ncol = 5) +
+    labs(x = NULL, y = "Log-normalised expression",
+         title = sprintf("%s: top %d DEGs, transplant vs control", unit, nrow(top_degs))) +
+    plot_sizing +
+    strip_fix +
+    theme(legend.position = "none", strip.text = element_text(size = 16, face = "bold.italic"))
+
+  print(p)
+  cat("\n\n")
+}
+```
+
+# Top DEGs per cell type, ranked by log2FC {.tabset}
+
+Same as above, but the top 15 significant Wilcoxon DEGs (adj. p < `padj_cutoff`, |log2FC| > `lfc_cutoff`) are chosen by |log2FC| instead of adjusted p-value (ties broken by adjusted p-value). Genes are ordered by log2FC (up in transplant first). Labels give BH-adjusted p-value stars and log2FC from the Wilcoxon test.
+
+```{r top_degs_by_lfc_per_celltype, results="asis", fig.width=16, fig.height=10}
+for (unit in sort(unique(all_degs_wilcox$group))) {
+  cat("\n\n## ", unit, "\n\n")
+
+  top_degs <- all_degs_wilcox %>%
+    filter(group == unit, p_val_adj < padj_cutoff, abs(avg_log2FC) > lfc_cutoff) %>%
+    arrange(desc(abs(avg_log2FC)), p_val_adj) %>%
+    slice_head(n = top_n_degs) %>%
+    arrange(desc(avg_log2FC)) %>%
+    mutate(signif = case_when(p_val_adj < 1e-4 ~ "****",
+                              p_val_adj < 1e-3 ~ "***",
+                              p_val_adj < 0.01 ~ "**",
+                              TRUE ~ "*"),
+           label = sprintf("%s  log2FC %+.2f", signif, avg_log2FC))
+
+  if (nrow(top_degs) == 0) {
+    cat("No significant DEGs in this cell type.\n\n")
+    next
+  }
+
+  print(knitr::kable(top_degs %>%
+                       dplyr::select(Gene, avg_log2FC, pct.1, pct.2, p_val, p_val_adj) %>%
+                       mutate(across(c(avg_log2FC, p_val, p_val_adj), ~ signif(.x, 3))),
+                     caption = sprintf("%s: top %d DEGs by |log2FC| (pct.1 = transplant, pct.2 = control)", unit, nrow(top_degs))))
+  cat("\n\n")
+
+  cells_unit <- colnames(Level_02_seuratObject)[Level_02_seuratObject$level_02_cell_type == unit]
+  expr <- FetchData(Level_02_seuratObject, vars = c(top_degs$Gene, "SampleName"),
+                    cells = cells_unit, layer = "data") %>%
+    pivot_longer(all_of(top_degs$Gene), names_to = "Gene", values_to = "expression") %>%
+    mutate(Gene = factor(Gene, levels = top_degs$Gene),
+           SampleName = factor(SampleName, levels = c("transplant", "control")))
+
+  p <- ggplot(expr, aes(x = SampleName, y = expression, fill = SampleName)) +
+    geom_violin(scale = "width", trim = TRUE) +
+    geom_boxplot(width = 0.15, outlier.shape = NA, fill = "white") +
+    geom_text(data = top_degs %>% mutate(Gene = factor(Gene, levels = top_degs$Gene)),
+              aes(x = 1.5, y = Inf, label = label), inherit.aes = FALSE,
+              vjust = 1.5, size = 5.5) +
+    scale_y_continuous(expand = expansion(mult = c(0.02, 0.2))) +
+    scale_fill_manual(values = sample_cols) +
+    facet_wrap(~ Gene, scales = "free_y", ncol = 5) +
+    labs(x = NULL, y = "Log-normalised expression",
+         title = sprintf("%s: top %d DEGs by |log2FC|, transplant vs control", unit, nrow(top_degs))) +
+    plot_sizing +
+    strip_fix +
+    theme(legend.position = "none", strip.text = element_text(size = 16, face = "bold.italic"))
+
+  print(p)
+  cat("\n\n")
+}
+```
+
+# Gene set enrichment analysis
+
+Two complementary approaches on the transplant vs control results, per cell type, run on both DEG results:
+
+- **Pseudobulk** edgeR with 3 pseudo-replicates (`all_degs_pb`): edgeR tests all expressed genes, so the gene ranking and ORA background are complete.
+- **Wilcoxon** (`all_degs_wilcox`): `FindMarkers` only returns genes passing its `min.pct` / `logfc.threshold` filters, so the ranking and background are restricted to those genes. Gene sets made up mostly of lowly expressed or unchanged genes are under-represented, which can bias GSEA. Treat these results as a cross-check of the pseudobulk ones.
+
+- **GSEA (fgsea):** all tested genes ranked by sign(log2FC) × -log10(p-value). Positive NES = gene set enriched in transplant, negative = enriched in control.
+- **Over-representation analysis (clusterProfiler `enricher`):** significant DEGs (FDR < `padj_cutoff`, |log2FC| > `lfc_cutoff`), split into up in transplant and up in control, tested against a background of genes expressed in that cell type (see below).
+
+Gene sets: MSigDB Hallmark and GO Biological Process, mapped to zebrafish orthologs by `msigdbr`. Sets with 15-500 genes are tested.
+
+## Gene sets
+
+```{r gsea_gene_sets}
+gsea_collections <- list(
+  Hallmark = msigdbr::msigdbr(species = "Danio rerio", collection = "H"),
+  GO_BP    = msigdbr::msigdbr(species = "Danio rerio", collection = "C5", subcollection = "GO:BP")
+)
+
+# list format for fgsea, term-to-gene table for clusterProfiler
+gsea_pathways <- lapply(gsea_collections, function(df) lapply(split(df$gene_symbol, df$gs_name), unique))
+gsea_term2gene <- lapply(gsea_collections, function(df) dplyr::distinct(df, gs_name, gene_symbol))
+
+lengths(gsea_pathways)
+
+gsea_inputs <- list(
+  Pseudobulk = all_degs_pb %>%
+    filter(n_reps == "3 pseudo-reps") %>%
+    dplyr::select(-n_reps),
+  Wilcoxon = all_degs_wilcox
+)
+
+gsea_set_size <- c(min = 15, max = 500)
+```
+
+## GSEA
+
+```{r gsea_run}
+run_fgsea_per_celltype <- function(degs, pathways, min_size = gsea_set_size[["min"]],
+                                   max_size = gsea_set_size[["max"]], seed = 1997){
+  lapply(unique(degs$group), function(unit){
+    d <- degs %>%
+      filter(group == unit) %>%
+      mutate(rank_stat = sign(avg_log2FC) * -log10(pmax(p_val, 1e-300))) %>%
+      arrange(desc(rank_stat)) %>%
+      distinct(Gene, .keep_all = TRUE)
+    stats <- setNames(d$rank_stat, d$Gene)
+
+    set.seed(seed)
+    fgsea::fgsea(pathways = pathways, stats = stats, minSize = min_size, maxSize = max_size) %>%
+      as_tibble() %>%
+      mutate(group = unit)
+  }) %>% bind_rows()
+}
+
+# results nested as gsea_results[[DEG input]][[gene set collection]]
+gsea_results <- lapply(gsea_inputs, function(degs){
+  lapply(gsea_pathways, function(pw) run_fgsea_per_celltype(degs, pw))
+})
+
+# number of significant gene sets per DEG input, collection, cell type and direction
+lapply(gsea_results, function(by_collection){
+  lapply(by_collection, function(res){
+    res %>%
+      filter(padj < padj_cutoff) %>%
+      mutate(direction = ifelse(NES > 0, "up in transplant", "up in control")) %>%
+      count(group, direction) %>%
+      pivot_wider(names_from = direction, values_from = n, values_fill = 0)
+  })
+})
+```
+
+```{r gsea_plot_function}
+clean_geneset_names <- function(x, width = 60){
+  x %>%
+    str_remove("^(HALLMARK|GOBP)_") %>%
+    str_replace_all("_", " ") %>%
+    str_to_sentence() %>%
+    str_trunc(width)
+}
+
+plot_gsea_dot <- function(res, title, top_n = 15, padj_max = padj_cutoff){
+  top_sets <- res %>%
+    filter(padj < padj_max) %>%
+    group_by(group) %>%
+    slice_min(padj, n = top_n, with_ties = FALSE) %>%
+    pull(pathway) %>%
+    unique()
+
+  if (length(top_sets) == 0) {
+    message("No gene sets with padj < ", padj_max)
+    return(invisible(NULL))
+  }
+
+  res %>%
+    filter(pathway %in% top_sets) %>%
+    mutate(label = clean_geneset_names(pathway),
+           label = fct_reorder(label, NES, .fun = mean),
+           sig = padj < padj_max) %>%
+    ggplot(aes(x = group, y = label)) +
+    geom_point(aes(fill = NES, size = -log10(padj), colour = sig), shape = 21, stroke = 0.8) +
+    scale_fill_gradient2(low = unname(sample_cols["control"]), mid = "white",
+                         high = unname(sample_cols["transplant"]), midpoint = 0) +
+    scale_colour_manual(values = c(`TRUE` = "black", `FALSE` = "transparent"),
+                        name = paste0("padj < ", padj_max)) +
+    labs(x = NULL, y = NULL, title = title,
+         subtitle = sprintf("Top %d gene sets per cell type; NES > 0 = enriched in transplant", top_n)) +
+    theme_bw() +
+    theme(axis.text = element_text(colour = "black", size = 11),
+          plot.title = element_text(size = 16, face = "bold")) +
+    rotate_x
+}
+```
+
+```{r gsea_plot_hallmark, fig.width=10, fig.height=12}
+for (inp in names(gsea_results)) {
+  p <- plot_gsea_dot(gsea_results[[inp]]$Hallmark, title = paste0("GSEA: Hallmark (", inp, ")"), top_n = 15)
+  if (!is.null(p)) print(p)
+}
+```
+
+```{r gsea_plot_gobp, fig.width=12, fig.height=18}
+for (inp in names(gsea_results)) {
+  p <- plot_gsea_dot(gsea_results[[inp]]$GO_BP, title = paste0("GSEA: GO Biological Process (", inp, ")"), top_n = 15)
+  if (!is.null(p)) print(p)
+}
+```
+
+## Over-representation analysis
+
+The background (universe) for each cell type is the set of genes that could have been called as DEGs there:
+
+- **Pseudobulk:** genes tested by edgeR in that cell type (passed `filterByExpr`).
+- **Wilcoxon:** genes detected (count > 0) in at least 25% of cells in either sample within that cell type. This matches the `min.pct = 0.25` filter of `FindMarkers`, but without its `logfc.threshold` filter, which would otherwise drop unchanged genes from the background.
+
+```{r ora_wilcox_background}
+compute_expressed_genes <- function(seurat, group, min_pct = 0.25, sample_col = "SampleName"){
+  counts <- LayerData(seurat, assay = "RNA", layer = "counts")
+  meta <- seurat@meta.data
+
+  units <- unique(meta[, group])
+  setNames(lapply(units, function(unit){
+    pct_per_sample <- sapply(unique(meta[, sample_col]), function(smp){
+      cells <- rownames(meta)[meta[, group] == unit & meta[, sample_col] == smp]
+      Matrix::rowMeans(counts[, cells, drop = FALSE] > 0)
+    })
+    rownames(counts)[apply(pct_per_sample, 1, max) >= min_pct]
+  }), units)
+}
+
+wilcox_universes <- compute_expressed_genes(Level_02_seuratObject, group = "level_02_cell_type", min_pct = 0.25)
+
+# background size per cell type: expression-based vs genes returned by FindMarkers
+tibble(cell_type = names(wilcox_universes),
+       expressed_background = lengths(wilcox_universes)) %>%
+  left_join(all_degs_wilcox %>% count(group, name = "findmarkers_genes"),
+            by = c("cell_type" = "group"))
+
+ora_universes <- list(Pseudobulk = NULL, Wilcoxon = wilcox_universes)
+```
+
+```{r ora_run}
+run_ora_per_celltype <- function(degs, term2gene, universes = NULL,
+                                 padj_max = padj_cutoff, lfc_min = lfc_cutoff,
+                                 min_size = gsea_set_size[["min"]], max_size = gsea_set_size[["max"]],
+                                 min_genes = 5){
+  lapply(unique(degs$group), function(unit){
+    d <- degs %>% filter(group == unit)
+    # background: supplied per cell type, otherwise all genes tested in that cell type
+    universe <- if (is.null(universes)) unique(d$Gene) else union(universes[[unit]], d$Gene)
+    gene_lists <- list(
+      transplant = d %>% filter(p_val_adj < padj_max, avg_log2FC >  lfc_min) %>% pull(Gene),
+      control    = d %>% filter(p_val_adj < padj_max, avg_log2FC < -lfc_min) %>% pull(Gene)
+    )
+
+    lapply(names(gene_lists), function(direction){
+      genes <- unique(gene_lists[[direction]])
+      if (length(genes) < min_genes) return(NULL)
+
+      res <- clusterProfiler::enricher(gene = genes,
+                                       universe = universe,
+                                       TERM2GENE = term2gene,
+                                       minGSSize = min_size,
+                                       maxGSSize = max_size,
+                                       pAdjustMethod = "BH",
+                                       pvalueCutoff = 1,
+                                       qvalueCutoff = 1)
+      if (is.null(res)) return(NULL)
+
+      as_tibble(res@result) %>%
+        mutate(group = unit, direction = direction, n_input = length(genes))
+    }) %>% bind_rows()
+  }) %>% bind_rows()
+}
+
+# results nested as ora_results[[DEG input]][[gene set collection]]
+ora_results <- lapply(names(gsea_inputs), function(inp){
+  lapply(gsea_term2gene, function(t2g){
+    run_ora_per_celltype(gsea_inputs[[inp]], t2g, universes = ora_universes[[inp]])
+  })
+}) %>% setNames(names(gsea_inputs))
+
+# number of significant gene sets per DEG input, collection, cell type and direction
+lapply(ora_results, function(by_collection){
+  lapply(by_collection, function(res){
+    if (nrow(res) == 0) return(res)
+    res %>%
+      filter(p.adjust < padj_cutoff) %>%
+      count(group, direction) %>%
+      pivot_wider(names_from = direction, values_from = n, values_fill = 0)
+  })
+})
+```
+
+```{r ora_plot_function}
+plot_ora_dot <- function(res, title, top_n = 15, padj_max = padj_cutoff){
+  if (nrow(res) == 0) {
+    message("No cell type had enough DEGs for ORA")
+    return(invisible(NULL))
+  }
+
+  top_sets <- res %>%
+    filter(p.adjust < padj_max) %>%
+    group_by(group, direction) %>%
+    slice_min(p.adjust, n = top_n, with_ties = FALSE) %>%
+    ungroup()
+
+  if (nrow(top_sets) == 0) {
+    message("No gene sets with adjusted p < ", padj_max)
+    return(invisible(NULL))
+  }
+
+  top_sets %>%
+    mutate(gene_ratio = Count / n_input,
+           label = fct_reorder(clean_geneset_names(ID), gene_ratio, .fun = max),
+           direction = factor(paste("Up in", direction), levels = c("Up in transplant", "Up in control"))) %>%
+    ggplot(aes(x = group, y = label, size = gene_ratio, colour = -log10(p.adjust))) +
+    geom_point() +
+    scale_colour_viridis_c(option = "plasma") +
+    facet_wrap(~ direction) +
+    labs(x = NULL, y = NULL, size = "Gene ratio", title = title,
+         subtitle = sprintf("Top %d gene sets per cell type and direction (adj. p < %s)", top_n, padj_max)) +
+    theme_bw() +
+    theme(axis.text = element_text(colour = "black", size = 11),
+          plot.title = element_text(size = 16, face = "bold")) +
+    strip_fix +
+    rotate_x
+}
+```
+
+```{r ora_plot_hallmark, fig.width=12, fig.height=10}
+for (inp in names(ora_results)) {
+  p <- plot_ora_dot(ora_results[[inp]]$Hallmark, title = paste0("ORA: Hallmark (", inp, ")"), top_n = 15)
+  if (!is.null(p)) print(p)
+}
+```
+
+```{r ora_plot_gobp, fig.width=14, fig.height=20}
+for (inp in names(ora_results)) {
+  p <- plot_ora_dot(ora_results[[inp]]$GO_BP, title = paste0("ORA: GO Biological Process (", inp, ")"), top_n = 15)
+  if (!is.null(p)) print(p)
+}
+```
+
+## Export enrichment results
+
+Full GSEA and ORA results (all tested gene sets, not only significant ones) are written as CSV files to `output/analysis/level_02`, one file per method, DEG input and gene set collection. GSEA leading-edge genes and ORA overlapping genes are stored as `/`-separated strings.
+
+```{r export_enrichment}
+export_enrichment <- function(results, method, save_dir = results_path, name = project_name){
+  files <- c()
+  for (inp in names(results)) {
+    for (coll in names(results[[inp]])) {
+      res <- results[[inp]][[coll]]
+      if (is.null(res) || nrow(res) == 0) next
+
+      if ("leadingEdge" %in% colnames(res)) {
+        res <- res %>% mutate(leadingEdge = vapply(leadingEdge, paste, character(1), collapse = "/"))
+      }
+      res <- res %>% dplyr::relocate(group)
+
+      file_name <- sprintf("%s/%s_%s_%s_%s_transplantVSctrl.csv", save_dir, name, method, inp, coll)
+      write.csv(res, file = file_name, row.names = FALSE)
+      files <- c(files, file_name)
+    }
+  }
+  basename(files)
+}
+
+export_enrichment(gsea_results, method = "GSEA")
+export_enrichment(ora_results, method = "ORA")
+```
+
+# Mixing metric
+
+## Compute mixing metric
+
+Seurat's `MixingMetric` measures how well transplant and control cells intermix within each cell type. For each cell, it finds the rank of its 5th nearest neighbour from each sample (among its `max.k` nearest neighbours) and takes the median across samples. Low values (towards 5) mean well-mixed; high values (towards `max.k`) mean cells mostly neighbour their own sample.
+
+Per-cell values are added to the Seurat object metadata as `mixing_metric` (with the `max.k` used in `mixing_max_k`; NA for cells in cell types that were not scored). The metric is computed on the same 20 PCs used for clustering in the level 02 pre-processing (the Seurat default is only `dims = 1:2`). Cell types need at least `k` cells in each sample; `max.k` is capped at 300 or the number of cells in the cell type.
+
+```{r mixing_metric}
+mixing_k <- 5
+mixing_dims <- 1:20
+
+mixing_df <- lapply(Level_02_seuratObject$level_02_cell_type %>% unique(), function(x){
+  filtered.seurat <- subset(Level_02_seuratObject,
+                            cells = colnames(Level_02_seuratObject)[Level_02_seuratObject$level_02_cell_type == x])
+  sample_counts <- table(factor(filtered.seurat$SampleName, levels = c("transplant", "control")))
+
+  if (all(sample_counts > mixing_k)) {
+    max_ks <- min(300, ncol(filtered.seurat))
+    tibble(cell = colnames(filtered.seurat),
+           cell_type = x,
+           SampleName = filtered.seurat$SampleName,
+           max_k = max_ks,
+           mixing_metric = MixingMetric(filtered.seurat,
+                                        grouping.var = "SampleName",
+                                        reduction = "pca",
+                                        dims = mixing_dims,
+                                        k = mixing_k,
+                                        max.k = max_ks,
+                                        verbose = FALSE))
+  }
+}) %>% bind_rows()
+
+# add per-cell mixing metric to the Seurat object (NA for cells in cell types that were not scored)
+Level_02_seuratObject <- AddMetaData(Level_02_seuratObject,
+                                     metadata = setNames(mixing_df$mixing_metric, mixing_df$cell),
+                                     col.name = "mixing_metric")
+Level_02_seuratObject <- AddMetaData(Level_02_seuratObject,
+                                     metadata = setNames(mixing_df$max_k, mixing_df$cell),
+                                     col.name = "mixing_max_k")
+summary(Level_02_seuratObject$mixing_metric)
+
+mixing_df %>%
+  group_by(cell_type, max_k) %>%
+  summarise(n_cells = n(), median_mixing = median(mixing_metric), .groups = "drop") %>%
+  arrange(median_mixing)
+```
+
+## Mixing metric plots and statistics
+
+Non-parametric comparison of the per-cell mixing scores between cell types:
+
+- **Overall:** Kruskal-Wallis test, with epsilon-squared effect size (do some cell types mix better than others?).
+- **Versus LEC:** Dunn's post-hoc test comparing each cell type with LEC (reference group). Dunn's z-statistics use the ranks from all cell types; BH adjustment is applied across the comparisons with LEC only.
+
+Caveat: cells are treated as independent observations and there is only one sample per condition, so with many cells even small differences become significant. Look at the medians as much as the p-values. Note also that `max.k` differs for cell types with fewer than 300 cells, which caps their scores lower.
+
+```{r mixing_stats}
+mixing_df <- mixing_df %>%
+  mutate(cell_type = fct_reorder(cell_type, mixing_metric, .fun = median),
+         cell_type = fct_relevel(cell_type, "LEC"))  # LEC first as reference
+
+# overall
+mixing_kruskal <- rstatix::kruskal_test(mixing_df, mixing_metric ~ cell_type)
+mixing_kruskal_eff <- rstatix::kruskal_effsize(mixing_df, mixing_metric ~ cell_type)
+mixing_kruskal
+mixing_kruskal_eff
+
+# each cell type vs LEC
+mixing_dunn <- rstatix::dunn_test(mixing_df, mixing_metric ~ cell_type, p.adjust.method = "none") %>%
+  filter(group1 == "LEC" | group2 == "LEC") %>%
+  mutate(p.adj = p.adjust(p, method = "BH")) %>%
+  rstatix::add_significance(p.col = "p.adj", output.col = "p.adj.signif") %>%
+  rstatix::add_xy_position(x = "cell_type", step.increase = 0.08)
+mixing_dunn %>% dplyr::select(group1, group2, n1, n2, statistic, p, p.adj, p.adj.signif)
+```
+
+```{r mixing_plot_celltype, fig.width=10, fig.height=8}
+ggplot(mixing_df, aes(x = cell_type, y = mixing_metric)) +
+  geom_violin(fill = "grey85", scale = "width", trim = TRUE) +
+  geom_boxplot(width = 0.15, outlier.shape = NA, fill = "white") +
+  stat_pvalue_manual(mixing_dunn, label = "p.adj.signif", tip.length = 0.01, hide.ns = FALSE) +
+  labs(x = NULL, y = "Mixing metric (lower = better mixed)",
+       title = "Mixing of transplant and control cells per cell type",
+       subtitle = sprintf("Kruskal-Wallis p = %s; Dunn's test vs LEC, BH-adjusted",
+                          signif(mixing_kruskal$p, 3))) +
+  plot_sizing +
+  rotate_x
+```
+
+```{r mixing_umap, fig.width=14, fig.height=6}
+mixing_umap_df <- FetchData(Level_02_seuratObject, vars = c("umap_1", "umap_2", "mixing_metric", "SampleName")) %>%
+  mutate(SampleName = factor(SampleName, levels = c("transplant", "control"))) %>%
+  arrange(!is.na(mixing_metric), desc(mixing_metric))  # NA first, then best-mixed (lowest) cells on top
+
+p_mix_all <- ggplot(mixing_umap_df, aes(x = umap_1, y = umap_2, colour = mixing_metric)) +
+  geom_point(size = 0.6) +
+  scale_colour_viridis_c(option = "magma", direction = -1, na.value = "grey85",
+                         name = "Mixing\nmetric") +
+  labs(title = "Mixing metric", subtitle = "lower = better mixed; grey = not scored") +
+  theme_classic()
+
+p_mix_split <- p_mix_all +
+  facet_wrap(~ SampleName) +
+  labs(title = "Mixing metric by sample", subtitle = NULL) +
+  strip_fix
+
+p_mix_all + p_mix_split + plot_layout(widths = c(1, 2), guides = "collect")
+```
+
+
+# Marker genes by sample
+
+# LEC marker genes
+
+LEC markers from the level 02 marker panel (`pre_processing_lymphatic_regeneration_level_02`), shown as log-normalised expression per cell type, split by sample. Labels above each pair give the transplant vs control result from the Wilcoxon DEG table (`all_degs_wilcox`): stars for BH-adjusted p-value, plus the log2FC (positive = higher in transplant). "n.t." means the gene was not tested in that cell type, because it did not pass the `min.pct` / `logfc.threshold` filters of `FindMarkers` (or the cell type was skipped).
+
+```{r lec_markers_data}
+lec_markers <- c("lyve1b", "stab1", "prox1a", "flt4", "tbx1", "cdh6")
+lec_markers_found <- intersect(lec_markers, rownames(Level_02_seuratObject))
+setdiff(lec_markers, lec_markers_found) # markers not found in the object
+
+lec_expr <- FetchData(Level_02_seuratObject,
+                      vars = c(lec_markers_found, "level_02_cell_type", "SampleName"),
+                      layer = "data") %>%
+  pivot_longer(all_of(lec_markers_found), names_to = "Gene", values_to = "expression") %>%
+  mutate(Gene = factor(Gene, levels = lec_markers_found),
+         cell_type = fct_relevel(factor(level_02_cell_type), "LEC"),
+         SampleName = factor(SampleName, levels = c("transplant", "control")))
+
+# Wilcoxon DEG results for the markers, one row per gene x cell type
+lec_deg <- expand_grid(Gene = lec_markers_found, cell_type = levels(lec_expr$cell_type)) %>%
+  left_join(all_degs_wilcox %>%
+              filter(Gene %in% lec_markers_found) %>%
+              dplyr::select(Gene, cell_type = group, avg_log2FC, pct.1, pct.2, p_val, p_val_adj),
+            by = c("Gene", "cell_type")) %>%
+  mutate(signif = case_when(is.na(p_val_adj) ~ "n.t.",
+                            p_val_adj < 1e-4 ~ "****",
+                            p_val_adj < 1e-3 ~ "***",
+                            p_val_adj < 0.01 ~ "**",
+                            p_val_adj < padj_cutoff ~ "*",
+                            TRUE ~ "ns"),
+         label = ifelse(is.na(avg_log2FC), signif,
+                        sprintf("%s\n%+.2f", signif, avg_log2FC)),
+         Gene = factor(Gene, levels = lec_markers_found),
+         cell_type = factor(cell_type, levels = levels(lec_expr$cell_type)))
+
+lec_deg %>% arrange(Gene, cell_type)
+```
+
+```{r lec_markers_violins, fig.width=16, fig.height=12}
+lec_label_pos <- lec_expr %>%
+  group_by(Gene) %>%
+  summarise(y = max(expression) * 1.12, .groups = "drop")
+
+ggplot(lec_expr, aes(x = cell_type, y = expression, fill = SampleName)) +
+  geom_violin(scale = "width", trim = TRUE, position = position_dodge(width = 0.8)) +
+  geom_boxplot(aes(group = interaction(SampleName, cell_type)),
+               width = 0.15, outlier.shape = NA, fill = "white", position = position_dodge(width = 0.8)) +
+  geom_text(data = lec_deg %>% left_join(lec_label_pos, by = "Gene"),
+            aes(x = cell_type, y = y, label = label), inherit.aes = FALSE,
+            size = 3.5, lineheight = 0.9) +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.15))) +
+  scale_fill_manual(values = sample_cols) +
+  facet_wrap(~ Gene, scales = "free_y", ncol = 2) +
+  labs(x = NULL, y = "Log-normalised expression",
+       title = "LEC marker genes",
+       subtitle = "Wilcoxon transplant vs control: BH-adjusted p (stars) and log2FC") +
+  plot_sizing +
+  strip_fix +
+  rotate_x
+```
+
+## LEC marker genes with pseudobulk significance (3 pseudo-replicates)
+
+Same plot, but labels come from the pseudobulk edgeR results with 3 pseudo-replicates (`all_degs_pb`): stars for FDR, plus the log2FC (positive = higher in transplant). "n.t." means the gene was not tested in that cell type, because it was removed by `filterByExpr` or the cell type had fewer than 30 cells in a sample.
+
+```{r lec_markers_pb3_data}
+lec_deg_pb3 <- expand_grid(Gene = lec_markers_found, cell_type = levels(lec_expr$cell_type)) %>%
+  left_join(all_degs_pb %>%
+              filter(n_reps == "3 pseudo-reps", Gene %in% lec_markers_found) %>%
+              dplyr::select(Gene, cell_type = group, avg_log2FC, logCPM, p_val, p_val_adj),
+            by = c("Gene", "cell_type")) %>%
+  mutate(signif = case_when(is.na(p_val_adj) ~ "n.t.",
+                            p_val_adj < 1e-4 ~ "****",
+                            p_val_adj < 1e-3 ~ "***",
+                            p_val_adj < 0.01 ~ "**",
+                            p_val_adj < padj_cutoff ~ "*",
+                            TRUE ~ "ns"),
+         label = ifelse(is.na(avg_log2FC), signif,
+                        sprintf("%s\n%+.2f", signif, avg_log2FC)),
+         Gene = factor(Gene, levels = lec_markers_found),
+         cell_type = factor(cell_type, levels = levels(lec_expr$cell_type)))
+
+lec_deg_pb3 %>% arrange(Gene, cell_type)
+```
+
+```{r lec_markers_violins_pb3, fig.width=16, fig.height=12}
+ggplot(lec_expr, aes(x = cell_type, y = expression, fill = SampleName)) +
+  geom_violin(scale = "width", trim = TRUE, position = position_dodge(width = 0.8)) +
+  geom_boxplot(aes(group = interaction(SampleName, cell_type)),
+               width = 0.15, outlier.shape = NA, fill = "white", position = position_dodge(width = 0.8)) +
+  geom_text(data = lec_deg_pb3 %>% left_join(lec_label_pos, by = "Gene"),
+            aes(x = cell_type, y = y, label = label), inherit.aes = FALSE,
+            size = 3.5, lineheight = 0.9) +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.15))) +
+  scale_fill_manual(values = sample_cols) +
+  facet_wrap(~ Gene, scales = "free_y", ncol = 2) +
+  labs(x = NULL, y = "Log-normalised expression",
+       title = "LEC marker genes",
+       subtitle = "Pseudobulk edgeR (3 pseudo-reps) transplant vs control: FDR (stars) and log2FC") +
+  plot_sizing +
+  strip_fix +
+  rotate_x
+```
+
+
+# Module Scores
+
+Module scores (`AddModuleScore`) for signalling pathway targets and EC identity gene sets.
+
+Gene sets:
+
+- **MAPK, Wnt:** target gene lists from `data/genesets/MAPK_genes.csv` and `Wnt_genes.csv`.
+- **EMBO LEC / VEC:** markers from `data/genesets/EMBO_L2_VECLEC_markers_3_5dpf.RDS` (FindMarkers results for LEC and VEC at 3-5dpf). Genes with adjusted p < 0.05 and log2FC > 1, top 50 by log2FC.
+- **EMBO transient score:** LEC score minus VEC score.
+
+`search = FALSE` because Seurat's gene name search queries the human HGNC database, which does not apply to zebrafish genes.
+
+```{r module_scores}
+add_module_scores <- function(seurat,
+                              gene_sets,
+                              assay = "RNA",
+                              seed = 100,
+                              min_genes = 5,
+                              transient_from = c(lec = "EMBO_LEC_score", vec = "EMBO_VEC_score"),
+                              transient_name = "EMBO_transient_score"){
+  genes_used <- list()
+
+  for (set_name in names(gene_sets)) {
+    genes <- unique(gene_sets[[set_name]])
+    genes_found <- intersect(genes, rownames(seurat))
+    message(sprintf("%s: %d / %d genes found in the object", set_name, length(genes_found), length(genes)))
+
+    if (length(genes_found) < min_genes) {
+      warning(sprintf("%s skipped: fewer than %d genes found", set_name, min_genes))
+      next
+    }
+
+    seurat <- AddModuleScore(object = seurat,
+                             features = list(genes_found),
+                             assay = assay,
+                             seed = seed,
+                             name = paste0(set_name, "_"),
+                             search = FALSE)
+    # AddModuleScore appends "1" to the name; drop it
+    colnames(seurat@meta.data)[colnames(seurat@meta.data) == paste0(set_name, "_1")] <- set_name
+    genes_used[[set_name]] <- genes_found
+  }
+
+  # transient score = LEC score - VEC score
+  if (all(transient_from %in% colnames(seurat@meta.data))) {
+    seurat[[transient_name]] <- seurat[[transient_from[["lec"]], drop = TRUE]] -
+      seurat[[transient_from[["vec"]], drop = TRUE]]
+  }
+
+  seurat@misc$module_score_genes <- genes_used
+  return(seurat)
+}
+
+# gene sets
+geneset_dir <- here("data", "genesets")
+embo_markers <- readRDS(file.path(geneset_dir, "EMBO_L2_VECLEC_markers_3_5dpf.RDS"))
+
+top_markers <- function(markers, padj = 0.05, lfc = 1, n = 50){
+  markers %>%
+    rownames_to_column("Gene") %>%
+    filter(p_val_adj < padj, avg_log2FC > lfc) %>%
+    slice_max(avg_log2FC, n = n, with_ties = FALSE) %>%
+    pull(Gene)
+}
+
+module_gene_sets <- list(
+  mapk           = readr::read_csv(file.path(geneset_dir, "MAPK_genes.csv"), show_col_types = FALSE)[[1]],
+  wnt            = readr::read_csv(file.path(geneset_dir, "Wnt_genes.csv"), show_col_types = FALSE)[[1]],
+  EMBO_LEC_score = top_markers(embo_markers$LEC),
+  EMBO_VEC_score = top_markers(embo_markers$VEC)
+)
+
+Level_02_seuratObject <- add_module_scores(Level_02_seuratObject, gene_sets = module_gene_sets)
+
+lengths(Level_02_seuratObject@misc$module_score_genes)
+```
+
+## Module score UMAPs
+
+Colour scale clipped at the 1st and 99th percentile of each score (over all cells), split by sample on the same scale.
+
+```{r module_score_names}
+score_names <- c(names(Level_02_seuratObject@misc$module_score_genes), "EMBO_transient_score")
+score_names <- intersect(score_names, colnames(Level_02_seuratObject@meta.data))
+score_names
+```
+
+```{r module_score_umaps, fig.width=12, fig.height=5}
+for (sc in score_names) {
+  print(
+    FeaturePlot(Level_02_seuratObject, features = sc, reduction = "umap",
+                split.by = "SampleName", min.cutoff = "q1", max.cutoff = "q99",
+                keep.scale = "feature", order = TRUE) +
+      plot_annotation(title = sc)
+  )
+}
+```
+
+## UMAPs - transition scores
+
+LEC and VEC scores coloured from grey to the identity colour, clipped at the 1st and 99th percentile. Cells are plotted in order of score so the highest-scoring cells are on top.
+
+```{r make_genescore_umap}
+make_genescore_umap <- function(seurat,
+                                feature,
+                                colours = c("#d9d9d9", "darkgreen"),
+                                reduction = "umap",
+                                clip = c(0.01, 0.99),
+                                point_size = 1){
+  md <- FetchData(seurat, vars = feature) %>%
+    cbind(Embeddings(seurat[[reduction]])[, 1:2])
+  colnames(md) <- c("score", "dim_1", "dim_2")
+
+  limits <- quantile(md$score, clip, na.rm = TRUE)
+  md <- md %>%
+    mutate(score = pmin(pmax(score, limits[1]), limits[2])) %>%
+    arrange(score)
+
+  ggplot(md, aes(x = dim_1, y = dim_2, colour = score)) +
+    geom_point(size = point_size) +
+    scale_colour_gradient(low = colours[1], high = colours[2], limits = limits, name = NULL) +
+    labs(x = paste0(reduction, "_1"), y = paste0(reduction, "_2"), title = feature) +
+    theme_classic()
+}
+```
+
+```{r transition_lec_vec_umaps, fig.align='center', fig.height=5, fig.width=10}
+p1 <- make_genescore_umap(seurat = Level_02_seuratObject,
+                          feature = "EMBO_LEC_score",
+                          colours = c("#d9d9d9", "darkgreen"))
+
+p2 <- make_genescore_umap(seurat = Level_02_seuratObject,
+                          feature = "EMBO_VEC_score",
+                          colours = c("#d9d9d9", "#406880"))
+
+p1 + p2 + plot_layout(ncol = 2)
+```
+
+Transition score (LEC score - VEC score) with a diverging scale centred on the midpoint of its range. Cells are plotted in order of distance from the midpoint, so the most LEC-like and VEC-like cells are on top.
+
+```{r transition_score_umap, fig.align='center', fig.height=5, fig.width=7}
+md <- Level_02_seuratObject[[]]
+coords <- Embeddings(Level_02_seuratObject[["umap"]])
+md <- cbind(md, coords)
+
+midpoint <- mean(range(md$EMBO_transient_score))
+
+# Order by absolute difference from the midpoint
+md <- md[order(abs(md$EMBO_transient_score - midpoint)), ]
+
+# plot
+trans_score_legend <- ggplot(md, aes(x = umap_1, y = umap_2, color = EMBO_transient_score)) +
+  geom_point(size = 1) +
+  scale_color_gradient2(low = "#406880", high = "darkgreen", mid = "azure2", midpoint = midpoint) +
+  theme_classic()
+trans_score_legend
+```
+
+## Module scores: transplant vs control per cell type
+
+Wilcoxon rank-sum test of transplant vs control within each cell type, BH-adjusted across cell types within each score. As before, cells are treated as independent observations with one sample per condition, so p-values are anti-conservative; look at the shift in medians as well.
+
+```{r module_score_stats}
+score_df <- FetchData(Level_02_seuratObject, vars = c(score_names, "level_02_cell_type", "SampleName")) %>%
+  pivot_longer(all_of(score_names), names_to = "score", values_to = "value") %>%
+  mutate(score = factor(score, levels = score_names),
+         cell_type = fct_relevel(factor(level_02_cell_type), "LEC"),
+         SampleName = factor(SampleName, levels = c("transplant", "control")))
+
+score_stats <- score_df %>%
+  group_by(score, cell_type) %>%
+  filter(n_distinct(SampleName) == 2) %>%
+  rstatix::wilcox_test(value ~ SampleName) %>%
+  group_by(score) %>%
+  rstatix::adjust_pvalue(method = "BH") %>%
+  rstatix::add_significance(p.col = "p.adj", output.col = "p.adj.signif") %>%
+  ungroup() %>%
+  left_join(score_df %>%
+              group_by(score, cell_type, SampleName) %>%
+              summarise(median = median(value), .groups = "drop") %>%
+              pivot_wider(names_from = SampleName, values_from = median, names_prefix = "median_"),
+            by = c("score", "cell_type"))
+
+score_stats %>% dplyr::select(score, cell_type, n1, n2, statistic, p, p.adj, p.adj.signif, median_transplant, median_control)
+```
+
+```{r module_score_violins, fig.width=16, fig.height=14}
+score_label_pos <- score_df %>%
+  group_by(score) %>%
+  summarise(y.position = max(value) + 0.08 * diff(range(value)), .groups = "drop")
+
+score_stats_plot <- score_stats %>%
+  left_join(score_label_pos, by = "score") %>%
+  mutate(x = as.numeric(factor(cell_type, levels = levels(score_df$cell_type))),
+         xmin = x - 0.2, xmax = x + 0.2)
+
+ggplot(score_df, aes(x = cell_type, y = value, fill = SampleName)) +
+  geom_violin(scale = "width", trim = TRUE, position = position_dodge(width = 0.8)) +
+  geom_boxplot(aes(group = interaction(SampleName, cell_type)),
+               width = 0.15, outlier.shape = NA, fill = "white", position = position_dodge(width = 0.8)) +
+  stat_pvalue_manual(score_stats_plot, label = "p.adj.signif", tip.length = 0.01,
+                     inherit.aes = FALSE, hide.ns = FALSE) +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.1))) +
+  scale_fill_manual(values = sample_cols) +
+  facet_wrap(~ score, scales = "free_y", ncol = 2) +
+  labs(x = NULL, y = "Module score",
+       title = "Module scores per cell type",
+       subtitle = "Wilcoxon transplant vs control, BH-adjusted per score") +
+  plot_sizing +
+  strip_fix +
+  rotate_x
+```
+
+# Export
+
+Save the level 02 object with the analysis results added in this document (mixing metric, module scores incl. transition score, and the genes used for each score in `@misc$module_score_genes`). Saved under a new name so the pre-processed object from `pre_processing_lymphatic_regeneration_level_02` is not overwritten.
+
+```{r export}
+level_02_analysed_file <- here("output", "data", "lymphatic_regeneration_level_02_analysed.qs2")
+qs_save(object = Level_02_seuratObject, file = level_02_analysed_file)
+```

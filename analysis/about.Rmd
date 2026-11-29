@@ -7,4 +7,44 @@ editor_options:
   chunk_output_type: console
 ---
 
-Describe your project.
+This site contains the analysis code and results for:
+
+> **[TODO: paper title]**. [TODO: authors]. *[TODO: journal]* ([TODO: year]). [TODO: DOI]
+
+## Study design
+
+| | Transplant | Control |
+|---|---|---|
+| Stage | 21 dpf | 21 dpf |
+| Animals pooled | 2 | 2 |
+| FACS gate | *-70prox1a:eGFP+*, *lyve1b+* | *-70prox1a:eGFP+* |
+| 10x samples | 1 (`MUT`) | 1 (`WT`) |
+
+Reads were aligned to zebrafish GRCz11 (Ensembl 102) with Cell Ranger [TODO: version].
+
+Because each condition is a single pooled sample, pseudobulk tests use pseudo-replicates (cells randomly split into 3 or 5 groups per sample). These are not biological replicates, so DE results are reported alongside cell-level Wilcoxon tests and should be read as exploratory.
+
+## Data availability
+
+- Raw and processed data: [TODO: GEO / ArrayExpress accession]
+- Code: [TODO: GitHub URL and Zenodo DOI for the release used in the paper]
+
+External gene sets in `data/genesets/`:
+
+- LEC / VEC markers (3–5 dpf): [TODO: citation for EMBO dataset]
+- MAPK and Wnt target genes: [TODO: source]
+- Hallmark and GO BP gene sets: MSigDB via [TODO: msigdbr version], mapped mouse → zebrafish (`geneMap_mmusculus_to_drerio.qs2`, [TODO: source])
+
+## Reproducing the analysis
+
+The project uses [workflowr](https://github.com/workflowr/workflowr) and [renv](https://rstudio.github.io/renv/) (R 4.5.0; package versions in `renv.lock`).
+
+1. Place the Cell Ranger outputs in `data/cellranger/{transplant,control}/` (`filtered_feature_bc_matrix`, `raw_feature_bc_matrix`, `molecule_info.h5`). CellBender outputs (`data/cellbender/`) are only needed for step 1.
+2. In R, from the project root: `renv::restore()`
+3. Build the analyses in the order listed on the [Home](index.html) page, e.g. `workflowr::wflow_build("analysis/pre_processing_lymphatic_regeneration_level_01.Rmd")`.
+
+The random seed is set in `_workflowr.yml` (`20261123`).
+
+## Contact
+
+Michelle Meier, Peter MacCallum Cancer Centre — [TODO: contact / corresponding author]

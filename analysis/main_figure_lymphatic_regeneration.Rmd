@@ -1,0 +1,363 @@
+---
+title: "Make panels for main figure"
+author: "Michelle Meier"
+date: "`r format(Sys.time(), '%d. %B %Y')`"
+output: workflowr::wflow_html
+editor_options:
+  chunk_output_type: inline
+---
+
+## Introduction
+
+This markdown makes the UMAP panels for the main figure, using the analysed level 02 object (endothelial cells only) from [analysis_lymphatic_regeneration_level_02](analysis_lymphatic_regeneration_level_02.html). That object already holds the cell type annotation and the EMBO LEC/VEC module scores.
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center"
+)
+```
+
+## Libraries
+
+```{r libraries}
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(patchwork)
+  library(here)
+  library(Seurat)
+  library(qs2)
+})
+```
+
+## Plotting settings
+
+```{r plotting_settings}
+plot_sizing <- theme_bw() + theme(axis.title = element_text(size = 16),
+                                  axis.text = element_text(size = 14, colour = "black"),
+                                  plot.title = element_text(size = 18),
+                                  legend.text = element_text(size = 14),
+                                  legend.title = element_blank())
+
+plot_sizing_seurat <- theme(axis.title = element_text(size = 16),
+                            axis.text = element_text(size = 14, colour = "black"),
+                            plot.title = element_text(size = 18),
+                            legend.text = element_text(size = 14))
+
+celltype_cols <- c("LEC"             = "#41ab5d",
+                   "BEC"             = "#bcbddc",
+                   "specialised BEC" = "#807dba",
+                   "cycling EC"      = "#fee391",
+                   "fenestrated EC"  = "#cc4c02")
+
+sample_cols <- c(control = "#dbe2c6", transplant = "#657c95")
+
+# diverging developmental / transition score gradient
+transition_cols <- c(low = "#406880", mid = "#F0FFFF", high = "#006400")
+```
+
+## Paths
+
+```{r paths}
+results_path <- here("output", "figures", "main_figure")
+dir.create(results_path, recursive = TRUE, showWarnings = FALSE)
+project_name <- "lymphatic_regeneration_level_02"
+```
+
+## Read data
+
+```{r read_level_02}
+level_02_analysed_file <- here("output", "data", "lymphatic_regeneration_level_02_analysed.qs2")
+
+Level_02_seuratObject <- qs_read(level_02_analysed_file)
+Level_02_seuratObject
+
+# fixed factor order: cell types by lineage, control first
+Level_02_seuratObject$level_02_cell_type <- factor(Level_02_seuratObject$level_02_cell_type,
+                                                   levels = names(celltype_cols))
+Level_02_seuratObject$SampleName <- factor(Level_02_seuratObject$SampleName,
+                                           levels = names(sample_cols))
+
+# check every cell got a level (NA = name not in the palette)
+table(Level_02_seuratObject$level_02_cell_type, useNA = "ifany")
+table(Level_02_seuratObject$SampleName, useNA = "ifany")
+```
+
+# Export helpers
+
+
+```{r save_umap}
+save_umap <- function(plot,
+                      plot_name,
+                      width = 6,
+                      height = 5,
+                      save_dir = results_path,
+                      name = project_name){
+  plot_stripped <- plot + NoAxes() + NoLegend() + labs(title = NULL)
+
+  file_full <- sprintf("%s/%s_umap_%s.pdf", save_dir, name, plot_name)
+  file_stripped <- sprintf("%s/%s_umap_%s_stripped.pdf", save_dir, name, plot_name)
+
+  ggsave(filename = file_full, plot = plot, width = width, height = height, device = "pdf")
+  ggsave(filename = file_stripped, plot = plot_stripped, width = height, height = height, device = "pdf")
+
+  basename(c(file_full, file_stripped))
+}
+```
+
+
+```{r make_dim_umap}
+make_dim_umap <- function(seurat,
+                          group,
+                          colours,
+                          title = group,
+                          reduction = "umap",
+                          point_size = 0.5,
+                          seed = 1997){
+  DimPlot(seurat, reduction = reduction, group.by = group,
+          shuffle = TRUE, seed = seed, pt.size = point_size) +
+    scale_colour_manual(values = colours) +
+    labs(title = title) +
+    plot_sizing_seurat
+}
+```
+
+
+```{r make_transition_umap}
+make_transition_umap <- function(seurat,
+                                 feature,
+                                 colours = transition_cols,
+                                 title = feature,
+                                 reduction = "umap",
+                                 point_size = 0.5){
+  md <- FetchData(seurat, vars = feature) %>%
+    cbind(Embeddings(seurat[[reduction]])[, 1:2])
+  colnames(md) <- c("score", "dim_1", "dim_2")
+
+  midpoint <- mean(range(md$score, na.rm = TRUE))
+
+  md <- md %>% arrange(abs(score - midpoint))
+
+  ggplot(md, aes(x = dim_1, y = dim_2, colour = score)) +
+    geom_point(size = point_size) +
+    scale_colour_gradient2(low = colours[["low"]], mid = colours[["mid"]], high = colours[["high"]],
+                           midpoint = midpoint, name = NULL) +
+    labs(x = paste0(reduction, "_1"), y = paste0(reduction, "_2"), title = title) +
+    theme_classic() +
+    plot_sizing_seurat
+}
+```
+
+# UMAPs
+
+## Cell type
+
+```{r umap_celltype, fig.width=6, fig.height=5}
+umap_celltype <- make_dim_umap(seurat = Level_02_seuratObject,
+                               group = "level_02_cell_type",
+                               colours = celltype_cols,
+                               title = "Level 02 Cell type")
+umap_celltype
+
+save_umap(umap_celltype, plot_name = "celltype", width = 6.5, height = 5)
+```
+
+## Sample
+
+```{r umap_sample, fig.width=6, fig.height=5}
+umap_sample <- make_dim_umap(seurat = Level_02_seuratObject,
+                             group = "SampleName",
+                             colours = sample_cols,
+                             title = "Sample")
+umap_sample
+
+save_umap(umap_sample, plot_name = "SampleName", width = 6.5, height = 5)
+```
+
+## LEC-VEC score
+
+Positive = more LEC-like, negative = more VEC-like.
+
+```{r umap_lec_vec_score, fig.width=6, fig.height=5}
+umap_lec_vec <- make_transition_umap(seurat = Level_02_seuratObject,
+                                     feature = "EMBO_transient_score",
+                                     title = "LEC-VEC score")
+umap_lec_vec
+
+save_umap(umap_lec_vec, plot_name = "LEC_VEC_score", width = 6, height = 5)
+```
+
+# Scatterplots: transplant vs control
+
+Mean expression per gene in LECs only, transplant vs control: All genes detected (count > 0) in at least 10% of LECs (both samples pooled). 
+
+Mean expression is the mean of the log-normalised values (`data` layer) across all LECs in each sample, zeros included. The Spearman correlation between control and transplant means is computed across all plotted genes. The solid line is a linear fit (`lm`) with its 95% confidence band, for visual guidance; the dashed line is y = x.
+
+## Setup
+
+```{r lec_genes}
+lec_score_genes <- Level_02_seuratObject@misc$module_score_genes$EMBO_LEC_score
+lec_markers <- c("lyve1b", "stab1", "mrc1a", "prox1a", "flt4", "tbx1", "cdh6")
+
+lec_genes <- tibble(Gene = union(lec_score_genes, lec_markers)) %>%
+  mutate(gene_set = ifelse(Gene %in% lec_markers, "LEC marker", "LEC score gene")) %>%
+  filter(Gene %in% rownames(Level_02_seuratObject))
+
+```
+
+```{r lec_gene_means}
+lec_cells <- colnames(Level_02_seuratObject)[Level_02_seuratObject$level_02_cell_type == "LEC"]
+table(Level_02_seuratObject$SampleName[lec_cells])
+
+lec_gene_means <- FetchData(Level_02_seuratObject, vars = c(lec_genes$Gene, "SampleName"),
+                            cells = lec_cells, layer = "data") %>%
+  pivot_longer(all_of(lec_genes$Gene), names_to = "Gene", values_to = "expression") %>%
+  group_by(Gene, SampleName) %>%
+  summarise(mean_expression = mean(expression), .groups = "drop") %>%
+  pivot_wider(names_from = SampleName, values_from = mean_expression) %>%
+  left_join(lec_genes, by = "Gene") %>%
+  mutate(diff = transplant - control,
+         gene_set = factor(gene_set, levels = c("LEC score gene", "LEC marker"))) %>%
+  arrange(desc(diff))
+
+write.csv(lec_gene_means,
+          file = sprintf("%s/%s_LEC_gene_mean_expression_LECs_transplantVSctrl.csv", results_path, project_name),
+          row.names = FALSE)
+```
+
+`make_mean_scatter` draws transplant vs control mean expression per gene: dashed y = x line, linear fit with 95% confidence band, Spearman correlation in the top-left corner. Genes with `gene_set == "LEC marker"` are coloured green, labelled and shown in the legend; all other genes are grey.
+
+```{r make_mean_scatter}
+# plotmath label: italic rho and p, p in scientific notation as "a x 10^b"
+format_p_plotmath <- function(p){
+  if (p < .Machine$double.eps) return("italic(p) < 2.2 %*% 10^-16")
+  if (p >= 0.001) return(sprintf('italic(p) == "%s"', signif(p, 2)))
+  p <- signif(p, 2)  # round first so the mantissa never shows as 10.0
+  p_exp <- floor(log10(p))
+  sprintf('italic(p) == "%.1f" %%*%% 10^%d', p / 10^p_exp, p_exp)
+}
+
+make_mean_scatter <- function(df,
+                              title,
+                              point_size = 2.5,
+                              point_alpha = 1,
+                              marker_size = 2.5){
+  df <- df %>% mutate(is_marker = factor(gene_set == "LEC marker", levels = c(FALSE, TRUE)))
+
+  axis_max <- max(c(df$control, df$transplant)) * 1.05
+
+  cor_res <- cor.test(df$control, df$transplant, method = "spearman", exact = FALSE)
+  print(cor_res)
+  cor_label <- sprintf('list(italic(rho) == "%.2f", %s)',
+                       cor_res$estimate, format_p_plotmath(cor_res$p.value))
+
+  ggplot(df, aes(x = control, y = transplant)) +
+    geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey40") +
+    geom_smooth(method = "lm", formula = y ~ x, colour = "black", fill = "grey80", linewidth = 0.8) +
+    geom_point(data = filter(df, is_marker == FALSE), aes(colour = is_marker),
+               size = point_size, alpha = point_alpha) +
+    geom_point(data = filter(df, is_marker == TRUE), aes(colour = is_marker),
+               size = marker_size) +  # markers drawn on top
+    annotate("text", x = 0, y = axis_max, label = cor_label, parse = TRUE,
+             hjust = 0, vjust = 1, size = 5.5) +
+    ggrepel::geom_text_repel(data = filter(df, is_marker == TRUE), aes(label = Gene),
+                             size = 4, fontface = "italic", max.overlaps = Inf,
+                             min.segment.length = 0, show.legend = FALSE) +
+    scale_colour_manual(values = c(`FALSE` = "#969696", `TRUE` = "#005a32"),
+                        breaks = "TRUE", labels = c(`TRUE` = "canonical marker genes")) +
+    coord_equal(xlim = c(0, axis_max), ylim = c(0, axis_max)) +
+    labs(x = "Mean expression, control", y = "Mean expression, transplant",
+         title = title,
+         subtitle = sprintf("Spearman correlation, n = %d genes", nrow(df))) +
+    plot_sizing +
+    theme(plot.subtitle = element_text(size = 14),
+          legend.position = "bottom")
+}
+```
+
+```{r expressed_gene_means_function}
+lec_counts <- LayerData(Level_02_seuratObject, assay = "RNA", layer = "counts")[, lec_cells]
+lec_data <- LayerData(Level_02_seuratObject, assay = "RNA", layer = "data")[, lec_cells]
+lec_sample <- Level_02_seuratObject$SampleName[lec_cells]
+lec_pct_detected <- Matrix::rowMeans(lec_counts > 0)
+
+compute_expressed_gene_means <- function(min_pct,
+                                         save_dir = results_path,
+                                         name = project_name){
+  expressed_genes <- names(lec_pct_detected)[lec_pct_detected >= min_pct]
+  message(sprintf("min_pct %.2f: %d genes", min_pct, length(expressed_genes)))
+  missing_markers <- setdiff(lec_markers, expressed_genes)
+  if (length(missing_markers) > 0) {
+    message("LEC markers below the detection filter: ", paste(missing_markers, collapse = ", "))
+  }
+
+  res <- tibble(
+    Gene       = expressed_genes,
+    pct_LEC    = lec_pct_detected[expressed_genes],
+    control    = Matrix::rowMeans(lec_data[expressed_genes, lec_sample == "control", drop = FALSE]),
+    transplant = Matrix::rowMeans(lec_data[expressed_genes, lec_sample == "transplant", drop = FALSE])
+  ) %>%
+    mutate(gene_set = ifelse(Gene %in% lec_markers, "LEC marker", "other"),
+           diff = transplant - control) %>%
+    arrange(desc(diff))
+
+  write.csv(res,
+            file = sprintf("%s/%s_expressed_gene_mean_expression_LECs_minpct%0.2f_transplantVSctrl.csv",
+                           save_dir, name, min_pct),
+            row.names = FALSE)
+  res
+}
+
+plot_expressed_gene_scatter <- function(df,
+                                        min_pct,
+                                        save_dir = results_path,
+                                        name = project_name){
+  p <- make_mean_scatter(df,
+                         title = sprintf("Genes detected in ≥%d%% of LECs", round(min_pct * 100)),
+                         point_size = 0.8,
+                         point_alpha = 0.4)
+  ggsave(filename = sprintf("%s/%s_scatter_expressed_genes_LECs_minpct%0.2f_transplantVSctrl.pdf",
+                            save_dir, name, min_pct),
+         plot = p, width = 6, height = 6.5, device = "pdf")
+  p
+}
+```
+
+
+```{r expressed_gene_scatter_10, fig.width=6, fig.height=6.5}
+expressed_gene_means_10 <- compute_expressed_gene_means(min_pct = 0.10)
+expressed_gene_means_10
+
+expressed_scatter_10 <- plot_expressed_gene_scatter(expressed_gene_means_10, min_pct = 0.10)
+expressed_scatter_10
+```
+
+
+<details>
+<summary>LEC genes only: scatterplot (Click to expand)</summary>
+
+**LEC genes only:**
+    - **LEC score genes:** the EMBO LEC genes used for `EMBO_LEC_score` in the level 02 analysis (stored in `@misc$module_score_genes`; adj. p < 0.05, log2FC > 1, top 50 by log2FC, found in the object).
+    - **LEC markers:** the LEC marker panel used for the violin plots in the level 02 analysis, very canonical LEC markers
+
+```{r lec_gene_scatter, fig.width=6, fig.height=6.5}
+lec_scatter <- make_mean_scatter(lec_gene_means, title = "LEC genes in LECs")
+lec_scatter
+
+ggsave(filename = sprintf("%s/%s_scatter_LEC_genes_LECs_transplantVSctrl.pdf", results_path, project_name),
+       plot = lec_scatter, width = 6, height = 6.5, device = "pdf")
+```
+
+</details>
+
+
+# Overview
+
+All main figure panels together (full versions), for checking only (not exported).
+
+```{r overview, fig.width=20, fig.height=5}
+umap_celltype + umap_sample + umap_lec_vec + expressed_scatter_10 + plot_layout(ncol = 4) 
+```

@@ -1,0 +1,679 @@
+---
+title: "Make panels for supplementary figure"
+author: "Michelle Meier"
+date: "`r format(Sys.time(), '%d. %B %Y')`"
+output: workflowr::wflow_html
+editor_options:
+  chunk_output_type: inline
+---
+
+## Introduction
+
+This markdown makes the panels for the supplementary figure, using:
+
+- the level 01 object (all cells, QC filtered, high level annotation) from [pre_processing_lymphatic_regeneration_level_01](pre_processing_lymphatic_regeneration_level_01.html)
+- the analysed level 02 object (endothelial cells only, with module scores) from [analysis_lymphatic_regeneration_level_02](analysis_lymphatic_regeneration_level_02.html)
+- the Wilcoxon DEG results (transplant vs control per level 02 cell type) exported by the level 02 analysis
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center"
+)
+```
+
+## Libraries
+
+```{r libraries}
+suppressPackageStartupMessages({
+  library(tidyverse)
+  library(patchwork)
+  library(scales)
+  library(here)
+  library(Seurat)
+  library(ggpubr)
+  library(qs2)
+})
+```
+
+## Plotting settings
+
+```{r plotting_settings}
+plot_sizing <- theme_bw() + theme(axis.title = element_text(size = 16),
+                                  axis.text = element_text(size = 14, colour = "black"),
+                                  plot.title = element_text(size = 18),
+                                  legend.text = element_text(size = 14),
+                                  legend.title = element_blank())
+
+plot_sizing_seurat <- theme(axis.title = element_text(size = 16),
+                            axis.text = element_text(size = 14, colour = "black"),
+                            plot.title = element_text(size = 18),
+                            legend.text = element_text(size = 14))
+
+rotate_x <- theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+
+strip_fix <- theme(strip.background = element_rect(fill = "white"),
+                   strip.text = element_text(size = 14))
+
+# level 01: order as requested for the figure
+celltype_cols_level_01 <- c("LEC"                    = "#41ab5d",
+                            "cycling EC"             = "#fee391",
+                            "BEC"                    = "#bcbddc",
+                            "fenestrated EC"         = "#cc4c02",
+                            "Fibroblast"             = "#b3b3b3",
+                            "Macrophage/Thrombocyte" = "#4d4d4d")
+
+# level 02: same order, specialised BEC follows BEC
+celltype_cols_level_02 <- c("LEC"             = "#41ab5d",
+                            "cycling EC"      = "#fee391",
+                            "BEC"             = "#bcbddc",
+                            "specialised BEC" = "#807dba",
+                            "fenestrated EC"  = "#cc4c02")
+
+sample_cols <- c(control = "#dbe2c6", transplant = "#657c95")
+
+expression_colours <- c("#d9d9d9", "#40004b")
+
+# volcano plot: background, significant, genes of interest
+volcano_cols <- c(ns = "#d9d9d9", sig = "#969696", highlight = "#238b45") # LEC marker genes, one step darker than the LEC green
+```
+
+## Paths and parameters
+
+```{r paths}
+results_path <- here("output", "figures", "supp_figure")
+dir.create(results_path, recursive = TRUE, showWarnings = FALSE)
+project_name_level_01 <- "lymphatic_regeneration_level_01"
+project_name_level_02 <- "lymphatic_regeneration_level_02"
+
+# level 01 clustering resolution used for the annotation
+selected_res_level_01 <- 0.2
+
+# DEG thresholds, same as in the level 02 analysis
+padj_cutoff <- 0.05
+lfc_cutoff <- 0.5
+```
+
+## Read data
+
+```{r read_level_01}
+level_01_file <- here("output", "data", "lymphatic_regeneration_level_01.qs2")
+
+Level_01_seuratObject <- qs_read(level_01_file)
+Level_01_seuratObject
+
+cluster_col_level_01 <- paste0("RNA_snn_res.", selected_res_level_01)
+
+# fixed factor order: cell types as above, control first, clusters numeric
+Level_01_seuratObject$level_01_cell_type <- factor(Level_01_seuratObject$level_01_cell_type,
+                                                   levels = names(celltype_cols_level_01))
+Level_01_seuratObject$SampleName <- factor(Level_01_seuratObject$SampleName,
+                                           levels = names(sample_cols))
+Level_01_seuratObject@meta.data[[cluster_col_level_01]] <- factor(
+  Level_01_seuratObject@meta.data[[cluster_col_level_01]],
+  levels = sort(as.numeric(as.character(unique(Level_01_seuratObject@meta.data[[cluster_col_level_01]])))))
+
+```
+
+```{r read_level_02}
+level_02_analysed_file <- here("output", "data", "lymphatic_regeneration_level_02_analysed.qs2")
+
+Level_02_seuratObject <- qs_read(level_02_analysed_file)
+Level_02_seuratObject
+
+Level_02_seuratObject$level_02_cell_type <- factor(Level_02_seuratObject$level_02_cell_type,
+                                                   levels = names(celltype_cols_level_02))
+Level_02_seuratObject$SampleName <- factor(Level_02_seuratObject$SampleName,
+                                           levels = names(sample_cols))
+
+```
+
+Wilcoxon DEGs (transplant vs control within each level 02 cell type; `FindMarkers`, `min.pct` = 0.25, `logfc.threshold` = 0.1, positive log2FC = higher in transplant), as exported by the level 02 analysis.
+
+```{r read_wilcox_degs}
+wilcox_file <- here("output", "analysis", "level_02",
+                    "lymphatic_regeneration_level_02_wilcox_DEG_transplantVSctrl_level_02_cell_type_fc0.10_minpct_0.25.csv")
+
+all_degs_wilcox <- read_csv(wilcox_file, show_col_types = FALSE)
+```
+
+# Helper functions
+
+## UMAPs
+
+
+```{r save_umap}
+save_umap <- function(plot,
+                      plot_name,
+                      name,
+                      width = 6,
+                      height = 5,
+                      save_dir = results_path){
+  plot_stripped <- plot + NoAxes() + NoLegend() + labs(title = NULL)
+
+  file_full <- sprintf("%s/%s_umap_%s.pdf", save_dir, name, plot_name)
+  file_stripped <- sprintf("%s/%s_umap_%s_stripped.pdf", save_dir, name, plot_name)
+
+  ggsave(filename = file_full, plot = plot, width = width, height = height, device = "pdf")
+  ggsave(filename = file_stripped, plot = plot_stripped, width = height, height = height, device = "pdf")
+
+  basename(c(file_full, file_stripped))
+}
+```
+
+
+```{r make_dim_umap}
+make_dim_umap <- function(seurat,
+                          group,
+                          colours,
+                          title = group,
+                          reduction = "umap",
+                          point_size = 0.5,
+                          seed = 1997){
+  DimPlot(seurat, reduction = reduction, group.by = group,
+          shuffle = TRUE, seed = seed, pt.size = point_size) +
+    scale_colour_manual(values = colours) +
+    labs(title = title) +
+    plot_sizing_seurat
+}
+```
+
+## Composition barplots
+
+
+```{r make_composition_barplot}
+make_composition_barplot <- function(seurat,
+                                     x_by,
+                                     fill_by,
+                                     colours,
+                                     x_lab = NULL,
+                                     title = NULL){
+  counts_df <- seurat@meta.data %>%
+    count(.data[[x_by]], .data[[fill_by]], name = "n", .drop = TRUE) %>%
+    rename(x = all_of(x_by), fill = all_of(fill_by))
+
+  totals <- counts_df %>%
+    group_by(x) %>%
+    summarise(total = sum(n), .groups = "drop")
+  x_labels <- setNames(paste0(totals$x, "\nn = ", totals$total), totals$x)
+
+  ggplot(counts_df, aes(x = x, y = n, fill = fill)) +
+    geom_bar(stat = "identity", position = "fill", colour = "black", linewidth = 0.2) +
+    scale_fill_manual(values = colours) +
+    scale_y_continuous(labels = percent, expand = expansion(mult = c(0, 0.02))) +
+    scale_x_discrete(labels = x_labels) +
+    labs(x = x_lab, y = "Proportion of cells", title = title) +
+    plot_sizing +
+    theme(panel.grid.major.x = element_blank())
+}
+
+save_plot <- function(plot, file_name, width, height, save_dir = results_path){
+  file <- sprintf("%s/%s.pdf", save_dir, file_name)
+  ggsave(filename = file, plot = plot, width = width, height = height, device = "pdf")
+  basename(file)
+}
+```
+
+## Annotation dotplots
+
+
+```{r make_celltype_dotplot}
+make_celltype_dotplot <- function(seurat,
+                                  group,
+                                  marker_genes,
+                                  title = NULL){
+  celltypes <- levels(seurat@meta.data[[group]])
+  gene_groups <- names(marker_genes)
+
+  # gene groups that match a cell type must be in the cell type order and come first
+  matched <- gene_groups[gene_groups %in% celltypes]
+  stopifnot(identical(matched, celltypes[celltypes %in% matched]),
+            identical(gene_groups[seq_along(matched)], matched))
+
+  genes <- unique(unlist(marker_genes, use.names = FALSE))
+  missing_genes <- setdiff(genes, rownames(seurat))
+  if (length(missing_genes) > 0) message("Genes not found in the object: ", paste(missing_genes, collapse = ", "))
+  genes <- intersect(genes, rownames(seurat))
+
+  Idents(seurat) <- group
+
+  # genes left to right in list order; the y axis puts the first level at the bottom,
+  # so reverse the cell types to have the first cell type on top
+  DotPlot(seurat, features = genes, group.by = group,
+          cols = expression_colours, cluster.idents = FALSE) +
+    scale_y_discrete(limits = rev(celltypes)) +
+    RotatedAxis() +
+    rotate_x +
+    labs(x = NULL, y = NULL, title = title) +
+    guides(size = guide_legend(title = "Percent Expressed", direction = "horizontal",
+                               title.position = "top", order = 1),
+           colour = guide_colourbar(title = "Average Expression", direction = "horizontal",
+                                    title.position = "top", order = 2)) +
+    plot_sizing_seurat +
+    theme(axis.text.x = element_text(face = "italic"),
+          legend.position = "bottom",
+          legend.box = "horizontal",
+          legend.title = element_text(size = 14))
+}
+```
+
+# Level 01
+
+## UMAPs
+
+```{r umap_level_01_celltype, fig.width=7.5, fig.height=5}
+umap_level_01_celltype <- make_dim_umap(seurat = Level_01_seuratObject,
+                                        group = "level_01_cell_type",
+                                        colours = celltype_cols_level_01,
+                                        title = "Level 01 Cell type")
+umap_level_01_celltype
+
+save_umap(umap_level_01_celltype, plot_name = "celltype", name = project_name_level_01,
+          width = 7.5, height = 5)
+```
+
+```{r umap_level_01_sample, fig.width=6.5, fig.height=5}
+umap_level_01_sample <- make_dim_umap(seurat = Level_01_seuratObject,
+                                      group = "SampleName",
+                                      colours = sample_cols,
+                                      title = "Sample")
+umap_level_01_sample
+
+save_umap(umap_level_01_sample, plot_name = "SampleName", name = project_name_level_01,
+          width = 6.5, height = 5)
+```
+
+Clusters at the resolution used for the level 01 annotation. Default ggplot hue colours, as cluster numbers have no lineage meaning.
+
+```{r umap_level_01_clusters, fig.width=6, fig.height=5}
+cluster_cols_level_01 <- setNames(hue_pal()(nlevels(Level_01_seuratObject@meta.data[[cluster_col_level_01]])),
+                                  levels(Level_01_seuratObject@meta.data[[cluster_col_level_01]]))
+
+umap_level_01_clusters <- make_dim_umap(seurat = Level_01_seuratObject,
+                                        group = cluster_col_level_01,
+                                        colours = cluster_cols_level_01,
+                                        title = sprintf("Clusters (resolution %s)", selected_res_level_01))
+umap_level_01_clusters
+
+save_umap(umap_level_01_clusters, plot_name = "clusters", name = project_name_level_01,
+          width = 6, height = 5)
+```
+
+## Cell type vs sample
+
+Sample composition of each cell type:
+
+```{r barplot_level_01_sample_per_celltype, fig.width=8, fig.height=6}
+bar_level_01_sample_per_celltype <- make_composition_barplot(seurat = Level_01_seuratObject,
+                                                             x_by = "level_01_cell_type",
+                                                             fill_by = "SampleName",
+                                                             colours = sample_cols,
+                                                             title = "Sample per cell type") +
+  rotate_x
+bar_level_01_sample_per_celltype
+
+save_plot(bar_level_01_sample_per_celltype,
+          file_name = sprintf("%s_barplot_sample_per_celltype", project_name_level_01),
+          width = 8, height = 6)
+```
+
+```{r table_level_01_composition}
+Level_01_seuratObject@meta.data %>%
+  count(level_01_cell_type, SampleName) %>%
+  group_by(SampleName) %>%
+  mutate(pct_of_sample = round(100 * n / sum(n), 1)) %>%
+  ungroup() %>%
+  knitr::kable(caption = "Level 01: cells per cell type and sample")
+```
+
+## Annotation dotplot
+
+
+```{r dotplot_genes_level_01}
+dotplot_genes_level_01 <- list(
+  "LEC"                    = c("lyve1b", "prox1a", "cdh6"),
+  "cycling EC"             = c("pcna", "mki67"),
+  "BEC"                    = c("flt1", "dll4", "kdrl", "cdh5", "cxcr4a", "hey1", "sox17"),
+  "fenestrated EC"         = c("oit3", "ehd3"),
+  "Fibroblast"             = c("pdgfra", "mmp14a"),
+  "Macrophage/Thrombocyte" = c("mpeg1.1", "mfap4", "itga2b", "gp1bb"),
+  "Erythrocyte"            = c("gata1a", "klf1")
+)
+```
+
+```{r dotplot_level_01, fig.width=11, fig.height=5.5}
+dotplot_level_01 <- make_celltype_dotplot(seurat = Level_01_seuratObject,
+                                          group = "level_01_cell_type",
+                                          marker_genes = dotplot_genes_level_01,
+                                          title = "Level 01 marker genes")
+dotplot_level_01
+
+save_plot(dotplot_level_01,
+          file_name = sprintf("%s_dotplot_celltype_markers", project_name_level_01),
+          width = 11, height = 5.5)
+```
+
+# Level 02
+
+## Cell type vs sample
+
+
+```{r barplot_level_02_sample_per_celltype, fig.width=7, fig.height=6}
+bar_level_02_sample_per_celltype <- make_composition_barplot(seurat = Level_02_seuratObject,
+                                                             x_by = "level_02_cell_type",
+                                                             fill_by = "SampleName",
+                                                             colours = sample_cols,
+                                                             title = "Sample per cell type") +
+  rotate_x
+bar_level_02_sample_per_celltype
+
+save_plot(bar_level_02_sample_per_celltype,
+          file_name = sprintf("%s_barplot_sample_per_celltype", project_name_level_02),
+          width = 7, height = 6)
+```
+
+```{r table_level_02_composition}
+Level_02_seuratObject@meta.data %>%
+  count(level_02_cell_type, SampleName) %>%
+  group_by(SampleName) %>%
+  mutate(pct_of_sample = round(100 * n / sum(n), 1)) %>%
+  ungroup() %>%
+  knitr::kable(caption = "Level 02: cells per cell type and sample")
+```
+
+## Annotation dotplot
+
+Marker genes from the level 02 annotation (`dotplot.level.02` in [pre_processing_lymphatic_regeneration_level_02](pre_processing_lymphatic_regeneration_level_02.html)), regrouped by cell type in the figure order. *lyve1b* and *stab1* (VEC/LEC) are grouped with LEC.
+
+```{r dotplot_genes_level_02}
+dotplot_genes_level_02 <- list(
+  "LEC"             = c("lyve1b", "stab1", "prox1a", "flt4", "tbx1", "cdh6"),
+  "cycling EC"      = c("pcna", "mki67"),
+  "BEC"             = c("flt1", "dll4", "kdrl", "cdh5"),
+  "specialised BEC" = c("cxcr4a", "hey1", "sox17"),
+  "fenestrated EC"  = c("oit3", "ehd3")
+)
+```
+
+```{r dotplot_level_02, fig.width=8.5, fig.height=5}
+dotplot_level_02 <- make_celltype_dotplot(seurat = Level_02_seuratObject,
+                                          group = "level_02_cell_type",
+                                          marker_genes = dotplot_genes_level_02,
+                                          title = "Level 02 marker genes")
+dotplot_level_02
+
+save_plot(dotplot_level_02,
+          file_name = sprintf("%s_dotplot_celltype_markers", project_name_level_02),
+          width = 8.5, height = 5)
+```
+
+## LEC marker genes by sample
+
+Expression is **not scaled**: the colour is the log1p of the mean expression (as `DotPlot(scale = FALSE)`) because we only have two entries. Stars just above the transplant dot mark genes that are significant in LECs in the Wilcoxon test, transplant vs control (BH-adjusted p, no log2FC cut-off; * < 0.05, ** < 0.01, *** < 0.001, **** < 0.0001).
+
+```{r lec_markers_dotplot_data}
+lec_markers <- c("lyve1b", "stab1", "mrc1a", "prox1a", "flt4", "tbx1", "cdh6")
+lec_markers_found <- intersect(lec_markers, rownames(Level_02_seuratObject))
+setdiff(lec_markers, lec_markers_found) # markers not found in the object
+
+# LECs only, one group per sample
+lec_object <- subset(Level_02_seuratObject, subset = level_02_cell_type == "LEC")
+table(lec_object$SampleName)
+
+lec_marker_dot_df <- DotPlot(lec_object, features = lec_markers_found,
+                             group.by = "SampleName", scale = FALSE)$data %>%
+  mutate(SampleName = as.character(id),
+         Gene = as.character(features.plot)) %>%
+  left_join(all_degs_wilcox %>%
+              filter(group == "LEC", Gene %in% lec_markers_found) %>%
+              dplyr::select(Gene, avg_log2FC, p_val_adj),
+            by = "Gene") %>%
+  # factors after the join, so the join does not turn them back into characters
+  mutate(signif = case_when(is.na(p_val_adj) ~ "n.t.",
+                            p_val_adj < 1e-4 ~ "****",
+                            p_val_adj < 1e-3 ~ "***",
+                            p_val_adj < 0.01 ~ "**",
+                            p_val_adj < padj_cutoff ~ "*",
+                            TRUE ~ "ns"),
+         SampleName = factor(SampleName, levels = names(sample_cols)),
+         Gene = factor(Gene, levels = lec_markers_found), # first marker on the left
+         SampleName = fct_rev(SampleName)) # control above transplant (y axis starts at the bottom)
+
+# one significance label per gene, stars only, just above the transplant dot
+lec_marker_signif <- lec_marker_dot_df %>%
+  distinct(Gene, signif, avg_log2FC, p_val_adj) %>%
+  mutate(label = ifelse(signif %in% c("ns", "n.t."), "", signif),
+         y = which(levels(lec_marker_dot_df$SampleName) == "transplant") + 0.05)
+
+lec_marker_signif
+```
+
+```{r lec_markers_dotplot, fig.width=6.5, fig.height=5}
+# Seurat DotPlot itself (same style as the annotation dotplots), with the stars added on top
+lec_marker_dotplot <- DotPlot(lec_object, features = lec_markers_found, group.by = "SampleName",
+                              scale = FALSE, cols = expression_colours, cluster.idents = FALSE) +
+  geom_text(data = lec_marker_signif, aes(x = Gene, y = y, label = label),
+            inherit.aes = FALSE, size = 5, vjust = 0) +
+  scale_y_discrete(limits = rev(names(sample_cols))) + # control on top, transplant below
+  RotatedAxis() +
+  rotate_x +
+  labs(x = NULL, y = NULL, title = "LECs only") +
+  guides(size = guide_legend(title = "% Expressed", direction = "horizontal",
+                             title.position = "top", order = 1),
+         colour = guide_colourbar(title = "Average Expression\n(log1p, not scaled)", direction = "horizontal",
+                                  title.position = "top", order = 2)) +
+  plot_sizing_seurat +
+  theme(axis.text.x = element_text(face = "italic"),
+        legend.position = "bottom",
+        legend.box = "horizontal",
+        legend.title = element_text(size = 14))
+lec_marker_dotplot
+
+save_plot(lec_marker_dotplot,
+          file_name = sprintf("%s_dotplot_LEC_markers_LECs_by_sample_notscaled", project_name_level_02),
+          width = 6.5, height = 4)
+```
+
+## Module scores
+
+Module scores computed in the level 02 analysis (`AddModuleScore`):
+
+- **LEC score** (`EMBO_LEC_score`): EMBO LEC genes
+- **MAPK score** (`mapk`): MAPK target genes
+- **LEC-VEC score** (`EMBO_transient_score`): EMBO LEC score minus EMBO VEC score (positive = more LEC-like)
+
+### Normality
+
+Check normality first (Shapiro-Wilk per score, all cells pooled across cell types and samples; `shapiro.test` takes at most 5000 values, so larger groups are subsampled).
+
+```{r module_score_data}
+module_scores <- c("EMBO_LEC_score" = "LEC score",
+                   "mapk" = "MAPK score",
+                   "EMBO_transient_score" = "LEC-VEC score")
+stopifnot(all(names(module_scores) %in% colnames(Level_02_seuratObject@meta.data)))
+
+score_df <- FetchData(Level_02_seuratObject,
+                      vars = c(names(module_scores), "level_02_cell_type", "SampleName")) %>%
+  pivot_longer(all_of(names(module_scores)), names_to = "score", values_to = "value") %>%
+  mutate(score = factor(score, levels = names(module_scores)),
+         cell_type = level_02_cell_type)
+```
+
+```{r module_score_normality}
+set.seed(1997)
+score_normality <- score_df %>%
+  group_by(score) %>%
+  summarise(n = n(),
+            shapiro_p = shapiro.test(sample(value, min(n(), 5000)))$p.value,
+            .groups = "drop")
+
+score_normality %>%
+  mutate(normal = shapiro_p >= 0.05) %>%
+  knitr::kable(digits = 4, caption = "Shapiro-Wilk test per score (all cells pooled)")
+```
+
+### Statistics
+
+Wilcoxon rank-sum test of transplant vs control within each cell type, BH-adjusted across cell types within each score (same as the level 02 analysis).
+
+```{r module_score_stats}
+score_stats <- score_df %>%
+  group_by(score, cell_type) %>%
+  filter(n_distinct(SampleName) == 2) %>%
+  rstatix::wilcox_test(value ~ SampleName) %>%
+  group_by(score) %>%
+  rstatix::adjust_pvalue(method = "BH") %>%
+  rstatix::add_significance(p.col = "p.adj", output.col = "p.adj.signif",
+                            cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
+                            symbols = c("****", "***", "**", "*", "ns")) %>%
+  ungroup() %>%
+  left_join(score_df %>%
+              group_by(score, cell_type, SampleName) %>%
+              summarise(median = median(value), .groups = "drop") %>%
+              pivot_wider(names_from = SampleName, values_from = median, names_prefix = "median_"),
+            by = c("score", "cell_type")) %>%
+  mutate(score_name = module_scores[as.character(score)],
+         median_diff = median_transplant - median_control)
+
+score_stats_table <- score_stats %>%
+  dplyr::select(score_name, score, cell_type, group1, group2, n1, n2,
+                median_control, median_transplant, median_diff,
+                statistic, p, p.adj, p.adj.signif)
+
+score_stats_table %>%
+  knitr::kable(digits = 4, caption = "Module scores: Wilcoxon transplant vs control per cell type (BH-adjusted per score)")
+
+write.csv(score_stats_table,
+          file = sprintf("%s/%s_module_score_stats_transplantVSctrl.csv", results_path, project_name_level_02),
+          row.names = FALSE)
+```
+
+### Violin/boxplots
+
+
+```{r make_score_violin}
+make_score_violin <- function(df,
+                              stats,
+                              score_col,
+                              title,
+                              dodge = 0.8,
+                              point_size = 0.3){
+  df <- filter(df, score == score_col)
+  stats <- filter(stats, score == score_col)
+
+  # x-axis labels with group sizes
+  n_labels <- df %>%
+    count(cell_type, SampleName) %>%
+    pivot_wider(names_from = SampleName, values_from = n, values_fill = 0) %>%
+    mutate(label = sprintf("%s\nctrl=%d, tx=%d", cell_type, control, transplant))
+  n_labels <- setNames(n_labels$label, n_labels$cell_type)
+
+  y_range <- diff(range(df$value))
+  stats_plot <- stats %>%
+    mutate(x = as.numeric(factor(cell_type, levels = levels(df$cell_type))),
+           xmin = x - dodge / 4, xmax = x + dodge / 4,
+           y.position = max(df$value) + 0.06 * y_range)
+
+  ggplot(df, aes(x = cell_type, y = value, fill = SampleName)) +
+    geom_violin(scale = "width", trim = TRUE, position = position_dodge(width = dodge)) +
+    geom_point(aes(group = SampleName), size = point_size, alpha = 0.3, colour = "black",
+               position = position_jitterdodge(jitter.width = 0.15, dodge.width = dodge, seed = 1997)) +
+    geom_boxplot(aes(group = interaction(SampleName, cell_type)),
+                 width = 0.15, outlier.shape = NA, fill = "white", alpha = 0.8,
+                 position = position_dodge(width = dodge)) +
+    stat_pvalue_manual(stats_plot, label = "p.adj.signif", tip.length = 0.01,
+                       inherit.aes = FALSE, hide.ns = FALSE, size = 5) +
+    scale_x_discrete(labels = n_labels) +
+    scale_y_continuous(expand = expansion(mult = c(0.02, 0.1))) +
+    scale_fill_manual(values = sample_cols) +
+    labs(x = NULL, y = "Module score", title = title) +
+    plot_sizing +
+    rotate_x
+}
+```
+
+```{r module_score_violins, fig.width=9, fig.height=6}
+score_violins <- lapply(names(module_scores), function(sc){
+  p <- make_score_violin(score_df, score_stats, score_col = sc, title = module_scores[[sc]])
+  save_plot(p, file_name = sprintf("%s_violin_%s_transplantVSctrl", project_name_level_02, sc),
+            width = 9, height = 6)
+  p
+})
+names(score_violins) <- names(module_scores)
+
+score_violins
+```
+
+## LEC volcano plot
+
+```{r lec_volcano_data}
+lec_volcano_df <- all_degs_wilcox %>%
+  filter(group == "LEC") %>%
+  mutate(p_val_adj_capped = pmax(p_val_adj, 1e-300),
+         significant = p_val_adj < padj_cutoff & abs(avg_log2FC) > lfc_cutoff,
+         direction = case_when(significant & avg_log2FC > 0 ~ "up in transplant",
+                               significant & avg_log2FC < 0 ~ "up in control",
+                               TRUE ~ "ns"),
+         highlight = Gene %in% lec_markers,
+         point_class = case_when(highlight ~ "highlight",
+                                 significant ~ "sig",
+                                 TRUE ~ "ns"),
+         point_class = factor(point_class, levels = c("ns", "sig", "highlight")))
+
+lec_volcano_labels <- lec_volcano_df %>%
+  filter(significant, !highlight) %>%
+  group_by(direction) %>%
+  slice_min(p_val_adj, n = 10, with_ties = FALSE) %>%
+  ungroup()
+```
+
+```{r lec_volcano, fig.width=7, fig.height=6.5}
+lec_volcano <- ggplot(lec_volcano_df, aes(x = avg_log2FC, y = -log10(p_val_adj_capped))) +
+  geom_vline(xintercept = c(-lfc_cutoff, lfc_cutoff), linetype = "dashed", colour = "grey40") +
+  geom_hline(yintercept = -log10(padj_cutoff), linetype = "dashed", colour = "grey40") +
+  geom_point(data = filter(lec_volcano_df, point_class != "highlight"),
+             aes(colour = point_class), size = 1.2) +
+  geom_point(data = filter(lec_volcano_df, point_class == "highlight"),
+             aes(colour = point_class), size = 2.5) +  # LEC markers drawn on top
+  ggrepel::geom_text_repel(data = lec_volcano_labels, aes(label = Gene),
+                           size = 3.5, fontface = "italic", colour = "black",
+                           max.overlaps = Inf, min.segment.length = 0) +
+  ggrepel::geom_text_repel(data = filter(lec_volcano_df, highlight), aes(label = Gene),
+                           size = 4, fontface = "bold.italic", colour = volcano_cols[["highlight"]],
+                           max.overlaps = Inf, min.segment.length = 0, box.padding = 0.5) +
+  scale_colour_manual(values = volcano_cols,
+                      labels = c(ns = "not significant",
+                                 sig = sprintf("adj. p < %s, |log2FC| > %s", padj_cutoff, lfc_cutoff),
+                                 highlight = "LEC marker genes")) +
+  # symmetric x axis around 0, y axis starting at 0
+  scale_x_continuous(limits = c(-1, 1) * max(abs(lec_volcano_df$avg_log2FC)),
+                     breaks = scales::breaks_pretty(n = 7)) +
+  scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0.02, 0.05))) +
+  labs(x = expression(log[2]~"FC"),
+       y = expression(-log[10]~"adjusted"~italic(p)),
+       title = "LEC: transplant vs control") +
+  plot_sizing +
+  theme(legend.position = "bottom", legend.direction = "vertical")
+lec_volcano
+
+save_plot(lec_volcano,
+          file_name = sprintf("%s_volcano_LEC_wilcox_transplantVSctrl", project_name_level_02),
+          width = 7, height = 6.5)
+```
+
+# Overview
+
+Level 01 and level 02 panels (full versions), for checking only (not exported).
+
+```{r overview_level_01, fig.width=20, fig.height=11}
+(umap_level_01_celltype + umap_level_01_sample + umap_level_01_clusters) /
+  (bar_level_01_sample_per_celltype + dotplot_level_01)
+```
+
+```{r overview_level_02, fig.width=22, fig.height=13}
+(bar_level_02_sample_per_celltype + dotplot_level_02 + lec_marker_dotplot +
+   plot_layout(widths = c(1, 1.3, 1, 2))) /
+  (wrap_plots(score_violins, nrow = 1) + lec_volcano + plot_layout(widths = c(1, 1, 1, 1)))
+```

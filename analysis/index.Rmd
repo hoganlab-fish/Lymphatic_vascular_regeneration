@@ -39,12 +39,22 @@ Supporting QC explorations (ambient RNA, cell calling, filtering choices) are un
 
 All fold changes are transplant relative to control (positive = higher in transplant). Because each condition is a single pooled sample, pseudobulk tests use pseudo-replicates (cells randomly split into 3 or 5 groups per sample). These are not biological replicates, so DE results are reported alongside cell-level Wilcoxon tests and should be read as exploratory.
 
+## Figures
+
+Figure panels are made from the objects and tables above and saved as PDFs (each UMAP also as a `_stripped` version without labels or legend, for assembly).
+
+| Figure | What it shows | Output |
+|---|---|---|
+| [Main figure](main_figure_lymphatic_regeneration.html) | Level 02 UMAPs (cell type, sample, LEC–VEC score); LEC gene expression, transplant vs control (scatterplots). | `output/figures/main_figure/` |
+| [Supplementary figure](supp_figure_lymphatic_regeneration.html) | Level 01 and level 02 UMAPs, composition barplots and annotation dotplots; LEC marker dotplot by sample; module score violins with statistics; LEC volcano plot. | `output/figures/supp_figure/` |
+
 ## Output files
 
 - **Objects** (`output/data/`, Seurat objects saved with `qs2`): level 01, level 02, level 02 analysed, and the per-sample QC flag list.
 - **Results tables** (`output/analysis/level_02/`):
     - DEGs: `*_wilcox_DEG_*.csv`, `*_pseudobulk_edgeR_DEG_*_3reps.csv`, `*_pseudobulk_edgeR_DEG_*_5reps.csv`
     - Enrichment: `*_{GSEA,ORA}_{Wilcoxon,Pseudobulk}_{Hallmark,GO_BP}_transplantVSctrl.csv`
+- **Figure panels** (`output/figures/{main_figure,supp_figure}/`): PDFs, plus the source tables for the scatterplots and module score statistics.
 
 ## Data availability
 

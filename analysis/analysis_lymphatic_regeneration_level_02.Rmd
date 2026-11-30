@@ -1323,7 +1323,12 @@ trans_score_legend
 
 ## Module scores: transplant vs control per cell type
 
-Wilcoxon rank-sum test of transplant vs control within each cell type, BH-adjusted across cell types within each score. As before, cells are treated as independent observations with one sample per condition, so p-values are anti-conservative; look at the shift in medians as well.
+Non-parametric tests of transplant vs control (`compare_means`), per score:
+
+- **Global:** Kruskal-Wallis, all cell types pooled, shown in each panel.
+- **Pairwise:** Wilcoxon rank-sum within each cell type, BH-adjusted across cell types (stars).
+
+As before, cells are treated as independent observations with one sample per condition, so p-values are anti-conservative; look at the shift in medians as well.
 
 ```{r module_score_stats}
 score_df <- FetchData(Level_02_seuratObject, vars = c(score_names, "level_02_cell_type", "SampleName")) %>%
@@ -1332,27 +1337,64 @@ score_df <- FetchData(Level_02_seuratObject, vars = c(score_names, "level_02_cel
          cell_type = fct_relevel(factor(level_02_cell_type), "LEC"),
          SampleName = factor(SampleName, levels = c("transplant", "control")))
 
-score_stats <- score_df %>%
-  group_by(score, cell_type) %>%
-  filter(n_distinct(SampleName) == 2) %>%
-  rstatix::wilcox_test(value ~ SampleName) %>%
-  group_by(score) %>%
-  rstatix::adjust_pvalue(method = "BH") %>%
-  rstatix::add_significance(p.col = "p.adj", output.col = "p.adj.signif") %>%
-  ungroup() %>%
-  left_join(score_df %>%
-              group_by(score, cell_type, SampleName) %>%
-              summarise(median = median(value), .groups = "drop") %>%
-              pivot_wider(names_from = SampleName, values_from = median, names_prefix = "median_"),
-            by = c("score", "cell_type"))
+# per score: global Kruskal-Wallis (transplant vs control, all cell types pooled)
+# and pairwise Wilcoxon (transplant vs control within each cell type, BH-adjusted across cell types)
+run_score_stats <- function(df_in){
+  stat_list <- list()
+  stat_list[["global"]] <- compare_means(value ~ SampleName,
+                                         data = df_in,
+                                         method = "kruskal.test")
+  stat_list[["pairwise"]] <- compare_means(value ~ SampleName,
+                                           data = df_in %>%
+                                             group_by(cell_type) %>%
+                                             filter(n_distinct(SampleName) == 2) %>%
+                                             ungroup(),
+                                           group.by = "cell_type",
+                                           method = "wilcox.test") %>%
+    mutate(p.adj = p.adjust(p, method = "BH"),
+           p.adj.signif = as.character(cut(p.adj, breaks = c(-Inf, 1e-4, 1e-3, 0.01, 0.05, Inf),
+                                           labels = c("****", "***", "**", "*", "ns"))))
+  stat_list
+}
 
-score_stats %>% dplyr::select(score, cell_type, n1, n2, statistic, p, p.adj, p.adj.signif, median_transplant, median_control)
+score_stat_list <- lapply(split(score_df, score_df$score, drop = TRUE), run_score_stats)
+
+score_medians <- score_df %>%
+  group_by(score, cell_type, SampleName) %>%
+  summarise(n = n(), median = median(value), .groups = "drop") %>%
+  pivot_wider(names_from = SampleName, values_from = c(n, median)) %>%
+  mutate(score = as.character(score), cell_type = as.character(cell_type))
+
+score_medians_global <- score_df %>%
+  group_by(score, SampleName) %>%
+  summarise(n = n(), median = median(value), .groups = "drop") %>%
+  pivot_wider(names_from = SampleName, values_from = c(n, median)) %>%
+  mutate(score = as.character(score))
+
+score_stats <- bind_rows(lapply(score_stat_list, `[[`, "pairwise"), .id = "score") %>%
+  mutate(cell_type = as.character(cell_type)) %>%
+  left_join(score_medians, by = c("score", "cell_type")) %>%
+  mutate(median_diff = median_transplant - median_control)
+
+score_global <- bind_rows(lapply(score_stat_list, `[[`, "global"), .id = "score") %>%
+  left_join(score_medians_global, by = "score") %>%
+  mutate(median_diff = median_transplant - median_control,
+         label = paste0("All cell types, transplant vs control: Kruskal-Wallis p = ", p.format))
+
+score_stats %>% dplyr::select(score, cell_type, n_transplant, n_control, median_transplant, median_control, median_diff, p, p.adj, p.adj.signif)
+score_global %>% dplyr::select(score, method, n_transplant, n_control, median_transplant, median_control, median_diff, p, p.format)
 ```
 
 ```{r module_score_violins, fig.width=16, fig.height=14}
 score_label_pos <- score_df %>%
   group_by(score) %>%
   summarise(y.position = max(value) + 0.08 * diff(range(value)), .groups = "drop")
+
+score_global_plot <- score_global %>%
+  left_join(score_df %>%
+              group_by(score) %>%
+              summarise(y = max(value) + 0.22 * diff(range(value)), .groups = "drop"),
+            by = "score")
 
 score_stats_plot <- score_stats %>%
   left_join(score_label_pos, by = "score") %>%
@@ -1365,12 +1407,14 @@ ggplot(score_df, aes(x = cell_type, y = value, fill = SampleName)) +
                width = 0.15, outlier.shape = NA, fill = "white", position = position_dodge(width = 0.8)) +
   stat_pvalue_manual(score_stats_plot, label = "p.adj.signif", tip.length = 0.01,
                      inherit.aes = FALSE, hide.ns = FALSE, size = 5) +
-  scale_y_continuous(expand = expansion(mult = c(0.02, 0.1))) +
+  geom_text(data = score_global_plot, aes(x = 0.5, y = y, label = label),
+            inherit.aes = FALSE, hjust = 0, size = 4.5) +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.05))) +
   scale_fill_manual(values = sample_cols) +
   facet_wrap(~ score, scales = "free_y", ncol = 2) +
   labs(x = NULL, y = "Module score",
        title = "Module scores per cell type",
-       subtitle = "Wilcoxon transplant vs control, BH-adjusted per score") +
+       subtitle = "Transplant vs control: Kruskal-Wallis, all cell types pooled (text); Wilcoxon per cell type, BH-adjusted (stars)") +
   plot_sizing +
   strip_fix +
   theme(strip.text = element_text(size = 16, face = "bold.italic")) +

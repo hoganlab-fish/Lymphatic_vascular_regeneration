@@ -516,37 +516,78 @@ score_normality %>%
 
 ### Statistics
 
-Wilcoxon rank-sum test of transplant vs control within each cell type, BH-adjusted across cell types within each score (same as the level 02 analysis).
+Scores are non-normal, so non-parametric tests of transplant vs control (`compare_means`, same as the level 02 analysis), per score:
+
+- **Global:** Kruskal-Wallis, all cell types pooled, shown as the plot subtitle.
+- **Pairwise:** Wilcoxon rank-sum within each cell type, BH-adjusted across cell types (stars).
 
 ```{r module_score_stats}
-score_stats <- score_df %>%
-  group_by(score, cell_type) %>%
-  filter(n_distinct(SampleName) == 2) %>%
-  rstatix::wilcox_test(value ~ SampleName) %>%
-  group_by(score) %>%
-  rstatix::adjust_pvalue(method = "BH") %>%
-  rstatix::add_significance(p.col = "p.adj", output.col = "p.adj.signif",
-                            cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
-                            symbols = c("****", "***", "**", "*", "ns")) %>%
-  ungroup() %>%
-  left_join(score_df %>%
-              group_by(score, cell_type, SampleName) %>%
-              summarise(median = median(value), .groups = "drop") %>%
-              pivot_wider(names_from = SampleName, values_from = median, names_prefix = "median_"),
-            by = c("score", "cell_type")) %>%
-  mutate(score_name = module_scores[as.character(score)],
-         median_diff = median_transplant - median_control)
+# per score: global Kruskal-Wallis (transplant vs control, all cell types pooled)
+# and pairwise Wilcoxon (transplant vs control within each cell type, BH-adjusted across cell types)
+run_score_stats <- function(df_in){
+  stat_list <- list()
+  stat_list[["global"]] <- compare_means(value ~ SampleName,
+                                         data = df_in,
+                                         method = "kruskal.test")
+  stat_list[["pairwise"]] <- compare_means(value ~ SampleName,
+                                           data = df_in %>%
+                                             group_by(cell_type) %>%
+                                             filter(n_distinct(SampleName) == 2) %>%
+                                             ungroup(),
+                                           group.by = "cell_type",
+                                           method = "wilcox.test") %>%
+    mutate(p.adj = p.adjust(p, method = "BH"),
+           p.adj.signif = as.character(cut(p.adj, breaks = c(-Inf, 1e-4, 1e-3, 0.01, 0.05, Inf),
+                                           labels = c("****", "***", "**", "*", "ns"))))
+  stat_list
+}
+
+score_stat_list <- lapply(split(score_df, score_df$score, drop = TRUE), run_score_stats)
+
+score_medians <- score_df %>%
+  group_by(score, cell_type, SampleName) %>%
+  summarise(n = n(), median = median(value), .groups = "drop") %>%
+  pivot_wider(names_from = SampleName, values_from = c(n, median)) %>%
+  mutate(score = as.character(score), cell_type = as.character(cell_type))
+
+score_medians_global <- score_df %>%
+  group_by(score, SampleName) %>%
+  summarise(n = n(), median = median(value), .groups = "drop") %>%
+  pivot_wider(names_from = SampleName, values_from = c(n, median)) %>%
+  mutate(score = as.character(score))
+
+score_stats <- bind_rows(lapply(score_stat_list, `[[`, "pairwise"), .id = "score") %>%
+  mutate(cell_type = as.character(cell_type)) %>%
+  left_join(score_medians, by = c("score", "cell_type")) %>%
+  mutate(median_diff = median_transplant - median_control)
+
+score_global <- bind_rows(lapply(score_stat_list, `[[`, "global"), .id = "score") %>%
+  left_join(score_medians_global, by = "score") %>%
+  mutate(median_diff = median_transplant - median_control,
+         label = paste0("All cell types, transplant vs control: Kruskal-Wallis p = ", p.format))
 
 score_stats_table <- score_stats %>%
-  dplyr::select(score_name, score, cell_type, group1, group2, n1, n2,
-                median_control, median_transplant, median_diff,
-                statistic, p, p.adj, p.adj.signif)
+  mutate(score_name = module_scores[score]) %>%
+  dplyr::select(score_name, score, cell_type, group1, group2, n_control, n_transplant,
+                median_control, median_transplant, median_diff, method, p, p.adj, p.adj.signif)
 
 score_stats_table %>%
-  knitr::kable(digits = 4, caption = "Module scores: Wilcoxon transplant vs control per cell type (BH-adjusted per score)")
+  knitr::kable(digits = 4, caption = "Module scores: Wilcoxon transplant vs control per cell type (BH-adjusted across cell types)")
 
 write.csv(score_stats_table,
           file = sprintf("%s/%s_module_score_stats_transplantVSctrl.csv", results_path, project_name_level_02),
+          row.names = FALSE)
+
+score_global_table <- score_global %>%
+  mutate(score_name = module_scores[score]) %>%
+  dplyr::select(score_name, score, n_control, n_transplant,
+                median_control, median_transplant, median_diff, method, p, p.format, p.signif)
+
+score_global_table %>%
+  knitr::kable(digits = 4, caption = "Module scores: Kruskal-Wallis transplant vs control, all cell types pooled")
+
+write.csv(score_global_table,
+          file = sprintf("%s/%s_module_score_stats_transplantVSctrl_allcelltypes.csv", results_path, project_name_level_02),
           row.names = FALSE)
 ```
 
@@ -556,12 +597,14 @@ write.csv(score_stats_table,
 ```{r make_score_violin}
 make_score_violin <- function(df,
                               stats,
+                              global,
                               score_col,
                               title,
                               dodge = 0.8,
                               point_size = 0.3){
   df <- filter(df, score == score_col)
   stats <- filter(stats, score == score_col)
+  global_label <- global$label[global$score == score_col]
 
   # x-axis labels with group sizes
   n_labels <- df %>%
@@ -588,15 +631,16 @@ make_score_violin <- function(df,
     scale_x_discrete(labels = n_labels) +
     scale_y_continuous(expand = expansion(mult = c(0.02, 0.1))) +
     scale_fill_manual(values = sample_cols) +
-    labs(x = NULL, y = "Module score", title = title) +
+    labs(x = NULL, y = "Module score", title = title, subtitle = global_label) +
     plot_sizing +
+    theme(plot.subtitle = element_text(size = 14)) +
     rotate_x
 }
 ```
 
 ```{r module_score_violins, fig.width=9, fig.height=6}
 score_violins <- lapply(names(module_scores), function(sc){
-  p <- make_score_violin(score_df, score_stats, score_col = sc, title = module_scores[[sc]])
+  p <- make_score_violin(score_df, score_stats, score_global, score_col = sc, title = module_scores[[sc]])
   save_plot(p, file_name = sprintf("%s_violin_%s_transplantVSctrl", project_name_level_02, sc),
             width = 9, height = 6)
   p

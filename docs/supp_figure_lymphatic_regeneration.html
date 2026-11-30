@@ -352,6 +352,21 @@ div.tocify {
 </li>
 <li class="dropdown">
   <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Figures
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="main_figure_lymphatic_regeneration.html">Main figure</a>
+    </li>
+    <li>
+      <a href="supp_figure_lymphatic_regeneration.html">Supplementary figure</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
     QC
      
     <span class="caret"></span>
@@ -542,13 +557,13 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong47f77d9">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongaacabf8">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> 47f77d9
+aria-hidden="true"></span> <strong>Repository version:</strong> aacabf8
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrong47f77d9"
+<div id="strongRepositoryversionstrongaacabf8"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -557,7 +572,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version 47f77d9.
+The results in this page were generated with repository version aacabf8.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -584,9 +599,9 @@ Ignored files:
     Ignored:    renv/
 
 Untracked files:
-    Untracked:  Claude outputs/
     Untracked:  output/analysis/
     Untracked:  output/figures/
+    Untracked:  scRNA_seq_methods_lymphatic_regeneration.docx
 
 </code></pre>
 <p>
@@ -632,6 +647,40 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+aacabf8
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+<td>
+wflow_publish(c("analysis/analysis_lymphatic_regeneration_level_02.Rmd",
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -898,6 +947,43 @@ save_plot &lt;- function(plot, file_name, width, height, save_dir = results_path
                                         title = &quot;Level 01 Cell type&quot;)
 umap_level_01_celltype</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/umap_level_01_celltype-1.png" width="720" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-umap_level_01_celltype-1">
+Past versions of umap_level_01_celltype-1.png
+</button>
+</p>
+<div id="fig-umap_level_01_celltype-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_umap(umap_level_01_celltype, plot_name = &quot;celltype&quot;, name = project_name_level_01,
           width = 7.5, height = 5)</code></pre>
 <pre><code>[1] &quot;lymphatic_regeneration_level_01_umap_celltype.pdf&quot;         
@@ -908,6 +994,43 @@ umap_level_01_celltype</code></pre>
                                       title = &quot;Sample&quot;)
 umap_level_01_sample</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/umap_level_01_sample-1.png" width="624" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-umap_level_01_sample-1">
+Past versions of umap_level_01_sample-1.png
+</button>
+</p>
+<div id="fig-umap_level_01_sample-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_umap(umap_level_01_sample, plot_name = &quot;SampleName&quot;, name = project_name_level_01,
           width = 6.5, height = 5)</code></pre>
 <pre><code>[1] &quot;lymphatic_regeneration_level_01_umap_SampleName.pdf&quot;         
@@ -923,6 +1046,43 @@ umap_level_01_clusters &lt;- make_dim_umap(seurat = Level_01_seuratObject,
                                         title = sprintf(&quot;Clusters (resolution %s)&quot;, selected_res_level_01))
 umap_level_01_clusters</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/umap_level_01_clusters-1.png" width="576" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-umap_level_01_clusters-1">
+Past versions of umap_level_01_clusters-1.png
+</button>
+</p>
+<div id="fig-umap_level_01_clusters-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_umap(umap_level_01_clusters, plot_name = &quot;clusters&quot;, name = project_name_level_01,
           width = 6, height = 5)</code></pre>
 <pre><code>[1] &quot;lymphatic_regeneration_level_01_umap_clusters.pdf&quot;         
@@ -939,6 +1099,43 @@ umap_level_01_clusters</code></pre>
   rotate_x
 bar_level_01_sample_per_celltype</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/barplot_level_01_sample_per_celltype-1.png" width="768" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-barplot_level_01_sample_per_celltype-1">
+Past versions of barplot_level_01_sample_per_celltype-1.png
+</button>
+</p>
+<div id="fig-barplot_level_01_sample_per_celltype-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_plot(bar_level_01_sample_per_celltype,
           file_name = sprintf(&quot;%s_barplot_sample_per_celltype&quot;, project_name_level_01),
           width = 8, height = 6)</code></pre>
@@ -1052,6 +1249,43 @@ bar_level_01_sample_per_celltype</code></pre>
                                           title = &quot;Level 01 marker genes&quot;)
 dotplot_level_01</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/dotplot_level_01-1.png" width="1056" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-dotplot_level_01-1">
+Past versions of dotplot_level_01-1.png
+</button>
+</p>
+<div id="fig-dotplot_level_01-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_plot(dotplot_level_01,
           file_name = sprintf(&quot;%s_dotplot_celltype_markers&quot;, project_name_level_01),
           width = 11, height = 5.5)</code></pre>
@@ -1070,6 +1304,43 @@ dotplot_level_01</code></pre>
   rotate_x
 bar_level_02_sample_per_celltype</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/barplot_level_02_sample_per_celltype-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-barplot_level_02_sample_per_celltype-1">
+Past versions of barplot_level_02_sample_per_celltype-1.png
+</button>
+</p>
+<div id="fig-barplot_level_02_sample_per_celltype-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_plot(bar_level_02_sample_per_celltype,
           file_name = sprintf(&quot;%s_barplot_sample_per_celltype&quot;, project_name_level_02),
           width = 7, height = 6)</code></pre>
@@ -1174,6 +1445,43 @@ regrouped by cell type in the figure order. <em>lyve1b</em> and
                                           title = &quot;Level 02 marker genes&quot;)
 dotplot_level_02</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/dotplot_level_02-1.png" width="816" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-dotplot_level_02-1">
+Past versions of dotplot_level_02-1.png
+</button>
+</p>
+<div id="fig-dotplot_level_02-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_plot(dotplot_level_02,
           file_name = sprintf(&quot;%s_dotplot_celltype_markers&quot;, project_name_level_02),
           width = 8.5, height = 5)</code></pre>
@@ -1251,6 +1559,43 @@ lec_marker_dotplot &lt;- DotPlot(lec_object, features = lec_markers_found, group
         legend.title = element_text(size = 14))
 lec_marker_dotplot</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/lec_markers_dotplot-1.png" width="624" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-lec_markers_dotplot-1">
+Past versions of lec_markers_dotplot-1.png
+</button>
+</p>
+<div id="fig-lec_markers_dotplot-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_plot(lec_marker_dotplot,
           file_name = sprintf(&quot;%s_dotplot_LEC_markers_LECs_by_sample_notscaled&quot;, project_name_level_02),
           width = 6.5, height = 4)</code></pre>
@@ -1327,52 +1672,84 @@ score_normality %&gt;%
 </div>
 <div id="statistics" class="section level3">
 <h3>Statistics</h3>
-<p>Wilcoxon rank-sum test of transplant vs control within each cell
-type, BH-adjusted across cell types within each score (same as the level
-02 analysis).</p>
-<pre class="r"><code>score_stats &lt;- score_df %&gt;%
-  group_by(score, cell_type) %&gt;%
-  filter(n_distinct(SampleName) == 2) %&gt;%
-  rstatix::wilcox_test(value ~ SampleName) %&gt;%
-  group_by(score) %&gt;%
-  rstatix::adjust_pvalue(method = &quot;BH&quot;) %&gt;%
-  rstatix::add_significance(p.col = &quot;p.adj&quot;, output.col = &quot;p.adj.signif&quot;,
-                            cutpoints = c(0, 1e-04, 0.001, 0.01, 0.05, 1),
-                            symbols = c(&quot;****&quot;, &quot;***&quot;, &quot;**&quot;, &quot;*&quot;, &quot;ns&quot;)) %&gt;%
-  ungroup() %&gt;%
-  left_join(score_df %&gt;%
-              group_by(score, cell_type, SampleName) %&gt;%
-              summarise(median = median(value), .groups = &quot;drop&quot;) %&gt;%
-              pivot_wider(names_from = SampleName, values_from = median, names_prefix = &quot;median_&quot;),
-            by = c(&quot;score&quot;, &quot;cell_type&quot;)) %&gt;%
-  mutate(score_name = module_scores[as.character(score)],
-         median_diff = median_transplant - median_control)
+<p>Scores are non-normal, so non-parametric tests of transplant vs
+control (<code>compare_means</code>, same as the level 02 analysis), per
+score:</p>
+<ul>
+<li><strong>Global:</strong> Kruskal-Wallis, all cell types pooled,
+shown as the plot subtitle.</li>
+<li><strong>Pairwise:</strong> Wilcoxon rank-sum within each cell type,
+BH-adjusted across cell types (stars).</li>
+</ul>
+<pre class="r"><code># per score: global Kruskal-Wallis (transplant vs control, all cell types pooled)
+# and pairwise Wilcoxon (transplant vs control within each cell type, BH-adjusted across cell types)
+run_score_stats &lt;- function(df_in){
+  stat_list &lt;- list()
+  stat_list[[&quot;global&quot;]] &lt;- compare_means(value ~ SampleName,
+                                         data = df_in,
+                                         method = &quot;kruskal.test&quot;)
+  stat_list[[&quot;pairwise&quot;]] &lt;- compare_means(value ~ SampleName,
+                                           data = df_in %&gt;%
+                                             group_by(cell_type) %&gt;%
+                                             filter(n_distinct(SampleName) == 2) %&gt;%
+                                             ungroup(),
+                                           group.by = &quot;cell_type&quot;,
+                                           method = &quot;wilcox.test&quot;) %&gt;%
+    mutate(p.adj = p.adjust(p, method = &quot;BH&quot;),
+           p.adj.signif = as.character(cut(p.adj, breaks = c(-Inf, 1e-4, 1e-3, 0.01, 0.05, Inf),
+                                           labels = c(&quot;****&quot;, &quot;***&quot;, &quot;**&quot;, &quot;*&quot;, &quot;ns&quot;))))
+  stat_list
+}
+
+score_stat_list &lt;- lapply(split(score_df, score_df$score, drop = TRUE), run_score_stats)
+
+score_medians &lt;- score_df %&gt;%
+  group_by(score, cell_type, SampleName) %&gt;%
+  summarise(n = n(), median = median(value), .groups = &quot;drop&quot;) %&gt;%
+  pivot_wider(names_from = SampleName, values_from = c(n, median)) %&gt;%
+  mutate(score = as.character(score), cell_type = as.character(cell_type))
+
+score_medians_global &lt;- score_df %&gt;%
+  group_by(score, SampleName) %&gt;%
+  summarise(n = n(), median = median(value), .groups = &quot;drop&quot;) %&gt;%
+  pivot_wider(names_from = SampleName, values_from = c(n, median)) %&gt;%
+  mutate(score = as.character(score))
+
+score_stats &lt;- bind_rows(lapply(score_stat_list, `[[`, &quot;pairwise&quot;), .id = &quot;score&quot;) %&gt;%
+  mutate(cell_type = as.character(cell_type)) %&gt;%
+  left_join(score_medians, by = c(&quot;score&quot;, &quot;cell_type&quot;)) %&gt;%
+  mutate(median_diff = median_transplant - median_control)
+
+score_global &lt;- bind_rows(lapply(score_stat_list, `[[`, &quot;global&quot;), .id = &quot;score&quot;) %&gt;%
+  left_join(score_medians_global, by = &quot;score&quot;) %&gt;%
+  mutate(median_diff = median_transplant - median_control,
+         label = paste0(&quot;All cell types, transplant vs control: Kruskal-Wallis p = &quot;, p.format))
 
 score_stats_table &lt;- score_stats %&gt;%
-  dplyr::select(score_name, score, cell_type, group1, group2, n1, n2,
-                median_control, median_transplant, median_diff,
-                statistic, p, p.adj, p.adj.signif)
+  mutate(score_name = module_scores[score]) %&gt;%
+  dplyr::select(score_name, score, cell_type, group1, group2, n_control, n_transplant,
+                median_control, median_transplant, median_diff, method, p, p.adj, p.adj.signif)
 
 score_stats_table %&gt;%
-  knitr::kable(digits = 4, caption = &quot;Module scores: Wilcoxon transplant vs control per cell type (BH-adjusted per score)&quot;)</code></pre>
-<table>
+  knitr::kable(digits = 4, caption = &quot;Module scores: Wilcoxon transplant vs control per cell type (BH-adjusted across cell types)&quot;)</code></pre>
+<table style="width:100%;">
 <caption>Module scores: Wilcoxon transplant vs control per cell type
-(BH-adjusted per score)</caption>
+(BH-adjusted across cell types)</caption>
 <colgroup>
 <col width="8%" />
-<col width="13%" />
-<col width="10%" />
-<col width="5%" />
-<col width="6%" />
-<col width="2%" />
-<col width="2%" />
+<col width="12%" />
 <col width="9%" />
-<col width="11%" />
-<col width="7%" />
+<col width="4%" />
 <col width="6%" />
-<col width="4%" />
-<col width="4%" />
+<col width="5%" />
+<col width="7%" />
 <col width="8%" />
+<col width="10%" />
+<col width="6%" />
+<col width="5%" />
+<col width="4%" />
+<col width="4%" />
+<col width="7%" />
 </colgroup>
 <thead>
 <tr class="header">
@@ -1381,12 +1758,12 @@ score_stats_table %&gt;%
 <th align="left">cell_type</th>
 <th align="left">group1</th>
 <th align="left">group2</th>
-<th align="right">n1</th>
-<th align="right">n2</th>
+<th align="right">n_control</th>
+<th align="right">n_transplant</th>
 <th align="right">median_control</th>
 <th align="right">median_transplant</th>
 <th align="right">median_diff</th>
-<th align="right">statistic</th>
+<th align="left">method</th>
 <th align="right">p</th>
 <th align="right">p.adj</th>
 <th align="left">p.adj.signif</th>
@@ -1404,42 +1781,10 @@ score_stats_table %&gt;%
 <td align="right">0.5431</td>
 <td align="right">0.6206</td>
 <td align="right">0.0775</td>
-<td align="right">31260</td>
+<td align="left">Wilcoxon</td>
 <td align="right">0.0000</td>
 <td align="right">0.0000</td>
 <td align="left">****</td>
-</tr>
-<tr class="even">
-<td align="left">LEC score</td>
-<td align="left">EMBO_LEC_score</td>
-<td align="left">cycling EC</td>
-<td align="left">control</td>
-<td align="left">transplant</td>
-<td align="right">54</td>
-<td align="right">34</td>
-<td align="right">-0.1890</td>
-<td align="right">-0.2142</td>
-<td align="right">-0.0252</td>
-<td align="right">942</td>
-<td align="right">0.8404</td>
-<td align="right">0.8404</td>
-<td align="left">ns</td>
-</tr>
-<tr class="odd">
-<td align="left">LEC score</td>
-<td align="left">EMBO_LEC_score</td>
-<td align="left">BEC</td>
-<td align="left">control</td>
-<td align="left">transplant</td>
-<td align="right">32</td>
-<td align="right">83</td>
-<td align="right">-0.4597</td>
-<td align="right">-0.4536</td>
-<td align="right">0.0060</td>
-<td align="right">1388</td>
-<td align="right">0.7104</td>
-<td align="right">0.8404</td>
-<td align="left">ns</td>
 </tr>
 <tr class="even">
 <td align="left">LEC score</td>
@@ -1452,7 +1797,7 @@ score_stats_table %&gt;%
 <td align="right">-0.2581</td>
 <td align="right">-0.1799</td>
 <td align="right">0.0782</td>
-<td align="right">808</td>
+<td align="left">Wilcoxon</td>
 <td align="right">0.0181</td>
 <td align="right">0.0453</td>
 <td align="left">*</td>
@@ -1468,9 +1813,41 @@ score_stats_table %&gt;%
 <td align="right">-0.4370</td>
 <td align="right">-0.4523</td>
 <td align="right">-0.0152</td>
-<td align="right">1225</td>
+<td align="left">Wilcoxon</td>
 <td align="right">0.2532</td>
 <td align="right">0.4220</td>
+<td align="left">ns</td>
+</tr>
+<tr class="even">
+<td align="left">LEC score</td>
+<td align="left">EMBO_LEC_score</td>
+<td align="left">BEC</td>
+<td align="left">control</td>
+<td align="left">transplant</td>
+<td align="right">32</td>
+<td align="right">83</td>
+<td align="right">-0.4597</td>
+<td align="right">-0.4536</td>
+<td align="right">0.0060</td>
+<td align="left">Wilcoxon</td>
+<td align="right">0.7104</td>
+<td align="right">0.8404</td>
+<td align="left">ns</td>
+</tr>
+<tr class="odd">
+<td align="left">LEC score</td>
+<td align="left">EMBO_LEC_score</td>
+<td align="left">cycling EC</td>
+<td align="left">control</td>
+<td align="left">transplant</td>
+<td align="right">54</td>
+<td align="right">34</td>
+<td align="right">-0.1890</td>
+<td align="right">-0.2142</td>
+<td align="right">-0.0252</td>
+<td align="left">Wilcoxon</td>
+<td align="right">0.8404</td>
+<td align="right">0.8404</td>
 <td align="left">ns</td>
 </tr>
 <tr class="even">
@@ -1484,42 +1861,10 @@ score_stats_table %&gt;%
 <td align="right">0.0403</td>
 <td align="right">0.0460</td>
 <td align="right">0.0056</td>
-<td align="right">35223</td>
+<td align="left">Wilcoxon</td>
 <td align="right">0.0092</td>
 <td align="right">0.0461</td>
 <td align="left">*</td>
-</tr>
-<tr class="odd">
-<td align="left">MAPK score</td>
-<td align="left">mapk</td>
-<td align="left">cycling EC</td>
-<td align="left">control</td>
-<td align="left">transplant</td>
-<td align="right">54</td>
-<td align="right">34</td>
-<td align="right">0.0249</td>
-<td align="right">0.0272</td>
-<td align="right">0.0023</td>
-<td align="right">874</td>
-<td align="right">0.7093</td>
-<td align="right">0.8589</td>
-<td align="left">ns</td>
-</tr>
-<tr class="even">
-<td align="left">MAPK score</td>
-<td align="left">mapk</td>
-<td align="left">BEC</td>
-<td align="left">control</td>
-<td align="left">transplant</td>
-<td align="right">32</td>
-<td align="right">83</td>
-<td align="right">0.0374</td>
-<td align="right">0.0375</td>
-<td align="right">0.0001</td>
-<td align="right">1388</td>
-<td align="right">0.7104</td>
-<td align="right">0.8589</td>
-<td align="left">ns</td>
 </tr>
 <tr class="odd">
 <td align="left">MAPK score</td>
@@ -1532,7 +1877,7 @@ score_stats_table %&gt;%
 <td align="right">0.0418</td>
 <td align="right">0.0402</td>
 <td align="right">-0.0016</td>
-<td align="right">1103</td>
+<td align="left">Wilcoxon</td>
 <td align="right">0.8589</td>
 <td align="right">0.8589</td>
 <td align="left">ns</td>
@@ -1548,8 +1893,40 @@ score_stats_table %&gt;%
 <td align="right">0.0725</td>
 <td align="right">0.0744</td>
 <td align="right">0.0019</td>
-<td align="right">1042</td>
+<td align="left">Wilcoxon</td>
 <td align="right">0.8216</td>
+<td align="right">0.8589</td>
+<td align="left">ns</td>
+</tr>
+<tr class="odd">
+<td align="left">MAPK score</td>
+<td align="left">mapk</td>
+<td align="left">BEC</td>
+<td align="left">control</td>
+<td align="left">transplant</td>
+<td align="right">32</td>
+<td align="right">83</td>
+<td align="right">0.0374</td>
+<td align="right">0.0375</td>
+<td align="right">0.0001</td>
+<td align="left">Wilcoxon</td>
+<td align="right">0.7104</td>
+<td align="right">0.8589</td>
+<td align="left">ns</td>
+</tr>
+<tr class="even">
+<td align="left">MAPK score</td>
+<td align="left">mapk</td>
+<td align="left">cycling EC</td>
+<td align="left">control</td>
+<td align="left">transplant</td>
+<td align="right">54</td>
+<td align="right">34</td>
+<td align="right">0.0249</td>
+<td align="right">0.0272</td>
+<td align="right">0.0023</td>
+<td align="left">Wilcoxon</td>
+<td align="right">0.7093</td>
 <td align="right">0.8589</td>
 <td align="left">ns</td>
 </tr>
@@ -1564,41 +1941,9 @@ score_stats_table %&gt;%
 <td align="right">0.5689</td>
 <td align="right">0.6015</td>
 <td align="right">0.0325</td>
-<td align="right">36374</td>
+<td align="left">Wilcoxon</td>
 <td align="right">0.0435</td>
 <td align="right">0.1088</td>
-<td align="left">ns</td>
-</tr>
-<tr class="even">
-<td align="left">LEC-VEC score</td>
-<td align="left">EMBO_transient_score</td>
-<td align="left">cycling EC</td>
-<td align="left">control</td>
-<td align="left">transplant</td>
-<td align="right">54</td>
-<td align="right">34</td>
-<td align="right">-0.1524</td>
-<td align="right">-0.0818</td>
-<td align="right">0.0705</td>
-<td align="right">896</td>
-<td align="right">0.8538</td>
-<td align="right">0.8538</td>
-<td align="left">ns</td>
-</tr>
-<tr class="odd">
-<td align="left">LEC-VEC score</td>
-<td align="left">EMBO_transient_score</td>
-<td align="left">BEC</td>
-<td align="left">control</td>
-<td align="left">transplant</td>
-<td align="right">32</td>
-<td align="right">83</td>
-<td align="right">-0.9004</td>
-<td align="right">-0.9455</td>
-<td align="right">-0.0451</td>
-<td align="right">1613</td>
-<td align="right">0.0758</td>
-<td align="right">0.1263</td>
 <td align="left">ns</td>
 </tr>
 <tr class="even">
@@ -1612,7 +1957,7 @@ score_stats_table %&gt;%
 <td align="right">-0.4408</td>
 <td align="right">-0.3310</td>
 <td align="right">0.1098</td>
-<td align="right">805</td>
+<td align="left">Wilcoxon</td>
 <td align="right">0.0171</td>
 <td align="right">0.0854</td>
 <td align="left">ns</td>
@@ -1628,27 +1973,145 @@ score_stats_table %&gt;%
 <td align="right">-0.7731</td>
 <td align="right">-0.7453</td>
 <td align="right">0.0278</td>
-<td align="right">907</td>
+<td align="left">Wilcoxon</td>
 <td align="right">0.2148</td>
 <td align="right">0.2686</td>
+<td align="left">ns</td>
+</tr>
+<tr class="even">
+<td align="left">LEC-VEC score</td>
+<td align="left">EMBO_transient_score</td>
+<td align="left">BEC</td>
+<td align="left">control</td>
+<td align="left">transplant</td>
+<td align="right">32</td>
+<td align="right">83</td>
+<td align="right">-0.9004</td>
+<td align="right">-0.9455</td>
+<td align="right">-0.0451</td>
+<td align="left">Wilcoxon</td>
+<td align="right">0.0758</td>
+<td align="right">0.1263</td>
+<td align="left">ns</td>
+</tr>
+<tr class="odd">
+<td align="left">LEC-VEC score</td>
+<td align="left">EMBO_transient_score</td>
+<td align="left">cycling EC</td>
+<td align="left">control</td>
+<td align="left">transplant</td>
+<td align="right">54</td>
+<td align="right">34</td>
+<td align="right">-0.1524</td>
+<td align="right">-0.0818</td>
+<td align="right">0.0705</td>
+<td align="left">Wilcoxon</td>
+<td align="right">0.8538</td>
+<td align="right">0.8538</td>
 <td align="left">ns</td>
 </tr>
 </tbody>
 </table>
 <pre class="r"><code>write.csv(score_stats_table,
           file = sprintf(&quot;%s/%s_module_score_stats_transplantVSctrl.csv&quot;, results_path, project_name_level_02),
+          row.names = FALSE)
+
+score_global_table &lt;- score_global %&gt;%
+  mutate(score_name = module_scores[score]) %&gt;%
+  dplyr::select(score_name, score, n_control, n_transplant,
+                median_control, median_transplant, median_diff, method, p, p.format, p.signif)
+
+score_global_table %&gt;%
+  knitr::kable(digits = 4, caption = &quot;Module scores: Kruskal-Wallis transplant vs control, all cell types pooled&quot;)</code></pre>
+<table style="width:100%;">
+<caption>Module scores: Kruskal-Wallis transplant vs control, all cell
+types pooled</caption>
+<colgroup>
+<col width="9%" />
+<col width="14%" />
+<col width="6%" />
+<col width="9%" />
+<col width="10%" />
+<col width="12%" />
+<col width="8%" />
+<col width="10%" />
+<col width="4%" />
+<col width="6%" />
+<col width="6%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">score_name</th>
+<th align="left">score</th>
+<th align="right">n_control</th>
+<th align="right">n_transplant</th>
+<th align="right">median_control</th>
+<th align="right">median_transplant</th>
+<th align="right">median_diff</th>
+<th align="left">method</th>
+<th align="right">p</th>
+<th align="left">p.format</th>
+<th align="left">p.signif</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">LEC score</td>
+<td align="left">EMBO_LEC_score</td>
+<td align="right">452</td>
+<td align="right">519</td>
+<td align="right">0.2925</td>
+<td align="right">0.4877</td>
+<td align="right">0.1952</td>
+<td align="left">Kruskal-Wallis</td>
+<td align="right">0.0001</td>
+<td align="left">0.00013</td>
+<td align="left">***</td>
+</tr>
+<tr class="even">
+<td align="left">MAPK score</td>
+<td align="left">mapk</td>
+<td align="right">452</td>
+<td align="right">519</td>
+<td align="right">0.0429</td>
+<td align="right">0.0460</td>
+<td align="right">0.0031</td>
+<td align="left">Kruskal-Wallis</td>
+<td align="right">0.1703</td>
+<td align="left">0.17</td>
+<td align="left">ns</td>
+</tr>
+<tr class="odd">
+<td align="left">LEC-VEC score</td>
+<td align="left">EMBO_transient_score</td>
+<td align="right">452</td>
+<td align="right">519</td>
+<td align="right">0.1954</td>
+<td align="right">0.4355</td>
+<td align="right">0.2401</td>
+<td align="left">Kruskal-Wallis</td>
+<td align="right">0.0256</td>
+<td align="left">0.026</td>
+<td align="left">*</td>
+</tr>
+</tbody>
+</table>
+<pre class="r"><code>write.csv(score_global_table,
+          file = sprintf(&quot;%s/%s_module_score_stats_transplantVSctrl_allcelltypes.csv&quot;, results_path, project_name_level_02),
           row.names = FALSE)</code></pre>
 </div>
 <div id="violinboxplots" class="section level3">
 <h3>Violin/boxplots</h3>
 <pre class="r"><code>make_score_violin &lt;- function(df,
                               stats,
+                              global,
                               score_col,
                               title,
                               dodge = 0.8,
                               point_size = 0.3){
   df &lt;- filter(df, score == score_col)
   stats &lt;- filter(stats, score == score_col)
+  global_label &lt;- global$label[global$score == score_col]
 
   # x-axis labels with group sizes
   n_labels &lt;- df %&gt;%
@@ -1675,12 +2138,13 @@ score_stats_table %&gt;%
     scale_x_discrete(labels = n_labels) +
     scale_y_continuous(expand = expansion(mult = c(0.02, 0.1))) +
     scale_fill_manual(values = sample_cols) +
-    labs(x = NULL, y = &quot;Module score&quot;, title = title) +
+    labs(x = NULL, y = &quot;Module score&quot;, title = title, subtitle = global_label) +
     plot_sizing +
+    theme(plot.subtitle = element_text(size = 14)) +
     rotate_x
 }</code></pre>
 <pre class="r"><code>score_violins &lt;- lapply(names(module_scores), function(sc){
-  p &lt;- make_score_violin(score_df, score_stats, score_col = sc, title = module_scores[[sc]])
+  p &lt;- make_score_violin(score_df, score_stats, score_global, score_col = sc, title = module_scores[[sc]])
   save_plot(p, file_name = sprintf(&quot;%s_violin_%s_transplantVSctrl&quot;, project_name_level_02, sc),
             width = 9, height = 6)
   p
@@ -1690,12 +2154,123 @@ names(score_violins) &lt;- names(module_scores)
 score_violins</code></pre>
 <pre><code>$EMBO_LEC_score</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/module_score_violins-1.png" width="864" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-module_score_violins-1">
+Past versions of module_score_violins-1.png
+</button>
+</p>
+<div id="fig-module_score_violins-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre><code>
 $mapk</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/module_score_violins-2.png" width="864" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-module_score_violins-2">
+Past versions of module_score_violins-2.png
+</button>
+</p>
+<div id="fig-module_score_violins-2" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre><code>
 $EMBO_transient_score</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/module_score_violins-3.png" width="864" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-module_score_violins-3">
+Past versions of module_score_violins-3.png
+</button>
+</p>
+<div id="fig-module_score_violins-3" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 </div>
 <div id="lec-volcano-plot" class="section level2">
@@ -1746,6 +2321,43 @@ lec_volcano_labels &lt;- lec_volcano_df %&gt;%
   theme(legend.position = &quot;bottom&quot;, legend.direction = &quot;vertical&quot;)
 lec_volcano</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/lec_volcano-1.png" width="672" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-lec_volcano-1">
+Past versions of lec_volcano-1.png
+</button>
+</p>
+<div id="fig-lec_volcano-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_plot(lec_volcano,
           file_name = sprintf(&quot;%s_volcano_LEC_wilcox_transplantVSctrl&quot;, project_name_level_02),
           width = 7, height = 6.5)</code></pre>
@@ -1759,10 +2371,84 @@ exported).</p>
 <pre class="r"><code>(umap_level_01_celltype + umap_level_01_sample + umap_level_01_clusters) /
   (bar_level_01_sample_per_celltype + dotplot_level_01)</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/overview_level_01-1.png" width="1920" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-overview_level_01-1">
+Past versions of overview_level_01-1.png
+</button>
+</p>
+<div id="fig-overview_level_01-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>(bar_level_02_sample_per_celltype + dotplot_level_02 + lec_marker_dotplot +
    plot_layout(widths = c(1, 1.3, 1, 2))) /
   (wrap_plots(score_violins, nrow = 1) + lec_volcano + plot_layout(widths = c(1, 1, 1, 1)))</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/overview_level_02-1.png" width="2112" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-overview_level_02-1">
+Past versions of overview_level_02-1.png
+</button>
+</p>
+<div id="fig-overview_level_02-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+3b6447e
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <br>
 <p>
 <button type="button" class="btn btn-default btn-workflowr btn-workflowr-sessioninfo" data-toggle="collapse" data-target="#workflowr-sessioninfo" style="display: block;">

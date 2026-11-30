@@ -371,6 +371,21 @@ div.tocify {
 </li>
 <li class="dropdown">
   <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Figures
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="main_figure_lymphatic_regeneration.html">Main figure</a>
+    </li>
+    <li>
+      <a href="supp_figure_lymphatic_regeneration.html">Supplementary figure</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
     QC
      
     <span class="caret"></span>
@@ -562,13 +577,13 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongfef54d6">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongaacabf8">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> fef54d6
+aria-hidden="true"></span> <strong>Repository version:</strong> aacabf8
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrongfef54d6"
+<div id="strongRepositoryversionstrongaacabf8"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -577,7 +592,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version fef54d6.
+The results in this page were generated with repository version aacabf8.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -605,13 +620,8 @@ Ignored files:
 
 Untracked files:
     Untracked:  output/analysis/
-    Untracked:  renv.lock
-
-Unstaged changes:
-    Modified:   .Rprofile
-    Modified:   .gitignore
-    Modified:   README.md
-    Modified:   analysis/_site.yml
+    Untracked:  output/figures/
+    Untracked:  scRNA_seq_methods_lymphatic_regeneration.docx
 
 </code></pre>
 <p>
@@ -657,6 +667,40 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+aacabf8
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+<td>
+wflow_publish(c("analysis/analysis_lymphatic_regeneration_level_02.Rmd",
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+591c2e0
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -3864,6 +3908,17 @@ Date
 <tbody>
 <tr>
 <td>
+591c2e0
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+<tr>
+<td>
 1543eed
 </td>
 <td>
@@ -3959,6 +4014,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+591c2e0
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
 <tr>
 <td>
 1543eed
@@ -4400,50 +4466,103 @@ Michelle Meier
 <div id="module-scores-transplant-vs-control-per-cell-type"
 class="section level2">
 <h2>Module scores: transplant vs control per cell type</h2>
-<p>Wilcoxon rank-sum test of transplant vs control within each cell
-type, BH-adjusted across cell types within each score. As before, cells
-are treated as independent observations with one sample per condition,
-so p-values are anti-conservative; look at the shift in medians as
-well.</p>
+<p>Non-parametric tests of transplant vs control
+(<code>compare_means</code>), per score:</p>
+<ul>
+<li><strong>Global:</strong> Kruskal-Wallis, all cell types pooled,
+shown in each panel.</li>
+<li><strong>Pairwise:</strong> Wilcoxon rank-sum within each cell type,
+BH-adjusted across cell types (stars).</li>
+</ul>
+<p>As before, cells are treated as independent observations with one
+sample per condition, so p-values are anti-conservative; look at the
+shift in medians as well.</p>
 <pre class="r"><code>score_df &lt;- FetchData(Level_02_seuratObject, vars = c(score_names, &quot;level_02_cell_type&quot;, &quot;SampleName&quot;)) %&gt;%
   pivot_longer(all_of(score_names), names_to = &quot;score&quot;, values_to = &quot;value&quot;) %&gt;%
   mutate(score = factor(score, levels = score_names),
          cell_type = fct_relevel(factor(level_02_cell_type), &quot;LEC&quot;),
          SampleName = factor(SampleName, levels = c(&quot;transplant&quot;, &quot;control&quot;)))
 
-score_stats &lt;- score_df %&gt;%
-  group_by(score, cell_type) %&gt;%
-  filter(n_distinct(SampleName) == 2) %&gt;%
-  rstatix::wilcox_test(value ~ SampleName) %&gt;%
-  group_by(score) %&gt;%
-  rstatix::adjust_pvalue(method = &quot;BH&quot;) %&gt;%
-  rstatix::add_significance(p.col = &quot;p.adj&quot;, output.col = &quot;p.adj.signif&quot;) %&gt;%
-  ungroup() %&gt;%
-  left_join(score_df %&gt;%
-              group_by(score, cell_type, SampleName) %&gt;%
-              summarise(median = median(value), .groups = &quot;drop&quot;) %&gt;%
-              pivot_wider(names_from = SampleName, values_from = median, names_prefix = &quot;median_&quot;),
-            by = c(&quot;score&quot;, &quot;cell_type&quot;))
+# per score: global Kruskal-Wallis (transplant vs control, all cell types pooled)
+# and pairwise Wilcoxon (transplant vs control within each cell type, BH-adjusted across cell types)
+run_score_stats &lt;- function(df_in){
+  stat_list &lt;- list()
+  stat_list[[&quot;global&quot;]] &lt;- compare_means(value ~ SampleName,
+                                         data = df_in,
+                                         method = &quot;kruskal.test&quot;)
+  stat_list[[&quot;pairwise&quot;]] &lt;- compare_means(value ~ SampleName,
+                                           data = df_in %&gt;%
+                                             group_by(cell_type) %&gt;%
+                                             filter(n_distinct(SampleName) == 2) %&gt;%
+                                             ungroup(),
+                                           group.by = &quot;cell_type&quot;,
+                                           method = &quot;wilcox.test&quot;) %&gt;%
+    mutate(p.adj = p.adjust(p, method = &quot;BH&quot;),
+           p.adj.signif = as.character(cut(p.adj, breaks = c(-Inf, 1e-4, 1e-3, 0.01, 0.05, Inf),
+                                           labels = c(&quot;****&quot;, &quot;***&quot;, &quot;**&quot;, &quot;*&quot;, &quot;ns&quot;))))
+  stat_list
+}
 
-score_stats %&gt;% dplyr::select(score, cell_type, n1, n2, statistic, p, p.adj, p.adj.signif, median_transplant, median_control)</code></pre>
+score_stat_list &lt;- lapply(split(score_df, score_df$score, drop = TRUE), run_score_stats)
+
+score_medians &lt;- score_df %&gt;%
+  group_by(score, cell_type, SampleName) %&gt;%
+  summarise(n = n(), median = median(value), .groups = &quot;drop&quot;) %&gt;%
+  pivot_wider(names_from = SampleName, values_from = c(n, median)) %&gt;%
+  mutate(score = as.character(score), cell_type = as.character(cell_type))
+
+score_medians_global &lt;- score_df %&gt;%
+  group_by(score, SampleName) %&gt;%
+  summarise(n = n(), median = median(value), .groups = &quot;drop&quot;) %&gt;%
+  pivot_wider(names_from = SampleName, values_from = c(n, median)) %&gt;%
+  mutate(score = as.character(score))
+
+score_stats &lt;- bind_rows(lapply(score_stat_list, `[[`, &quot;pairwise&quot;), .id = &quot;score&quot;) %&gt;%
+  mutate(cell_type = as.character(cell_type)) %&gt;%
+  left_join(score_medians, by = c(&quot;score&quot;, &quot;cell_type&quot;)) %&gt;%
+  mutate(median_diff = median_transplant - median_control)
+
+score_global &lt;- bind_rows(lapply(score_stat_list, `[[`, &quot;global&quot;), .id = &quot;score&quot;) %&gt;%
+  left_join(score_medians_global, by = &quot;score&quot;) %&gt;%
+  mutate(median_diff = median_transplant - median_control,
+         label = paste0(&quot;All cell types, transplant vs control: Kruskal-Wallis p = &quot;, p.format))
+
+score_stats %&gt;% dplyr::select(score, cell_type, n_transplant, n_control, median_transplant, median_control, median_diff, p, p.adj, p.adj.signif)</code></pre>
 <pre><code># A tibble: 25 × 10
-   score cell_type          n1    n2 statistic       p  p.adj p.adj.signif
-   &lt;fct&gt; &lt;fct&gt;           &lt;int&gt; &lt;int&gt;     &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt; &lt;chr&gt;       
- 1 mapk  LEC               328   246     45465 0.00921 0.0461 *           
- 2 mapk  BEC                83    32      1268 0.710   0.859  ns          
- 3 mapk  cycling EC         34    54       962 0.709   0.859  ns          
- 4 mapk  fenestrated EC     33    65      1103 0.822   0.859  ns          
- 5 mapk  specialised BEC    41    55      1152 0.859   0.859  ns          
- 6 wnt   LEC               328   246     45327 0.0113  0.0564 ns          
- 7 wnt   BEC                83    32      1415 0.589   0.737  ns          
- 8 wnt   cycling EC         34    54       730 0.108   0.270  ns          
- 9 wnt   fenestrated EC     33    65      1100 0.839   0.839  ns          
-10 wnt   specialised BEC    41    55      1314 0.168   0.281  ns          
+   score cell_type       n_transplant n_control median_transplant median_control
+   &lt;chr&gt; &lt;chr&gt;                  &lt;int&gt;     &lt;int&gt;             &lt;dbl&gt;          &lt;dbl&gt;
+ 1 mapk  LEC                      328       246            0.0460        0.0403 
+ 2 mapk  specialised BEC           41        55            0.0402        0.0418 
+ 3 mapk  fenestrated EC            33        65            0.0744        0.0725 
+ 4 mapk  BEC                       83        32            0.0375        0.0374 
+ 5 mapk  cycling EC                34        54            0.0272        0.0249 
+ 6 wnt   LEC                      328       246            0.0442        0.0251 
+ 7 wnt   specialised BEC           41        55            0.0489        0.0302 
+ 8 wnt   fenestrated EC            33        65            0.102         0.0991 
+ 9 wnt   BEC                       83        32            0.0130        0.00990
+10 wnt   cycling EC                34        54            0.0185        0.0545 
 # ℹ 15 more rows
-# ℹ 2 more variables: median_transplant &lt;dbl&gt;, median_control &lt;dbl&gt;</code></pre>
+# ℹ 4 more variables: median_diff &lt;dbl&gt;, p &lt;dbl&gt;, p.adj &lt;dbl&gt;,
+#   p.adj.signif &lt;chr&gt;</code></pre>
+<pre class="r"><code>score_global %&gt;% dplyr::select(score, method, n_transplant, n_control, median_transplant, median_control, median_diff, p, p.format)</code></pre>
+<pre><code># A tibble: 5 × 9
+  score           method n_transplant n_control median_transplant median_control
+  &lt;chr&gt;           &lt;chr&gt;         &lt;int&gt;     &lt;int&gt;             &lt;dbl&gt;          &lt;dbl&gt;
+1 mapk            Krusk…          519       452            0.0460         0.0429
+2 wnt             Krusk…          519       452            0.0416         0.0395
+3 EMBO_LEC_score  Krusk…          519       452            0.488          0.293 
+4 EMBO_VEC_score  Krusk…          519       452            0.111          0.0930
+5 EMBO_transient… Krusk…          519       452            0.435          0.195 
+# ℹ 3 more variables: median_diff &lt;dbl&gt;, p &lt;dbl&gt;, p.format &lt;chr&gt;</code></pre>
 <pre class="r"><code>score_label_pos &lt;- score_df %&gt;%
   group_by(score) %&gt;%
   summarise(y.position = max(value) + 0.08 * diff(range(value)), .groups = &quot;drop&quot;)
+
+score_global_plot &lt;- score_global %&gt;%
+  left_join(score_df %&gt;%
+              group_by(score) %&gt;%
+              summarise(y = max(value) + 0.22 * diff(range(value)), .groups = &quot;drop&quot;),
+            by = &quot;score&quot;)
 
 score_stats_plot &lt;- score_stats %&gt;%
   left_join(score_label_pos, by = &quot;score&quot;) %&gt;%
@@ -4456,12 +4575,14 @@ ggplot(score_df, aes(x = cell_type, y = value, fill = SampleName)) +
                width = 0.15, outlier.shape = NA, fill = &quot;white&quot;, position = position_dodge(width = 0.8)) +
   stat_pvalue_manual(score_stats_plot, label = &quot;p.adj.signif&quot;, tip.length = 0.01,
                      inherit.aes = FALSE, hide.ns = FALSE, size = 5) +
-  scale_y_continuous(expand = expansion(mult = c(0.02, 0.1))) +
+  geom_text(data = score_global_plot, aes(x = 0.5, y = y, label = label),
+            inherit.aes = FALSE, hjust = 0, size = 4.5) +
+  scale_y_continuous(expand = expansion(mult = c(0.02, 0.05))) +
   scale_fill_manual(values = sample_cols) +
   facet_wrap(~ score, scales = &quot;free_y&quot;, ncol = 2) +
   labs(x = NULL, y = &quot;Module score&quot;,
        title = &quot;Module scores per cell type&quot;,
-       subtitle = &quot;Wilcoxon transplant vs control, BH-adjusted per score&quot;) +
+       subtitle = &quot;Transplant vs control: Kruskal-Wallis, all cell types pooled (text); Wilcoxon per cell type, BH-adjusted (stars)&quot;) +
   plot_sizing +
   strip_fix +
   theme(strip.text = element_text(size = 16, face = &quot;bold.italic&quot;)) +
@@ -4489,6 +4610,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+591c2e0
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
 <tr>
 <td>
 1543eed

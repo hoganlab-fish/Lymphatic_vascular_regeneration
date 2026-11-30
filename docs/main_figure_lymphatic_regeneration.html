@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+
+<meta name="author" content="Michelle Meier" />
+
+
+<title>Make panels for main figure</title>
+
+<script src="site_libs/header-attrs-2.29/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="site_libs/bootstrap-3.3.5/css/cosmo.min.css" rel="stylesheet" />
+<script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/html5shiv.min.js"></script>
+<script src="site_libs/bootstrap-3.3.5/shim/respond.min.js"></script>
+<style>h1 {font-size: 34px;}
+       h1.title {font-size: 38px;}
+       h2 {font-size: 30px;}
+       h3 {font-size: 24px;}
+       h4 {font-size: 18px;}
+       h5 {font-size: 16px;}
+       h6 {font-size: 12px;}
+       code {color: inherit; background-color: rgba(0, 0, 0, 0.04);}
+       pre:not([class]) { background-color: white }</style>
+<script src="site_libs/jqueryui-1.13.2/jquery-ui.min.js"></script>
+<link href="site_libs/tocify-1.9.1/jquery.tocify.css" rel="stylesheet" />
+<script src="site_libs/tocify-1.9.1/jquery.tocify.js"></script>
+<script src="site_libs/navigation-1.1/tabsets.js"></script>
+<link href="site_libs/highlightjs-9.12.0/textmate.css" rel="stylesheet" />
+<script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
+
+<link rel="icon" href="https://github.com/workflowr/workflowr-assets/raw/main/img/reproducible.png">
+<!-- Add a small amount of space between sections. -->
+<style type="text/css">
+div.section {
+  padding-top: 12px;
+}
+</style>
+
+
+
+<style type="text/css">
+  code{white-space: pre-wrap;}
+  span.smallcaps{font-variant: small-caps;}
+  span.underline{text-decoration: underline;}
+  div.column{display: inline-block; vertical-align: top; width: 50%;}
+  div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  ul.task-list{list-style: none;}
+    </style>
+
+<style type="text/css">code{white-space: pre;}</style>
+<script type="text/javascript">
+if (window.hljs) {
+  hljs.configure({languages: []});
+  hljs.initHighlightingOnLoad();
+  if (document.readyState && document.readyState === "complete") {
+    window.setTimeout(function() { hljs.initHighlighting(); }, 0);
+  }
+}
+</script>
+
+
+
+
+
+
+
+
+
+<style type = "text/css">
+.main-container {
+  max-width: 940px;
+  margin-left: auto;
+  margin-right: auto;
+}
+img {
+  max-width:100%;
+}
+.tabbed-pane {
+  padding-top: 12px;
+}
+.html-widget {
+  margin-bottom: 20px;
+}
+button.code-folding-btn:focus {
+  outline: none;
+}
+summary {
+  display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
+}
+pre code {
+  padding: 0;
+}
+</style>
+
+
+<style type="text/css">
+.dropdown-submenu {
+  position: relative;
+}
+.dropdown-submenu>.dropdown-menu {
+  top: 0;
+  left: 100%;
+  margin-top: -6px;
+  margin-left: -1px;
+  border-radius: 0 6px 6px 6px;
+}
+.dropdown-submenu:hover>.dropdown-menu {
+  display: block;
+}
+.dropdown-submenu>a:after {
+  display: block;
+  content: " ";
+  float: right;
+  width: 0;
+  height: 0;
+  border-color: transparent;
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-left-color: #cccccc;
+  margin-top: 5px;
+  margin-right: -10px;
+}
+.dropdown-submenu:hover>a:after {
+  border-left-color: #adb5bd;
+}
+.dropdown-submenu.pull-left {
+  float: none;
+}
+.dropdown-submenu.pull-left>.dropdown-menu {
+  left: -100%;
+  margin-left: 10px;
+  border-radius: 6px 0 6px 6px;
+}
+</style>
+
+<script type="text/javascript">
+// manage active state of menu based on current page
+$(document).ready(function () {
+  // active menu anchor
+  href = window.location.pathname
+  href = href.substr(href.lastIndexOf('/') + 1)
+  if (href === "")
+    href = "index.html";
+  var menuAnchor = $('a[href="' + href + '"]');
+
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
+
+  // Navbar adjustments
+  var navHeight = $(".navbar").first().height() + 15;
+  var style = document.createElement('style');
+  var pt = "padding-top: " + navHeight + "px; ";
+  var mt = "margin-top: -" + navHeight + "px; ";
+  var css = "";
+  // offset scroll position for anchor links (for fixed navbar)
+  for (var i = 1; i <= 6; i++) {
+    css += ".section h" + i + "{ " + pt + mt + "}\n";
+  }
+  style.innerHTML = "body {" + pt + "padding-bottom: 40px; }\n" + css;
+  document.head.appendChild(style);
+});
+</script>
+
+<!-- tabsets -->
+
+<style type="text/css">
+.tabset-dropdown > .nav-tabs {
+  display: inline-table;
+  max-height: 500px;
+  min-height: 44px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
+  font-family: 'Glyphicons Halflings';
+  display: inline-block;
+  padding: 10px;
+  border-right: 1px solid #ddd;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
+  content: "\e258";
+  font-family: 'Glyphicons Halflings';
+  border: none;
+}
+
+.tabset-dropdown > .nav-tabs > li.active {
+  display: block;
+}
+
+.tabset-dropdown > .nav-tabs > li > a,
+.tabset-dropdown > .nav-tabs > li > a:focus,
+.tabset-dropdown > .nav-tabs > li > a:hover {
+  border: none;
+  display: inline-block;
+  border-radius: 4px;
+  background-color: transparent;
+}
+
+.tabset-dropdown > .nav-tabs.nav-tabs-open > li {
+  display: block;
+  float: none;
+}
+
+.tabset-dropdown > .nav-tabs > li {
+  display: none;
+}
+</style>
+
+<!-- code folding -->
+
+
+
+<style type="text/css">
+
+#TOC {
+  margin: 25px 0px 20px 0px;
+}
+@media (max-width: 768px) {
+#TOC {
+  position: relative;
+  width: 100%;
+}
+}
+
+@media print {
+.toc-content {
+  /* see https://github.com/w3c/csswg-drafts/issues/4434 */
+  float: right;
+}
+}
+
+.toc-content {
+  padding-left: 30px;
+  padding-right: 40px;
+}
+
+div.main-container {
+  max-width: 1200px;
+}
+
+div.tocify {
+  width: 20%;
+  max-width: 260px;
+  max-height: 85%;
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  div.tocify {
+    width: 25%;
+  }
+}
+
+@media (max-width: 767px) {
+  div.tocify {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+.tocify ul, .tocify li {
+  line-height: 20px;
+}
+
+.tocify-subheader .tocify-item {
+  font-size: 0.90em;
+}
+
+.tocify .list-group-item {
+  border-radius: 0px;
+}
+
+
+</style>
+
+
+
+</head>
+
+<body>
+
+
+<div class="container-fluid main-container">
+
+
+<!-- setup 3col/9col grid for toc_float and main content  -->
+<div class="row">
+<div class="col-xs-12 col-sm-4 col-md-3">
+<div id="TOC" class="tocify">
+</div>
+</div>
+
+<div class="toc-content col-xs-12 col-sm-8 col-md-9">
+
+
+
+
+<div class="navbar navbar-default  navbar-fixed-top" role="navigation">
+  <div class="container">
+    <div class="navbar-header">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+        <span class="icon-bar"></span>
+      </button>
+      <a class="navbar-brand" href="index.html">Lymphatic regeneration</a>
+    </div>
+    <div id="navbar" class="navbar-collapse collapse">
+      <ul class="nav navbar-nav">
+        <li>
+  <a href="index.html">Home</a>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Analyses
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="pre_processing_lymphatic_regeneration_level_01.html">1. Pre-processing: level 01 (all cells)</a>
+    </li>
+    <li>
+      <a href="pre_processing_lymphatic_regeneration_level_02.html">2. Pre-processing: level 02 (ECs)</a>
+    </li>
+    <li>
+      <a href="analysis_lymphatic_regeneration_level_02.html">3. Analysis: level 02</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    QC
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="qc_ambient_cellcalling_problem.html">Ambient RNA and cell calling</a>
+    </li>
+    <li>
+      <a href="qc_lymphatic_regeneration_level_01_further_considerations.html">Level 01 QC: further considerations</a>
+    </li>
+  </ul>
+</li>
+<li>
+  <a href="license.html">License</a>
+</li>
+      </ul>
+      <ul class="nav navbar-nav navbar-right">
+        
+      </ul>
+    </div><!--/.nav-collapse -->
+  </div><!--/.container -->
+</div><!--/.navbar -->
+
+<div id="header">
+
+
+
+<h1 class="title toc-ignore">Make panels for main figure</h1>
+<h4 class="author">Michelle Meier</h4>
+<h4 class="date">30. November 2026</h4>
+
+</div>
+
+
+<p>
+<button type="button" class="btn btn-default btn-workflowr btn-workflowr-report" data-toggle="collapse" data-target="#workflowr-report">
+<span class="glyphicon glyphicon-list" aria-hidden="true"></span>
+workflowr <span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span>
+</button>
+</p>
+<div id="workflowr-report" class="collapse">
+<ul class="nav nav-tabs">
+<li class="active">
+<a data-toggle="tab" href="#summary">Summary</a>
+</li>
+<li>
+<a data-toggle="tab" href="#checks"> Checks <span
+class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span>
+</a>
+</li>
+<li>
+<a data-toggle="tab" href="#versions">Past versions</a>
+</li>
+</ul>
+<div class="tab-content">
+<div id="summary" class="tab-pane fade in active">
+<p>
+<strong>Last updated:</strong> 2026-11-30
+</p>
+<p>
+<strong>Checks:</strong> <span
+class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span> 7
+<span class="glyphicon glyphicon-exclamation-sign text-danger"
+aria-hidden="true"></span> 0
+</p>
+<p>
+<strong>Knit directory:</strong> <code>lymphatic_regeneration/</code>
+<span class="glyphicon glyphicon-question-sign" aria-hidden="true"
+title="This is the local directory in which the code in this file was executed.">
+</span>
+</p>
+<p>
+This reproducible <a href="https://rmarkdown.rstudio.com">R Markdown</a>
+analysis was created with <a
+  href="https://github.com/workflowr/workflowr">workflowr</a> (version
+1.7.1). The <em>Checks</em> tab describes the reproducibility checks
+that were applied when the results were created. The <em>Past
+versions</em> tab lists the development history.
+</p>
+<hr>
+</div>
+<div id="checks" class="tab-pane fade">
+<div id="workflowr-checks" class="panel-group">
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRMarkdownfilestronguptodate">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>R Markdown file:</strong> up-to-date
+</a>
+</p>
+</div>
+<div id="strongRMarkdownfilestronguptodate"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great! Since the R Markdown file has been committed to the Git
+repository, you know the exact version of the code that produced these
+results.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongEnvironmentstrongempty">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Environment:</strong> empty </a>
+</p>
+</div>
+<div id="strongEnvironmentstrongempty" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! The global environment was empty. Objects defined in the
+global environment can affect the analysis in your R Markdown file in
+unknown ways. For reproduciblity it’s best to always run the code in an
+empty environment.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongSeedstrongcodesetseed20261123code">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Seed:</strong>
+<code>set.seed(20261123)</code> </a>
+</p>
+</div>
+<div id="strongSeedstrongcodesetseed20261123code"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>The command <code>set.seed(20261123)</code> was run prior to running
+the code in the R Markdown file. Setting a seed ensures that any results
+that rely on randomness, e.g. subsampling or permutations, are
+reproducible.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongSessioninformationstrongrecorded">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Session information:</strong>
+recorded </a>
+</p>
+</div>
+<div id="strongSessioninformationstrongrecorded"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! Recording the operating system, R version, and package
+versions is critical for reproducibility.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongCachestrongnone">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Cache:</strong> none </a>
+</p>
+</div>
+<div id="strongCachestrongnone" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Nice! There were no cached chunks for this analysis, so you can be
+confident that you successfully produced the results during this
+run.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongFilepathsstrongrelative">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>File paths:</strong> relative </a>
+</p>
+</div>
+<div id="strongFilepathsstrongrelative" class="panel-collapse collapse">
+<div class="panel-body">
+<p>Great job! Using relative paths to the files within your workflowr
+project makes it easier to run your code on other machines.</p>
+</div>
+</div>
+</div>
+<div class="panel panel-default">
+<div class="panel-heading">
+<p class="panel-title">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong47f77d9">
+<span class="glyphicon glyphicon-ok text-success"
+aria-hidden="true"></span> <strong>Repository version:</strong> 47f77d9
+</a>
+</p>
+</div>
+<div id="strongRepositoryversionstrong47f77d9"
+class="panel-collapse collapse">
+<div class="panel-body">
+<p>
+Great! You are using Git for version control. Tracking code development
+and connecting the code version to the results is critical for
+reproducibility.
+</p>
+<p>
+The results in this page were generated with repository version 47f77d9.
+See the <em>Past versions</em> tab to see a history of the changes made
+to the R Markdown and HTML files.
+</p>
+<p>
+Note that you need to be careful to ensure that all relevant files for
+the analysis have been committed to Git prior to generating the results
+(you can use <code>wflow_publish</code> or
+<code>wflow_git_commit</code>). workflowr only checks the R Markdown
+file, but you know if there are other scripts or data files that it
+depends on. Below is the status of the Git repository when the results
+were generated:
+</p>
+<pre><code>
+Ignored files:
+    Ignored:    .DS_Store
+    Ignored:    .Rhistory
+    Ignored:    .Rproj.user/
+    Ignored:    data/cellbender/
+    Ignored:    data/cellranger/
+    Ignored:    data/droplet_qc/
+    Ignored:    data/genesets/
+    Ignored:    output/.DS_Store
+    Ignored:    output/data/
+    Ignored:    renv/
+
+Untracked files:
+    Untracked:  Claude outputs/
+    Untracked:  output/analysis/
+    Untracked:  output/figures/
+
+</code></pre>
+<p>
+Note that any generated files, e.g. HTML, png, CSS, etc., are not
+included in this status report because it is ok for generated content to
+have uncommitted changes.
+</p>
+</div>
+</div>
+</div>
+</div>
+<hr>
+</div>
+<div id="versions" class="tab-pane fade">
+<p>
+These are the previous versions of the repository in which changes were
+made to the R Markdown
+(<code>analysis/main_figure_lymphatic_regeneration.Rmd</code>) and HTML
+(<code>docs/main_figure_lymphatic_regeneration.html</code>) files. If
+you’ve configured a remote Git repository (see
+<code>?wflow_git_remote</code>), click on the hyperlinks in the table
+below to view the files as they were in that past version.
+</p>
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+File
+</th>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+<th>
+Message
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+47f77d9
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+<td>
+wflow_publish(c("analysis/main_figure_lymphatic_regeneration.Rmd",
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<hr>
+</div>
+</div>
+</div>
+<div id="introduction" class="section level2">
+<h2>Introduction</h2>
+<p>This markdown makes the UMAP panels for the main figure, using the
+analysed level 02 object (endothelial cells only) from <a
+href="analysis_lymphatic_regeneration_level_02.html">analysis_lymphatic_regeneration_level_02</a>.
+That object already holds the cell type annotation and the EMBO LEC/VEC
+module scores.</p>
+</div>
+<div id="libraries" class="section level2">
+<h2>Libraries</h2>
+<pre class="r"><code>suppressPackageStartupMessages({
+  library(tidyverse)
+  library(patchwork)
+  library(here)
+  library(Seurat)
+  library(qs2)
+})</code></pre>
+</div>
+<div id="plotting-settings" class="section level2">
+<h2>Plotting settings</h2>
+<pre class="r"><code>plot_sizing &lt;- theme_bw() + theme(axis.title = element_text(size = 16),
+                                  axis.text = element_text(size = 14, colour = &quot;black&quot;),
+                                  plot.title = element_text(size = 18),
+                                  legend.text = element_text(size = 14),
+                                  legend.title = element_blank())
+
+plot_sizing_seurat &lt;- theme(axis.title = element_text(size = 16),
+                            axis.text = element_text(size = 14, colour = &quot;black&quot;),
+                            plot.title = element_text(size = 18),
+                            legend.text = element_text(size = 14))
+
+celltype_cols &lt;- c(&quot;LEC&quot;             = &quot;#41ab5d&quot;,
+                   &quot;BEC&quot;             = &quot;#bcbddc&quot;,
+                   &quot;specialised BEC&quot; = &quot;#807dba&quot;,
+                   &quot;cycling EC&quot;      = &quot;#fee391&quot;,
+                   &quot;fenestrated EC&quot;  = &quot;#cc4c02&quot;)
+
+sample_cols &lt;- c(control = &quot;#dbe2c6&quot;, transplant = &quot;#657c95&quot;)
+
+# diverging developmental / transition score gradient
+transition_cols &lt;- c(low = &quot;#406880&quot;, mid = &quot;#F0FFFF&quot;, high = &quot;#006400&quot;)</code></pre>
+</div>
+<div id="paths" class="section level2">
+<h2>Paths</h2>
+<pre class="r"><code>results_path &lt;- here(&quot;output&quot;, &quot;figures&quot;, &quot;main_figure&quot;)
+dir.create(results_path, recursive = TRUE, showWarnings = FALSE)
+project_name &lt;- &quot;lymphatic_regeneration_level_02&quot;</code></pre>
+</div>
+<div id="read-data" class="section level2">
+<h2>Read data</h2>
+<pre class="r"><code>level_02_analysed_file &lt;- here(&quot;output&quot;, &quot;data&quot;, &quot;lymphatic_regeneration_level_02_analysed.qs2&quot;)
+
+Level_02_seuratObject &lt;- qs_read(level_02_analysed_file)
+Level_02_seuratObject</code></pre>
+<pre><code>An object of class Seurat 
+27771 features across 971 samples within 1 assay 
+Active assay: RNA (27771 features, 2000 variable features)
+ 3 layers present: counts, data, scale.data
+ 2 dimensional reductions calculated: pca, umap</code></pre>
+<pre class="r"><code># fixed factor order: cell types by lineage, control first
+Level_02_seuratObject$level_02_cell_type &lt;- factor(Level_02_seuratObject$level_02_cell_type,
+                                                   levels = names(celltype_cols))
+Level_02_seuratObject$SampleName &lt;- factor(Level_02_seuratObject$SampleName,
+                                           levels = names(sample_cols))
+
+# check every cell got a level (NA = name not in the palette)
+table(Level_02_seuratObject$level_02_cell_type, useNA = &quot;ifany&quot;)</code></pre>
+<pre><code>
+            LEC             BEC specialised BEC      cycling EC  fenestrated EC 
+            574             115              96              88              98 </code></pre>
+<pre class="r"><code>table(Level_02_seuratObject$SampleName, useNA = &quot;ifany&quot;)</code></pre>
+<pre><code>
+   control transplant 
+       452        519 </code></pre>
+</div>
+<div id="export-helpers" class="section level1">
+<h1>Export helpers</h1>
+<pre class="r"><code>save_umap &lt;- function(plot,
+                      plot_name,
+                      width = 6,
+                      height = 5,
+                      save_dir = results_path,
+                      name = project_name){
+  plot_stripped &lt;- plot + NoAxes() + NoLegend() + labs(title = NULL)
+
+  file_full &lt;- sprintf(&quot;%s/%s_umap_%s.pdf&quot;, save_dir, name, plot_name)
+  file_stripped &lt;- sprintf(&quot;%s/%s_umap_%s_stripped.pdf&quot;, save_dir, name, plot_name)
+
+  ggsave(filename = file_full, plot = plot, width = width, height = height, device = &quot;pdf&quot;)
+  ggsave(filename = file_stripped, plot = plot_stripped, width = height, height = height, device = &quot;pdf&quot;)
+
+  basename(c(file_full, file_stripped))
+}</code></pre>
+<pre class="r"><code>make_dim_umap &lt;- function(seurat,
+                          group,
+                          colours,
+                          title = group,
+                          reduction = &quot;umap&quot;,
+                          point_size = 0.5,
+                          seed = 1997){
+  DimPlot(seurat, reduction = reduction, group.by = group,
+          shuffle = TRUE, seed = seed, pt.size = point_size) +
+    scale_colour_manual(values = colours) +
+    labs(title = title) +
+    plot_sizing_seurat
+}</code></pre>
+<pre class="r"><code>make_transition_umap &lt;- function(seurat,
+                                 feature,
+                                 colours = transition_cols,
+                                 title = feature,
+                                 reduction = &quot;umap&quot;,
+                                 point_size = 0.5){
+  md &lt;- FetchData(seurat, vars = feature) %&gt;%
+    cbind(Embeddings(seurat[[reduction]])[, 1:2])
+  colnames(md) &lt;- c(&quot;score&quot;, &quot;dim_1&quot;, &quot;dim_2&quot;)
+
+  midpoint &lt;- mean(range(md$score, na.rm = TRUE))
+
+  md &lt;- md %&gt;% arrange(abs(score - midpoint))
+
+  ggplot(md, aes(x = dim_1, y = dim_2, colour = score)) +
+    geom_point(size = point_size) +
+    scale_colour_gradient2(low = colours[[&quot;low&quot;]], mid = colours[[&quot;mid&quot;]], high = colours[[&quot;high&quot;]],
+                           midpoint = midpoint, name = NULL) +
+    labs(x = paste0(reduction, &quot;_1&quot;), y = paste0(reduction, &quot;_2&quot;), title = title) +
+    theme_classic() +
+    plot_sizing_seurat
+}</code></pre>
+</div>
+<div id="umaps" class="section level1">
+<h1>UMAPs</h1>
+<div id="cell-type" class="section level2">
+<h2>Cell type</h2>
+<pre class="r"><code>umap_celltype &lt;- make_dim_umap(seurat = Level_02_seuratObject,
+                               group = &quot;level_02_cell_type&quot;,
+                               colours = celltype_cols,
+                               title = &quot;Level 02 Cell type&quot;)
+umap_celltype</code></pre>
+<p><img src="figure/main_figure_lymphatic_regeneration.Rmd/umap_celltype-1.png" width="576" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_umap(umap_celltype, plot_name = &quot;celltype&quot;, width = 6.5, height = 5)</code></pre>
+<pre><code>[1] &quot;lymphatic_regeneration_level_02_umap_celltype.pdf&quot;         
+[2] &quot;lymphatic_regeneration_level_02_umap_celltype_stripped.pdf&quot;</code></pre>
+</div>
+<div id="sample" class="section level2">
+<h2>Sample</h2>
+<pre class="r"><code>umap_sample &lt;- make_dim_umap(seurat = Level_02_seuratObject,
+                             group = &quot;SampleName&quot;,
+                             colours = sample_cols,
+                             title = &quot;Sample&quot;)
+umap_sample</code></pre>
+<p><img src="figure/main_figure_lymphatic_regeneration.Rmd/umap_sample-1.png" width="576" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_umap(umap_sample, plot_name = &quot;SampleName&quot;, width = 6.5, height = 5)</code></pre>
+<pre><code>[1] &quot;lymphatic_regeneration_level_02_umap_SampleName.pdf&quot;         
+[2] &quot;lymphatic_regeneration_level_02_umap_SampleName_stripped.pdf&quot;</code></pre>
+</div>
+<div id="lec-vec-score" class="section level2">
+<h2>LEC-VEC score</h2>
+<p>Positive = more LEC-like, negative = more VEC-like.</p>
+<pre class="r"><code>umap_lec_vec &lt;- make_transition_umap(seurat = Level_02_seuratObject,
+                                     feature = &quot;EMBO_transient_score&quot;,
+                                     title = &quot;LEC-VEC score&quot;)
+umap_lec_vec</code></pre>
+<p><img src="figure/main_figure_lymphatic_regeneration.Rmd/umap_lec_vec_score-1.png" width="576" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_umap(umap_lec_vec, plot_name = &quot;LEC_VEC_score&quot;, width = 6, height = 5)</code></pre>
+<pre><code>[1] &quot;lymphatic_regeneration_level_02_umap_LEC_VEC_score.pdf&quot;         
+[2] &quot;lymphatic_regeneration_level_02_umap_LEC_VEC_score_stripped.pdf&quot;</code></pre>
+</div>
+</div>
+<div id="scatterplots-transplant-vs-control" class="section level1">
+<h1>Scatterplots: transplant vs control</h1>
+<p>Mean expression per gene in LECs only, transplant vs control: All
+genes detected (count &gt; 0) in at least 10% of LECs (both samples
+pooled).</p>
+<p>Mean expression is the mean of the log-normalised values
+(<code>data</code> layer) across all LECs in each sample, zeros
+included. The Spearman correlation between control and transplant means
+is computed across all plotted genes. The solid line is a linear fit
+(<code>lm</code>) with its 95% confidence band, for visual guidance; the
+dashed line is y = x.</p>
+<div id="setup" class="section level2">
+<h2>Setup</h2>
+<pre class="r"><code>lec_score_genes &lt;- Level_02_seuratObject@misc$module_score_genes$EMBO_LEC_score
+lec_markers &lt;- c(&quot;lyve1b&quot;, &quot;stab1&quot;, &quot;mrc1a&quot;, &quot;prox1a&quot;, &quot;flt4&quot;, &quot;tbx1&quot;, &quot;cdh6&quot;)
+
+lec_genes &lt;- tibble(Gene = union(lec_score_genes, lec_markers)) %&gt;%
+  mutate(gene_set = ifelse(Gene %in% lec_markers, &quot;LEC marker&quot;, &quot;LEC score gene&quot;)) %&gt;%
+  filter(Gene %in% rownames(Level_02_seuratObject))</code></pre>
+<pre class="r"><code>lec_cells &lt;- colnames(Level_02_seuratObject)[Level_02_seuratObject$level_02_cell_type == &quot;LEC&quot;]
+table(Level_02_seuratObject$SampleName[lec_cells])</code></pre>
+<pre><code>
+   control transplant 
+       246        328 </code></pre>
+<pre class="r"><code>lec_gene_means &lt;- FetchData(Level_02_seuratObject, vars = c(lec_genes$Gene, &quot;SampleName&quot;),
+                            cells = lec_cells, layer = &quot;data&quot;) %&gt;%
+  pivot_longer(all_of(lec_genes$Gene), names_to = &quot;Gene&quot;, values_to = &quot;expression&quot;) %&gt;%
+  group_by(Gene, SampleName) %&gt;%
+  summarise(mean_expression = mean(expression), .groups = &quot;drop&quot;) %&gt;%
+  pivot_wider(names_from = SampleName, values_from = mean_expression) %&gt;%
+  left_join(lec_genes, by = &quot;Gene&quot;) %&gt;%
+  mutate(diff = transplant - control,
+         gene_set = factor(gene_set, levels = c(&quot;LEC score gene&quot;, &quot;LEC marker&quot;))) %&gt;%
+  arrange(desc(diff))
+
+write.csv(lec_gene_means,
+          file = sprintf(&quot;%s/%s_LEC_gene_mean_expression_LECs_transplantVSctrl.csv&quot;, results_path, project_name),
+          row.names = FALSE)</code></pre>
+<p><code>make_mean_scatter</code> draws transplant vs control mean
+expression per gene: dashed y = x line, linear fit with 95% confidence
+band, Spearman correlation in the top-left corner. Genes with
+<code>gene_set == "LEC marker"</code> are coloured green, labelled and
+shown in the legend; all other genes are grey.</p>
+<pre class="r"><code># plotmath label: italic rho and p, p in scientific notation as &quot;a x 10^b&quot;
+format_p_plotmath &lt;- function(p){
+  if (p &lt; .Machine$double.eps) return(&quot;italic(p) &lt; 2.2 %*% 10^-16&quot;)
+  if (p &gt;= 0.001) return(sprintf(&#39;italic(p) == &quot;%s&quot;&#39;, signif(p, 2)))
+  p &lt;- signif(p, 2)  # round first so the mantissa never shows as 10.0
+  p_exp &lt;- floor(log10(p))
+  sprintf(&#39;italic(p) == &quot;%.1f&quot; %%*%% 10^%d&#39;, p / 10^p_exp, p_exp)
+}
+
+make_mean_scatter &lt;- function(df,
+                              title,
+                              point_size = 2.5,
+                              point_alpha = 1,
+                              marker_size = 2.5){
+  df &lt;- df %&gt;% mutate(is_marker = factor(gene_set == &quot;LEC marker&quot;, levels = c(FALSE, TRUE)))
+
+  axis_max &lt;- max(c(df$control, df$transplant)) * 1.05
+
+  cor_res &lt;- cor.test(df$control, df$transplant, method = &quot;spearman&quot;, exact = FALSE)
+  print(cor_res)
+  cor_label &lt;- sprintf(&#39;list(italic(rho) == &quot;%.2f&quot;, %s)&#39;,
+                       cor_res$estimate, format_p_plotmath(cor_res$p.value))
+
+  ggplot(df, aes(x = control, y = transplant)) +
+    geom_abline(slope = 1, intercept = 0, linetype = &quot;dashed&quot;, colour = &quot;grey40&quot;) +
+    geom_smooth(method = &quot;lm&quot;, formula = y ~ x, colour = &quot;black&quot;, fill = &quot;grey80&quot;, linewidth = 0.8) +
+    geom_point(data = filter(df, is_marker == FALSE), aes(colour = is_marker),
+               size = point_size, alpha = point_alpha) +
+    geom_point(data = filter(df, is_marker == TRUE), aes(colour = is_marker),
+               size = marker_size) +  # markers drawn on top
+    annotate(&quot;text&quot;, x = 0, y = axis_max, label = cor_label, parse = TRUE,
+             hjust = 0, vjust = 1, size = 5.5) +
+    ggrepel::geom_text_repel(data = filter(df, is_marker == TRUE), aes(label = Gene),
+                             size = 4, fontface = &quot;italic&quot;, max.overlaps = Inf,
+                             min.segment.length = 0, show.legend = FALSE) +
+    scale_colour_manual(values = c(`FALSE` = &quot;#969696&quot;, `TRUE` = &quot;#005a32&quot;),
+                        breaks = &quot;TRUE&quot;, labels = c(`TRUE` = &quot;canonical marker genes&quot;)) +
+    coord_equal(xlim = c(0, axis_max), ylim = c(0, axis_max)) +
+    labs(x = &quot;Mean expression, control&quot;, y = &quot;Mean expression, transplant&quot;,
+         title = title,
+         subtitle = sprintf(&quot;Spearman correlation, n = %d genes&quot;, nrow(df))) +
+    plot_sizing +
+    theme(plot.subtitle = element_text(size = 14),
+          legend.position = &quot;bottom&quot;)
+}</code></pre>
+<pre class="r"><code>lec_counts &lt;- LayerData(Level_02_seuratObject, assay = &quot;RNA&quot;, layer = &quot;counts&quot;)[, lec_cells]
+lec_data &lt;- LayerData(Level_02_seuratObject, assay = &quot;RNA&quot;, layer = &quot;data&quot;)[, lec_cells]
+lec_sample &lt;- Level_02_seuratObject$SampleName[lec_cells]
+lec_pct_detected &lt;- Matrix::rowMeans(lec_counts &gt; 0)
+
+compute_expressed_gene_means &lt;- function(min_pct,
+                                         save_dir = results_path,
+                                         name = project_name){
+  expressed_genes &lt;- names(lec_pct_detected)[lec_pct_detected &gt;= min_pct]
+  message(sprintf(&quot;min_pct %.2f: %d genes&quot;, min_pct, length(expressed_genes)))
+  missing_markers &lt;- setdiff(lec_markers, expressed_genes)
+  if (length(missing_markers) &gt; 0) {
+    message(&quot;LEC markers below the detection filter: &quot;, paste(missing_markers, collapse = &quot;, &quot;))
+  }
+
+  res &lt;- tibble(
+    Gene       = expressed_genes,
+    pct_LEC    = lec_pct_detected[expressed_genes],
+    control    = Matrix::rowMeans(lec_data[expressed_genes, lec_sample == &quot;control&quot;, drop = FALSE]),
+    transplant = Matrix::rowMeans(lec_data[expressed_genes, lec_sample == &quot;transplant&quot;, drop = FALSE])
+  ) %&gt;%
+    mutate(gene_set = ifelse(Gene %in% lec_markers, &quot;LEC marker&quot;, &quot;other&quot;),
+           diff = transplant - control) %&gt;%
+    arrange(desc(diff))
+
+  write.csv(res,
+            file = sprintf(&quot;%s/%s_expressed_gene_mean_expression_LECs_minpct%0.2f_transplantVSctrl.csv&quot;,
+                           save_dir, name, min_pct),
+            row.names = FALSE)
+  res
+}
+
+plot_expressed_gene_scatter &lt;- function(df,
+                                        min_pct,
+                                        save_dir = results_path,
+                                        name = project_name){
+  p &lt;- make_mean_scatter(df,
+                         title = sprintf(&quot;Genes detected in ≥%d%% of LECs&quot;, round(min_pct * 100)),
+                         point_size = 0.8,
+                         point_alpha = 0.4)
+  ggsave(filename = sprintf(&quot;%s/%s_scatter_expressed_genes_LECs_minpct%0.2f_transplantVSctrl.pdf&quot;,
+                            save_dir, name, min_pct),
+         plot = p, width = 6, height = 6.5, device = &quot;pdf&quot;)
+  p
+}</code></pre>
+<pre class="r"><code>expressed_gene_means_10 &lt;- compute_expressed_gene_means(min_pct = 0.10)
+expressed_gene_means_10</code></pre>
+<pre><code># A tibble: 8,769 × 6
+   Gene             pct_LEC control transplant gene_set  diff
+   &lt;chr&gt;              &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt; &lt;chr&gt;    &lt;dbl&gt;
+ 1 txnipa             0.836  0.878       1.60  other    0.725
+ 2 histh1l            0.815  1.16        1.88  other    0.721
+ 3 arrdc2             0.690  0.530       1.20  other    0.675
+ 4 hsp70l             0.794  1.78        2.45  other    0.670
+ 5 si:ch211-152c2.3   0.934  2.28        2.90  other    0.623
+ 6 hsp90aa1.2         0.801  1.79        2.38  other    0.587
+ 7 arrdc3b            0.618  0.343       0.911 other    0.568
+ 8 zgc:171679         0.394  0.0808      0.631 other    0.550
+ 9 hsp70.2            0.763  1.52        2.04  other    0.521
+10 plvapb             0.566  0.877       1.40  other    0.520
+# ℹ 8,759 more rows</code></pre>
+<pre class="r"><code>expressed_scatter_10 &lt;- plot_expressed_gene_scatter(expressed_gene_means_10, min_pct = 0.10)</code></pre>
+<pre><code>
+    Spearman&#39;s rank correlation rho
+
+data:  df$control and df$transplant
+S = 4005369460, p-value &lt; 2.2e-16
+alternative hypothesis: true rho is not equal to 0
+sample estimates:
+      rho 
+0.9643595 </code></pre>
+<pre class="r"><code>expressed_scatter_10</code></pre>
+<p><img src="figure/main_figure_lymphatic_regeneration.Rmd/expressed_gene_scatter_10-1.png" width="576" style="display: block; margin: auto;" /></p>
+<details>
+<summary>
+LEC genes only: scatterplot (Click to expand)
+</summary>
+<p><strong>LEC genes only:</strong> - <strong>LEC score genes:</strong>
+the EMBO LEC genes used for <code>EMBO_LEC_score</code> in the level 02
+analysis (stored in <code>@misc$module_score_genes</code>; adj. p &lt;
+0.05, log2FC &gt; 1, top 50 by log2FC, found in the object). -
+<strong>LEC markers:</strong> the LEC marker panel used for the violin
+plots in the level 02 analysis, very canonical LEC markers</p>
+<pre class="r"><code>lec_scatter &lt;- make_mean_scatter(lec_gene_means, title = &quot;LEC genes in LECs&quot;)</code></pre>
+<pre><code>
+    Spearman&#39;s rank correlation rho
+
+data:  df$control and df$transplant
+S = 618, p-value &lt; 2.2e-16
+alternative hypothesis: true rho is not equal to 0
+sample estimates:
+      rho 
+0.9642692 </code></pre>
+<pre class="r"><code>lec_scatter</code></pre>
+<p><img src="figure/main_figure_lymphatic_regeneration.Rmd/lec_gene_scatter-1.png" width="576" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>ggsave(filename = sprintf(&quot;%s/%s_scatter_LEC_genes_LECs_transplantVSctrl.pdf&quot;, results_path, project_name),
+       plot = lec_scatter, width = 6, height = 6.5, device = &quot;pdf&quot;)</code></pre>
+</details>
+</div>
+</div>
+<div id="overview" class="section level1">
+<h1>Overview</h1>
+<p>All main figure panels together (full versions), for checking only
+(not exported).</p>
+<pre class="r"><code>umap_celltype + umap_sample + umap_lec_vec + expressed_scatter_10 + plot_layout(ncol = 4) </code></pre>
+<p><img src="figure/main_figure_lymphatic_regeneration.Rmd/overview-1.png" width="1920" style="display: block; margin: auto;" /></p>
+<br>
+<p>
+<button type="button" class="btn btn-default btn-workflowr btn-workflowr-sessioninfo" data-toggle="collapse" data-target="#workflowr-sessioninfo" style="display: block;">
+<span class="glyphicon glyphicon-wrench" aria-hidden="true"></span>
+Session information
+</button>
+</p>
+<div id="workflowr-sessioninfo" class="collapse">
+<pre class="r"><code>sessionInfo()</code></pre>
+<pre><code>R version 4.5.0 (2025-04-11)
+Platform: aarch64-apple-darwin20
+Running under: macOS 27.2.1
+
+Matrix products: default
+BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib 
+LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+
+locale:
+[1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
+
+time zone: Australia/Melbourne
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices datasets  utils     methods   base     
+
+other attached packages:
+ [1] qs2_0.4.0          Seurat_6.0.0       SeuratObject_5.4.0 sp_2.2-4          
+ [5] here_1.0.2         patchwork_1.3.2    lubridate_1.9.5    forcats_1.0.1     
+ [9] stringr_1.5.1      dplyr_1.2.1        purrr_1.2.2        readr_2.2.0       
+[13] tidyr_1.3.2        tibble_3.3.1       ggplot2_4.0.4      tidyverse_2.0.0   
+[17] workflowr_1.7.1   
+
+loaded via a namespace (and not attached):
+  [1] pbapply_1.7-5       gridExtra_2.3.1     rlang_1.3.0        
+  [4] magrittr_2.0.3      git2r_0.36.2        RcppAnnoy_0.0.23   
+  [7] matrixStats_1.5.0   ggridges_0.5.7      compiler_4.5.0     
+ [10] mgcv_1.9-1          getPass_0.2-4       systemfonts_1.3.4  
+ [13] png_0.1-9           callr_3.7.6         vctrs_0.7.3        
+ [16] reshape2_1.4.5      pkgconfig_2.0.3     fastmap_1.2.0      
+ [19] labeling_0.4.3      utf8_1.2.6          promises_1.3.3     
+ [22] rmarkdown_2.29      tzdb_0.5.0          ps_1.9.1           
+ [25] ragg_1.5.2          xfun_0.52           cachem_1.1.0       
+ [28] jsonlite_2.0.0      later_1.4.2         irlba_2.4.1        
+ [31] parallel_4.5.0      cluster_2.1.8.1     R6_2.6.1           
+ [34] ica_1.0-3           bslib_0.9.0         stringi_1.8.7      
+ [37] RColorBrewer_1.1-3  parallelly_1.50.0   jquerylib_0.1.4    
+ [40] scattermore_1.2     Rcpp_1.1.2          knitr_1.50         
+ [43] future.apply_1.21.0 charport_0.2.0      sctransform_0.4.3  
+ [46] splines_4.5.0       httpuv_1.6.16       Matrix_1.7-6       
+ [49] igraph_2.3.4        timechange_0.4.0    tidyselect_1.2.1   
+ [52] rstudioapi_0.17.1   yaml_2.3.10         codetools_0.2-20   
+ [55] processx_3.8.6      listenv_1.1.0       lattice_0.22-6     
+ [58] plyr_1.8.9          withr_3.0.3         S7_1.0.0           
+ [61] evaluate_1.0.3      Rtsne_0.17          future_1.82.0      
+ [64] fastDummies_1.7.6   RcppParallel_6.2.1  pillar_1.11.1      
+ [67] BiocManager_1.30.27 whisker_0.4.1       KernSmooth_2.23-26 
+ [70] renv_1.1.4          generics_0.1.4      rprojroot_2.1.1    
+ [73] RcppHNSW_0.7.0      hms_1.1.4           scales_1.4.0       
+ [76] globals_0.20.0      glue_1.8.0          tools_4.5.0        
+ [79] RSpectra_0.16-2     RANN_2.6.3          fs_1.6.6           
+ [82] dotCall64_1.2       cowplot_1.2.0       grid_4.5.0         
+ [85] nlme_3.1-168        cli_3.6.5           textshaping_1.1.0  
+ [88] spam_2.11-4         uwot_0.2.5          gtable_0.3.6       
+ [91] pls_2.9-0           sass_0.4.10         digest_0.6.37      
+ [94] progressr_1.1.0     ggrepel_0.9.8       farver_2.1.2       
+ [97] htmltools_0.5.8.1   lifecycle_1.0.5     httr_1.4.7         
+[100] MASS_7.3-65        </code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+
+<!-- Adjust MathJax settings so that all math formulae are shown using
+TeX fonts only; see
+https://docs.mathjax.org/en/latest/web/configuration.html. This will make
+the presentation more consistent at the cost of the webpage sometimes
+taking slightly longer to load. Note that this only works because the
+footer is added to webpages before the MathJax javascript. -->
+<script type="text/x-mathjax-config">
+  MathJax.Hub.Config({
+    "HTML-CSS": { availableFonts: ["TeX"] }
+  });
+</script>
+
+
+
+
+</div>
+</div>
+
+</div>
+
+<script>
+
+// add bootstrap table styles to pandoc tables
+function bootstrapStylePandocTables() {
+  $('tr.odd').parent('tbody').parent('table').addClass('table table-condensed');
+}
+$(document).ready(function () {
+  bootstrapStylePandocTables();
+});
+
+
+</script>
+
+<!-- tabsets -->
+
+<script>
+$(document).ready(function () {
+  window.buildTabsets("TOC");
+});
+
+$(document).ready(function () {
+  $('.tabset-dropdown > .nav-tabs > li').click(function () {
+    $(this).parent().toggleClass('nav-tabs-open');
+  });
+});
+</script>
+
+<!-- code folding -->
+
+<script>
+$(document).ready(function ()  {
+
+    // temporarily add toc-ignore selector to headers for the consistency with Pandoc
+    $('.unlisted.unnumbered').addClass('toc-ignore')
+
+    // move toc-ignore selectors from section div to header
+    $('div.section.toc-ignore')
+        .removeClass('toc-ignore')
+        .children('h1,h2,h3,h4,h5').addClass('toc-ignore');
+
+    // establish options
+    var options = {
+      selectors: "h1,h2,h3",
+      theme: "bootstrap3",
+      context: '.toc-content',
+      hashGenerator: function (text) {
+        return text.replace(/[.\\/?&!#<>]/g, '').replace(/\s/g, '_');
+      },
+      ignoreSelector: ".toc-ignore",
+      scrollTo: 0
+    };
+    options.showAndHide = true;
+    options.smoothScroll = true;
+
+    // tocify
+    var toc = $("#TOC").tocify(options).data("toc-tocify");
+});
+</script>
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

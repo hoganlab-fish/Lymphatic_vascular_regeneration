@@ -13,5 +13,6 @@ data/
 output/data
 renv
 analysis/untracked_*
+docs/untracked_*
 output/
 code/copy_figure_outputs.R

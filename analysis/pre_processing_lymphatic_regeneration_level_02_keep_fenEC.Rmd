@@ -1,0 +1,731 @@
+---
+title: "Pre-processing of lymphatic regeneration dataset to level 02 (keep fenestrated ECs)"
+author: "Michelle Meier"
+date: "`r format(Sys.time(), '%d. %B %Y')`"
+output: workflowr::wflow_html
+editor_options:
+  chunk_output_type: inline
+---
+
+
+# Introduction
+
+This markdown takes the level 01 object (all cells, QC filtered, high level annotation) produced in [pre_processing_lymphatic_regeneration_level_01](pre_processing_lymphatic_regeneration_level_01.html) and reprocesses it to level 02 (endothelial cells only). Before subsetting, we remove the cells flagged as damaged by dropletQC at level 01. Cell cycle stages (`tricycle`) were also calculated at level 01.
+
+Dataset specs:
+
+- 2 animals with transplants -> 1 sample ("transplant" or "MUT")
+
+- 2 control animals -> 1 sample ("control" or "WT")
+
+- 21dpf
+
+- FACS: transplant: -70prox1a:eGFP+, lyve1b+ ; control: -70prox1a:eGFP+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center"
+)
+```
+
+## Libraries
+
+```{r libraries}
+suppressPackageStartupMessages({
+  library(SingleCellExperiment)
+  library(scater)
+  library(scuttle)
+  library(Matrix)
+  library(tidyverse)
+  library(patchwork)
+  library(scales)
+  library(here)
+  library(scran)
+  library(Seurat)
+  library(ggpubr)
+  library(clustree)
+  library(qs2)
+})
+```
+
+## Plotting settings
+
+```{r plotting_settings}
+plot_sizing <- theme_bw() + theme(axis.title = element_text(size = 18),
+        axis.text = element_text(size = 16, colour = "black"),
+        plot.title = element_text(size = 20, face = "italic"),
+        plot.subtitle = element_text(size = 18, face = "bold"),
+        legend.text = element_text(size = 14),
+        legend.title = element_blank())
+
+plot_sizing_keep_legend <- theme_bw() + theme(axis.title = element_text(size = 18),
+        axis.text = element_text(size = 16, colour = "black"),
+        plot.title = element_text(size = 22),
+        legend.text = element_text(size = 14),
+        legend.title = element_text(size = 16))
+
+rotate_x <- theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+
+strip_fix <- theme(strip.background = element_rect(fill = "white"),
+                   strip.text = element_text(size = 14))
+
+sample_cols <- c(transplant = "#D55E00", control = "#0072B2")
+
+cols_cellcycle <- c(`G1/G0` = "#ffff66", S = "#cc85ff", G2M = "#a0d0e0") # tricycle stages
+```
+
+## Data paths and parameters
+
+Edit the paths and parameters in this block only.
+
+```{r config}
+# ---- Input / output ----
+level_01_file <- here("output", "data", "lymphatic_regeneration_level_01.qs2")
+level_02_file <- here("output", "data", "lymphatic_regeneration_level_02_keep_fenEC.qs2")
+
+# ---- Cell types to keep (from level_01_cell_type) ----
+endothelial_cell_types <- c("LEC", "BEC", "cycling EC", "fenestrated EC")
+
+# ---- Workflow parameters ----
+n_hvg <- 2000
+n_pcs <- 20
+cluster_resolutions <- seq(0, 1.5, 0.1)
+```
+
+
+# Read data
+
+```{r read_level_01}
+Level_01_seuratObject <- qs_read(level_01_file)
+Level_01_seuratObject
+```
+
+Level 01 cell type composition per sample:
+
+```{r level_01_composition}
+Level_01_seuratObject@meta.data %>%
+  count(level_01_cell_type, SampleName) %>%
+  pivot_wider(names_from = SampleName, values_from = n, values_fill = 0) %>%
+  mutate(total = rowSums(across(where(is.numeric))),
+         keep  = level_01_cell_type %in% endothelial_cell_types) %>%
+  arrange(desc(keep), desc(total)) %>%
+  knitr::kable(caption = "Level 01 cell types; `keep` marks the cell types retained for level 02")
+```
+
+
+# Remove damaged cells
+
+Cells flagged as damaged by dropletQC (`damaged_cell`, see [level 01](pre_processing_lymphatic_regeneration_level_01.html)) are removed from the level 01 object before subsetting to endothelial cells. The table below shows how many cells were removed per sample.
+
+```{r remove_damaged_cells}
+damaged_before <- table(Level_01_seuratObject$SampleName)
+
+Level_01_seuratObject <- subset(Level_01_seuratObject, subset = damaged_cell == FALSE)
+
+damaged_after <- table(Level_01_seuratObject$SampleName)[names(damaged_before)]
+
+damaged_removal_table <- tibble(
+  sample          = names(damaged_before),
+  cells_before    = as.integer(damaged_before),
+  damaged_removed = as.integer(damaged_before - damaged_after),
+  cells_after     = as.integer(damaged_after)
+)
+
+damaged_removal_table <- bind_rows(
+  damaged_removal_table,
+  damaged_removal_table %>% summarise(sample = "Total", across(-sample, sum))
+) %>%
+  mutate(percent_removed = round(100 * damaged_removed / cells_before, 2))
+
+knitr::kable(damaged_removal_table,
+             col.names = c("Sample", "Cells before", "Damaged cells removed",
+                           "Cells after", "% removed"),
+             caption = "Cells removed as damaged by dropletQC (identify_damaged_cells)")
+```
+
+
+
+# Subset to endothelial cells
+
+We subset on `level_01_cell_type` and then strip the object back to raw counts and metadata (`DietSeurat`). This drops the level 01 normalised data, scaled data, reductions and graphs so nothing from level 01 leaks into the level 02 workflow. The level 01 clusters are kept in metadata as `level_01_cluster` and the old `RNA_snn_res.*` columns are removed so they are not confused with the new clustering.
+
+```{r subset_endothelial}
+level_01_res_col <- "RNA_snn_res.0.2" # selected resolution at level 01
+
+Level_02_seuratObject <- subset(Level_01_seuratObject,
+                                subset = level_01_cell_type %in% endothelial_cell_types)
+
+Level_02_seuratObject$level_01_cluster <- Level_02_seuratObject@meta.data[[level_01_res_col]]
+
+Level_02_seuratObject <- DietSeurat(Level_02_seuratObject, layers = "counts", assays = "RNA")
+
+old_cluster_cols <- grep("^RNA_snn_res\\.|^seurat_clusters$",
+                         colnames(Level_02_seuratObject@meta.data), value = TRUE)
+Level_02_seuratObject@meta.data[, old_cluster_cols] <- NULL
+
+Level_02_seuratObject
+```
+
+```{r subset_table}
+subset_table <- tibble(
+  sample        = c(names(table(Level_01_seuratObject$SampleName)), "Total"),
+  level_01      = c(as.integer(table(Level_01_seuratObject$SampleName)), ncol(Level_01_seuratObject)),
+  level_02      = c(as.integer(table(Level_02_seuratObject$SampleName)[names(table(Level_01_seuratObject$SampleName))]),
+                    ncol(Level_02_seuratObject))
+) %>%
+  mutate(removed = level_01 - level_02,
+         percent_kept = round(100 * level_02 / level_01, 2))
+
+knitr::kable(subset_table,
+             col.names = c("Sample", "Level 01 cells", "Level 02 cells",
+                           "Non-EC removed", "% kept"),
+             caption = "Cells retained after subsetting to endothelial cells")
+
+rm(Level_01_seuratObject); invisible(gc())
+```
+
+
+# Run workflow
+
+## Normalisation, variable features, PCA, UMAP, clustering
+
+Same workflow as level 01, re-run on the endothelial cells only so that HVGs and PCs reflect variation within the endothelium.
+
+```{r workflow_function}
+run_seurat_workflow <- function(seu, n_hvg = 2000, n_pcs = 20, res = seq(0, 1, 0.1)) {
+  set.seed(1997)
+  seu <- NormalizeData(seu, verbose = FALSE) %>%
+    FindVariableFeatures(., selection.method = "vst",
+                         nfeatures = n_hvg, verbose = FALSE) %>%
+    ScaleData(., verbose = FALSE) %>%
+    RunPCA(., npcs = n_pcs, verbose = FALSE) %>%
+    RunUMAP(., reduction = "pca", dims = 1:n_pcs, verbose = FALSE) %>%
+    FindNeighbors(., reduction = "pca", dims = 1:n_pcs, verbose = FALSE) %>%
+    FindClusters(., resolution = res, verbose = FALSE)
+
+  return(seu)
+}
+```
+
+```{r run_workflow}
+Level_02_seuratObject <- run_seurat_workflow(Level_02_seuratObject,
+                                             n_hvg = n_hvg,
+                                             n_pcs = n_pcs,
+                                             res   = cluster_resolutions)
+```
+
+
+## Overview plots
+
+```{r overview_functions}
+# PCA correlations with library size
+run_pca_correlations <- function(seurat, pcs = 1:3) {
+  meta <- seurat@meta.data %>%
+    mutate(log10ncount = log10(nCount_RNA)) %>%
+    select(log10ncount) %>%
+    rownames_to_column("Barcode") %>%
+    full_join(seurat@reductions$pca@cell.embeddings %>%
+                as.data.frame() %>%
+                rownames_to_column("Barcode") %>%
+                select(Barcode, all_of(paste0("PC_", pcs))),
+              by = "Barcode")
+
+  lapply(pcs, function(i) {
+    ggscatter(meta, x = paste0("PC_", i), y = "log10ncount",
+              add = "reg.line", conf.int = TRUE,
+              add.params = list(color = "red4", fill = "lightgray")) +
+      plot_sizing + ylab("log10(nCount)") + xlab(paste0("PC", i)) +
+      stat_cor(method = "pearson", size = 5, colour = "red4") +
+      ggtitle(sprintf("PC%s vs library size", i))
+  })
+}
+
+# PCA dim reduction plots
+run_pca_dim_reduc <- function(seurat) {
+  p1 <- DimPlot(seurat, group.by = "SampleName", shuffle = TRUE, reduction = "pca",
+                cols = sample_cols)
+  p2 <- DimPlot(seurat, group.by = "level_01_cell_type", shuffle = TRUE, reduction = "pca")
+  p3 <- FeaturePlot(seurat, features = "nCount_RNA", reduction = "pca")
+  p4 <- FeaturePlot(seurat, features = "nFeature_RNA", reduction = "pca")
+  p5 <- FeaturePlot(seurat, features = "percent.mt", reduction = "pca")
+  p6 <- FeaturePlot(seurat, features = "percent.ribo", reduction = "pca")
+  p7 <- FeaturePlot(seurat, features = "splicing_ratio", reduction = "pca")
+  p8 <- FeaturePlot(seurat, features = "intron_fraction", reduction = "pca")
+  p9 <- DimPlot(seurat, group.by = "tricycle_stage", shuffle = TRUE, reduction = "pca")
+
+  wrap_plots(p1, p2, p3, p4, p5, p6, p7, p8, p9, ncol = 3)
+}
+
+# UMAP dim reduction plots
+run_umap_dim_reduc <- function(seurat) {
+  p1 <- DimPlot(seurat, group.by = "SampleName", shuffle = TRUE, reduction = "umap",
+                cols = sample_cols)
+  p2 <- DimPlot(seurat, group.by = "level_01_cell_type", shuffle = TRUE, reduction = "umap",
+                label = TRUE, repel = TRUE) + NoLegend()
+  p3 <- DimPlot(seurat, group.by = "RNA_snn_res.0.4", shuffle = TRUE, reduction = "umap",
+                label = TRUE) + NoLegend()
+  p4 <- FeaturePlot(seurat, features = "nCount_RNA", reduction = "umap")
+  p5 <- FeaturePlot(seurat, features = "nFeature_RNA", reduction = "umap")
+  p6 <- FeaturePlot(seurat, features = "percent.mt", reduction = "umap")
+  p7 <- FeaturePlot(seurat, features = "percent.ribo", reduction = "umap")
+  p8 <- FeaturePlot(seurat, features = "splicing_ratio", reduction = "umap")
+  p9 <- FeaturePlot(seurat, features = "intron_fraction", reduction = "umap")
+  p10 <-  DimPlot(seurat, group.by = "tricycle_stage", shuffle = TRUE, reduction = "umap")
+  
+
+  wrap_plots(p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, ncol = 3)
+}
+```
+
+```{r pca_overview, fig.height=15, fig.width=15}
+run_pca_dim_reduc(Level_02_seuratObject)
+```
+
+```{r pca_correlations, fig.height=5, fig.width=15}
+wrap_plots(run_pca_correlations(Level_02_seuratObject))
+```
+
+```{r umap_overview, fig.height=20, fig.width=15}
+run_umap_dim_reduc(Level_02_seuratObject)
+```
+
+
+## Cluster resolution - clustree
+
+```{r clustree, fig.height=14, fig.width=20}
+res_cols   <- grep("^RNA_snn_res\\.", colnames(Level_02_seuratObject@meta.data), value = TRUE)
+res_values <- sub("^RNA_snn_res\\.", "", res_cols)
+res_order  <- order(as.numeric(res_values))
+res_cols   <- res_cols[res_order]
+res_values <- res_values[res_order]
+
+umap_plots <- lapply(seq_along(res_cols), function(i) {
+  DimPlot(Level_02_seuratObject, reduction = "umap", group.by = res_cols[i],
+          label = TRUE, label.size = 3, shuffle = TRUE) +
+    NoLegend() +
+    labs(title = sprintf("Resolution %s", res_values[i]))
+})
+
+ct <- clustree(Level_02_seuratObject, prefix = "RNA_snn_res.")
+
+ct | wrap_plots(umap_plots, ncol = 4)
+```
+
+## UMAP and sample composition per resolution
+
+For each clustering resolution: the UMAP coloured by cluster (left) and the proportion of each cluster coming from each sample (right). The number of cells per cluster is shown below each bar. Clusters made up almost entirely of one sample are worth a closer look before choosing a resolution.
+
+```{r res_umap_composition, fig.width=16, fig.height=80}
+plot_res_umap_composition <- function(seurat, res_col, res_value) {
+  cl <- as.numeric(as.character(seurat@meta.data[[res_col]]))
+  seurat@meta.data$cluster <- factor(cl, levels = sort(unique(cl)))
+
+  p_umap <- DimPlot(seurat, reduction = "umap", group.by = "cluster",
+                    label = TRUE, label.size = 5, shuffle = TRUE) +
+    guides(colour = "none") + # NoLegend() is overridden by the legend.position below
+    labs(title = sprintf("Resolution %s", res_value))
+
+  counts_df <- seurat@meta.data %>%
+    count(cluster, SampleName, name = "n")
+
+  cluster_totals <- counts_df %>%
+    group_by(cluster) %>%
+    summarise(total = sum(n), .groups = "drop")
+  cluster_labels <- setNames(paste0(cluster_totals$cluster, "\nn=", cluster_totals$total),
+                             cluster_totals$cluster)
+
+  p_prop <- ggplot(counts_df, aes(x = cluster, y = n, fill = SampleName)) +
+    geom_col(position = "fill") +
+    scale_fill_manual(values = sample_cols, name = NULL) +
+    scale_y_continuous(labels = percent) +
+    scale_x_discrete(labels = cluster_labels) +
+    labs(x = "Cluster", y = "Proportion of cells",
+         title = sprintf("Sample proportion per cluster (resolution %s)", res_value)) +
+    plot_sizing +
+    theme(axis.text.x = element_text(size = 11))
+
+  list(p_umap, p_prop)
+}
+
+res_plots <- lapply(seq_along(res_cols), function(i) {
+  plot_res_umap_composition(Level_02_seuratObject, res_cols[i], res_values[i])
+})
+
+wrap_plots(unlist(res_plots, recursive = FALSE), ncol = 2, widths = c(1, 2)) +
+  plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+```
+
+This is for annotation purposes, so we will select a low resolution. It looks like if you increase granularity there may be a control enriched LEC cluster of interest.
+
+## Select resolution
+
+```{r selected_res}
+selected_res <- 0.2
+```
+
+
+## Cluster QC violin plots
+
+```{r cluster_plot_functions}
+plot_cluster_violins <- function(seu, res,
+                                 metrics = c(nCount_RNA      = "Library size (log10 UMIs)",
+                                             nFeature_RNA    = "Features (log10)",
+                                             percent.mt      = "% mito",
+                                             percent.ribo    = "% ribo",
+                                             splicing_ratio  = "Exon ratio"),
+                                 log_metrics = c("nCount_RNA", "nFeature_RNA")) {
+  cluster_col <- paste0("RNA_snn_res.", res)
+  md <- seu@meta.data
+
+  if (!cluster_col %in% colnames(md)) {
+    stop(sprintf("'%s' not found in metadata; run FindClusters with resolution = %s first",
+                 cluster_col, res))
+  }
+
+  cl <- as.numeric(as.character(md[[cluster_col]]))
+  md$cluster <- factor(cl, levels = sort(unique(cl)))
+
+  long <- md %>%
+    select(cluster, all_of(names(metrics))) %>%
+    pivot_longer(-cluster, names_to = "metric", values_to = "value") %>%
+    mutate(value  = if_else(metric %in% log_metrics, log10(value), value),
+           metric = factor(unname(metrics[metric]), levels = unname(metrics)))
+
+  ggplot(long, aes(x = cluster, y = value, fill = cluster)) +
+    geom_violin(scale = "width", linewidth = 0.3) +
+    geom_boxplot(width = 0.15, outlier.shape = NA, fill = "white",
+                 colour = "black", linewidth = 0.4) +
+    facet_wrap(~metric, scales = "free_y", ncol = 2,
+               axes = "all", axis.labels = "all") +
+    labs(x = "Cluster", y = NULL,
+         title = sprintf("QC metrics per cluster (resolution %s)", res)) +
+    plot_sizing + strip_fix +
+    theme(legend.position = "none")
+}
+
+plot_cluster_umap <- function(seu, res) {
+  cluster_col <- paste0("RNA_snn_res.", res)
+
+  if (!cluster_col %in% colnames(seu@meta.data)) {
+    stop(sprintf("'%s' not found in metadata; run FindClusters with resolution = %s first",
+                 cluster_col, res))
+  }
+
+  cl <- as.numeric(as.character(seu@meta.data[[cluster_col]]))
+  seu@meta.data$cluster <- factor(cl, levels = sort(unique(cl)))
+
+  DimPlot(seu, reduction = "umap", group.by = "cluster", label = TRUE,
+          label.size = 6, label.box = TRUE, repel = TRUE, shuffle = TRUE) +
+    NoLegend() +
+    labs(title = sprintf("UMAP clusters (resolution %s)", res)) +
+    theme_bw() +
+    theme(axis.title = element_text(size = 16),
+          axis.text = element_text(size = 14, colour = "black"),
+          plot.title = element_text(size = 18))
+}
+```
+
+```{r cluster_violins, fig.width=14, fig.height=24}
+p_umap   <- plot_cluster_umap(seu = Level_02_seuratObject, res = selected_res)
+p_violin <- plot_cluster_violins(seu = Level_02_seuratObject, res = selected_res)
+
+p_umap / p_violin + plot_layout(heights = c(1, 2))
+```
+
+
+## Sample composition per cluster
+
+```{r cluster_sample_barplots, fig.width=14, fig.height=6}
+plot_cluster_sample_barplots <- function(seurat, res) {
+  cluster_col <- paste0("RNA_snn_res.", res)
+  if (!cluster_col %in% colnames(seurat@meta.data)) {
+    stop(sprintf("'%s' not found; run FindClusters with resolution = %s first", cluster_col, res))
+  }
+
+  counts_df <- seurat@meta.data %>%
+    transmute(sample  = SampleName,
+              cluster = factor(as.numeric(as.character(.data[[cluster_col]])))) %>%
+    count(cluster, sample, name = "n")
+
+  p_count <- ggplot(counts_df, aes(x = cluster, y = n, fill = sample)) +
+    geom_col() +
+    scale_fill_manual(values = sample_cols, name = NULL) +
+    scale_y_continuous(labels = comma) +
+    labs(x = "Cluster", y = "Cells", title = sprintf("Cells per cluster (resolution %s)", res)) +
+    plot_sizing
+
+  p_prop <- ggplot(counts_df, aes(x = cluster, y = n, fill = sample)) +
+    geom_col(position = "fill") +
+    scale_fill_manual(values = sample_cols, name = NULL) +
+    scale_y_continuous(labels = percent) +
+    labs(x = "Cluster", y = "Proportion of cells", title = "Sample proportion per cluster") +
+    plot_sizing
+
+  (p_count | p_prop) + plot_layout(guides = "collect") &
+    theme(legend.position = "bottom")
+}
+
+plot_cluster_sample_barplots(Level_02_seuratObject, res = selected_res)
+```
+
+## Level 01 annotation vs level 02 clusters
+
+How the new clusters map onto the level 01 cell types. Each column sums to 100%.
+
+```{r level01_vs_level02, fig.width=8, fig.height=5}
+map_df <- Level_02_seuratObject@meta.data %>%
+  transmute(level_01_cell_type,
+            cluster = factor(as.numeric(as.character(.data[[paste0("RNA_snn_res.", selected_res)]])))) %>%
+  count(cluster, level_01_cell_type) %>%
+  group_by(cluster) %>%
+  mutate(prop = n / sum(n)) %>%
+  ungroup()
+
+ggplot(map_df, aes(x = cluster, y = level_01_cell_type, fill = prop)) +
+  geom_tile(colour = "white") +
+  geom_text(aes(label = n), size = 4) +
+  scale_fill_viridis_c(labels = percent, name = "% of cluster") +
+  labs(x = sprintf("Level 02 cluster (resolution %s)", selected_res),
+       y = "Level 01 cell type") +
+  plot_sizing_keep_legend
+```
+
+
+# Endothelial subtype annotation
+
+## Marker genes{.tabset}
+
+Marker panel for endothelial subtypes, based on our previous work on 30dpf endothelial cells (https://www.nature.com/articles/s41586-025-10003-3/figures/7), and added fenstrated genes
+
+```{r marker_list}
+dotplot.level.02 <- c(
+  "flt1", #BEC
+  "dll4", #BEC
+  "kdrl",#BEC
+  "cdh5",#BEC
+  "lyve1b",#VEC/LEC
+  "stab1", #VEC/LEC
+  "prox1a",#LEC
+  "flt4", #LEC
+  "tbx1", #LEC
+  "cdh6",#LEC
+  "cxcr4a", #spec BEC
+  "hey1",#spec BEC
+  "sox17", #spec BEC
+  "oit3", # fenestrated
+  "ehd3",# fenestrated
+  "pcna", #cycling
+  "mki67"#cycling
+)
+```
+
+### Dotplot for genes
+
+```{r dotplot_markers, fig.width=16, fig.height=6}
+dotplot_genes <- intersect(dotplot.level.02, rownames(Level_02_seuratObject))
+setdiff(dotplot.level.02, dotplot_genes) # genes not found in the object
+
+p_umap + theme(legend.position = "none") +
+  DotPlot(Level_02_seuratObject, features = dotplot_genes,
+          group.by = paste0("RNA_snn_res.", selected_res)) + rotate_x +
+  plot_layout(widths = c(1, 2))
+```
+
+### UMAPs for genes
+
+```{r umap_genes, fig.width=25, fig.height=30}
+plot_umap_genes <- function(seurat, res, genes) {
+  cluster_col   <- paste0("RNA_snn_res.", res)
+  genes_to_plot <- intersect(genes, rownames(seurat))
+
+  cluster_plot <- DimPlot(seurat, reduction = "umap",
+                          group.by = cluster_col, label = TRUE) +
+    NoLegend() + NoAxes() +
+    labs(title = sprintf("Clusters (resolution %s)", res))
+
+  gene_plots <- lapply(genes_to_plot, function(g) {
+    FeaturePlot(seurat, features = g, reduction = "umap", order = TRUE) + NoAxes()
+  })
+
+  wrap_plots(c(list(cluster_plot), gene_plots), ncol = 5)
+}
+
+plot_umap_genes(Level_02_seuratObject, res = selected_res, genes = dotplot.level.02)
+```
+
+### Wilcox marker genes for clusters
+
+Markers for each cluster (Wilcoxon rank-sum test, positive markers only). The object is copied so the identity change does not affect later chunks.
+
+```{r cluster_markers}
+find_cluster_markers <- function(seurat, res, top_n = 10) {
+  markers_obj <- seurat
+  Idents(markers_obj) <- paste0("RNA_snn_res.", res)
+
+  FindAllMarkers(markers_obj,
+                 only.pos = TRUE,
+                 min.pct = 0.25,
+                 logfc.threshold = 0.25,
+                 test.use = "wilcox") %>%
+    relocate(cluster, gene) %>%
+    arrange(cluster, p_val_adj, desc(avg_log2FC)) %>%
+    group_by(cluster) %>%
+    slice_max(order_by = avg_log2FC, n = top_n) %>%
+    ungroup()
+}
+
+cluster_markers <- find_cluster_markers(Level_02_seuratObject, res = selected_res)
+
+knitr::kable(cluster_markers, digits = 3,
+             caption = sprintf("Top 10 marker genes per cluster (resolution %s)", selected_res))
+```
+
+Dotplot of the top 5 markers per cluster.
+
+```{r top5_dotplot, fig.width=18, fig.height=6}
+top5_genes <- cluster_markers %>%
+  group_by(cluster) %>%
+  slice_max(order_by = avg_log2FC, n = 5) %>%
+  ungroup() %>%
+  pull(gene) %>%
+  unique()
+
+DotPlot(Level_02_seuratObject, features = top5_genes,
+        group.by = paste0("RNA_snn_res.", selected_res)) + rotate_x
+```
+
+
+
+## Add annotation
+
+```{r annotate}
+annotate_clusters <- function(seurat, cluster_col, annotations, new_col = "level_02_cell_type") {
+  clusters <- as.character(seurat@meta.data[[cluster_col]])
+  seurat[[new_col]] <- unname(annotations[clusters])
+  Idents(seurat) <- new_col
+  seurat
+}
+
+annotations_celltype_dic_level_02 <- c(
+  "0" = "LEC",
+  "1" = "BEC",
+  "2" = "fenestrated EC",
+  "3" = "specialised BEC",
+  "4" = "cycling EC"
+)
+
+Level_02_seuratObject <- annotate_clusters(
+  Level_02_seuratObject,
+  cluster_col = paste0("RNA_snn_res.", selected_res),
+  annotations = annotations_celltype_dic_level_02
+)
+
+# Flag any cluster without an annotation
+unannotated <- setdiff(levels(Level_02_seuratObject@meta.data[[paste0("RNA_snn_res.", selected_res)]]),
+                       names(annotations_celltype_dic_level_02))
+if (length(unannotated) > 0) {
+  message("Clusters without an annotation: ", paste(unannotated, collapse = ", "))
+}
+```
+
+```{r celltype_umap, fig.height=6, fig.width=7}
+celltype_umap <- DimPlot(Level_02_seuratObject, group.by = "level_02_cell_type",
+                         label = TRUE, label.box = TRUE, repel = TRUE) +
+  theme(legend.position = "none")
+celltype_umap
+```
+
+```{r celltype_dotplot, fig.width=16, fig.height=5}
+celltype_umap +
+  DotPlot(Level_02_seuratObject, features = dotplot_genes, group.by = "level_02_cell_type") +
+  rotate_x + plot_layout(widths = c(1, 2))
+```
+
+## Sample composition per cell type
+
+```{r celltype_barplot, fig.width=10, fig.height=6}
+counts_df <- Level_02_seuratObject@meta.data %>%
+  count(level_02_cell_type, SampleName, name = "n")
+
+celltype_totals <- counts_df %>%
+  group_by(level_02_cell_type) %>%
+  summarise(total = sum(n), .groups = "drop")
+celltype_labels <- setNames(
+  paste0(celltype_totals$level_02_cell_type, "\nn = ", celltype_totals$total),
+  celltype_totals$level_02_cell_type
+)
+
+ggplot(counts_df, aes(x = level_02_cell_type, y = n, fill = SampleName)) +
+  geom_col(position = "fill") +
+  scale_fill_manual(values = sample_cols, name = NULL) +
+  scale_y_continuous(labels = percent) +
+  scale_x_discrete(labels = celltype_labels) +
+  labs(x = "Cell type", y = "Proportion of cells", title = "Sample proportion per cell type") +
+  plot_sizing + rotate_x
+```
+Add UMAP, because I think there is a trend in BEC enrichment to one of the smaller clusters -> I think its likely this is the result of different sorting strategy. 
+
+```{r, fig.width=6, fig.height=5}
+DimPlot(Level_02_seuratObject, group.by = "SampleName", shuffle = T) + scale_colour_manual(values = sample_cols)
+```
+
+I think this is a VEC/AEC split, but its likely not worth increasing resolution to that. Show GEX umaps for some select potential VEC/AEC split genes.
+
+```{r, fig.width=12, fig.height=15}
+FeaturePlot(Level_02_seuratObject, features = c("cdh5", "stab1", "flt4", "mrc1a", "dab2"))
+```
+
+The transplant enrichment would make sense because they were sorted for lyv1b+ as well, which the controls were not. This would sort VECs as well. The AECs shouldn't be in either, so the sort gives us an equal "mistake-rate". 
+
+## Cell cycle composition per cell type and sample
+
+Proportion of cells in each `tricycle` stage (G1/G0, S, G2M) per level 02 cell type, with the two samples side by side within each cell type panel. Numbers inside the bars are the percentage of cells in that stage. The stages were calculated on the level 01 object above and carried over by the subset.
+
+```{r cellcycle_composition, fig.width=14, fig.height=6}
+cc_counts <- Level_02_seuratObject@meta.data %>%
+  mutate(tricycle_stage = factor(tricycle_stage, levels = names(cols_cellcycle)),
+         SampleName     = factor(SampleName, levels = c("control", "transplant"))) %>%
+  count(SampleName, level_02_cell_type, tricycle_stage, name = "n") %>%
+  group_by(SampleName, level_02_cell_type) %>%
+  mutate(total = sum(n),
+         prop  = n / total) %>%
+  ungroup()
+
+ggplot(cc_counts, aes(x = SampleName, y = prop, fill = tricycle_stage)) +
+  geom_col() +
+  geom_text(aes(label = round(100 * prop)),
+            position = position_stack(vjust = 0.5), size = 5) +
+  facet_wrap(~level_02_cell_type, nrow = 1) +
+  scale_x_discrete(drop = FALSE) +
+  scale_fill_manual(values = cols_cellcycle) +
+  labs(x = NULL, y = "proportion") +
+  plot_sizing + strip_fix + rotate_x +
+  theme(strip.text = element_text(size = 16),
+        panel.grid.major.x = element_blank())
+```
+
+```{r cellcycle_composition_table}
+cc_counts %>%
+  mutate(value = sprintf("%d (%.1f%%)", n, 100 * prop)) %>%
+  select(SampleName, level_02_cell_type, tricycle_stage, value) %>%
+  pivot_wider(names_from = tricycle_stage, values_from = value,
+              values_fill = "0 (0.0%)", names_sort = TRUE) %>% # names_sort keeps G1/G0, S, G2M order
+  arrange(level_02_cell_type, SampleName) %>%
+  rename(Sample = SampleName, `Cell type` = level_02_cell_type) %>%
+  knitr::kable(caption = "Cells per tricycle stage, cell type and sample (n and % of cell type within sample)")
+```
+
+
+# Export
+
+Exporting:
+
+- filtered (endothelial only) and annotated Level 02 object
+
+```{r export}
+qs_save(object = Level_02_seuratObject, file = level_02_file)
+```

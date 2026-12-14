@@ -557,13 +557,13 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong27a5817">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongc6835c0">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> 27a5817
+aria-hidden="true"></span> <strong>Repository version:</strong> c6835c0
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrong27a5817"
+<div id="strongRepositoryversionstrongc6835c0"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -572,7 +572,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version 27a5817.
+The results in this page were generated with repository version c6835c0.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -590,18 +590,19 @@ Ignored files:
     Ignored:    .DS_Store
     Ignored:    .Rhistory
     Ignored:    .Rproj.user/
+    Ignored:    analysis/untracked_analysis_lymphatic_regeneration_level_02_keep_fenEC.Rmd
     Ignored:    analysis/untracked_analysis_lymphatic_regeneration_level_02_transgene_expression.Rmd
+    Ignored:    analysis/untracked_main_figure_lymphatic_regeneration_keep_fenEC.Rmd
+    Ignored:    analysis/untracked_pre_processing_lymphatic_regeneration_level_02_keep_fenEC.Rmd
+    Ignored:    code/copy_figure_outputs.R
     Ignored:    data/cellbender/
     Ignored:    data/cellranger/
     Ignored:    data/droplet_qc/
     Ignored:    data/genesets/
-    Ignored:    output/.DS_Store
+    Ignored:    output/analysis/
     Ignored:    output/data/
+    Ignored:    output/figures/
     Ignored:    renv/
-
-Untracked files:
-    Untracked:  output/analysis/
-    Untracked:  output/figures/
 
 Unstaged changes:
     Modified:   .gitignore
@@ -650,6 +651,40 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+c6835c0
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+<td>
+wflow_publish("analysis/main_figure_lymphatic_regeneration.Rmd")
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+e258f37
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -742,8 +777,7 @@ plot_sizing_seurat &lt;- theme(axis.title = element_text(size = 16),
 celltype_cols &lt;- c(&quot;LEC&quot;             = &quot;#41ab5d&quot;,
                    &quot;BEC&quot;             = &quot;#bcbddc&quot;,
                    &quot;specialised BEC&quot; = &quot;#807dba&quot;,
-                   &quot;cycling EC&quot;      = &quot;#fee391&quot;,
-                   &quot;fenestrated EC&quot;  = &quot;#cc4c02&quot;)
+                   &quot;cycling EC&quot;      = &quot;#fee391&quot;)
 
 sample_cols &lt;- c(control = &quot;#dbe2c6&quot;, transplant = &quot;#657c95&quot;)
 
@@ -764,7 +798,7 @@ project_name &lt;- &quot;lymphatic_regeneration_level_02&quot;</code></pre>
 Level_02_seuratObject &lt;- qs_read(level_02_analysed_file)
 Level_02_seuratObject</code></pre>
 <pre><code>An object of class Seurat 
-32522 features across 985 samples within 1 assay 
+32522 features across 886 samples within 1 assay 
 Active assay: RNA (32522 features, 2000 variable features)
  3 layers present: counts, data, scale.data
  2 dimensional reductions calculated: pca, umap</code></pre>
@@ -777,12 +811,12 @@ Level_02_seuratObject$SampleName &lt;- factor(Level_02_seuratObject$SampleName,
 # check every cell got a level (NA = name not in the palette)
 table(Level_02_seuratObject$level_02_cell_type, useNA = &quot;ifany&quot;)</code></pre>
 <pre><code>
-            LEC             BEC specialised BEC      cycling EC  fenestrated EC 
-            574             117             101              91             102 </code></pre>
+            LEC             BEC specialised BEC      cycling EC 
+            576             115             104              91 </code></pre>
 <pre class="r"><code>table(Level_02_seuratObject$SampleName, useNA = &quot;ifany&quot;)</code></pre>
 <pre><code>
    control transplant 
-       463        522 </code></pre>
+       396        490 </code></pre>
 </div>
 <div id="export-helpers" class="section level1">
 <h1>Export helpers</h1>
@@ -903,6 +937,17 @@ Date
 <tbody>
 <tr>
 <td>
+e258f37
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
+<tr>
+<td>
 3b6447e
 </td>
 <td>
@@ -950,6 +995,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+e258f37
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
 <tr>
 <td>
 3b6447e
@@ -1001,6 +1057,17 @@ Date
 <tbody>
 <tr>
 <td>
+e258f37
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
+<tr>
+<td>
 3b6447e
 </td>
 <td>
@@ -1024,6 +1091,43 @@ Michelle Meier
                                      feature = &quot;EGFP&quot;, colours = expression_colours_EGFP)
 umap_egfp</code></pre>
 <p><img src="figure/main_figure_lymphatic_regeneration.Rmd/umap_egfp-1.png" width="576" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-umap_egfp-1">
+Past versions of umap_egfp-1.png
+</button>
+</p>
+<div id="fig-umap_egfp-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+e258f37
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_umap(umap_egfp, plot_name = &quot;EGFP&quot;, width = 6, height = 5)</code></pre>
 <pre><code>[1] &quot;lymphatic_regeneration_level_02_umap_EGFP.pdf&quot;         
 [2] &quot;lymphatic_regeneration_level_02_umap_EGFP_stripped.pdf&quot;</code></pre>
@@ -1032,9 +1136,69 @@ umap_egfp</code></pre>
                                      feature = &quot;EGFP&quot;, colours = expression_colours_EGFP)
 umap_egfp_split</code></pre>
 <p><img src="figure/main_figure_lymphatic_regeneration.Rmd/umap_egfp_split-1.png" width="1152" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-umap_egfp_split-1">
+Past versions of umap_egfp_split-1.png
+</button>
+</p>
+<div id="fig-umap_egfp_split-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+e258f37
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_umap(umap_egfp_split, plot_name = &quot;EGFP_splitgeno&quot;, width = 12, height = 5)</code></pre>
 <pre><code>[1] &quot;lymphatic_regeneration_level_02_umap_EGFP_splitgeno.pdf&quot;         
 [2] &quot;lymphatic_regeneration_level_02_umap_EGFP_splitgeno_stripped.pdf&quot;</code></pre>
+<p>EGFP as a binary: EGFP+ = at least one EGFP count (same definition as
+the EGFP+ LEC barplot below), EGFP- = no counts. EGFP+ cells are plotted
+on top so they are not hidden under the EGFP- cells.</p>
+<pre class="r"><code>egfp_binary_cols &lt;- c(&quot;EGFP-&quot; = expression_colours_EGFP[1], &quot;EGFP+&quot; = expression_colours_EGFP[2])
+
+egfp_counts_all &lt;- LayerData(Level_02_seuratObject, assay = &quot;RNA&quot;, layer = &quot;counts&quot;)[&quot;EGFP&quot;, ]
+Level_02_seuratObject$EGFP_status &lt;- factor(ifelse(egfp_counts_all &gt; 0, &quot;EGFP+&quot;, &quot;EGFP-&quot;),
+                                            levels = names(egfp_binary_cols))
+table(Level_02_seuratObject$EGFP_status, Level_02_seuratObject$SampleName)</code></pre>
+<pre><code>       
+        control transplant
+  EGFP-      73        129
+  EGFP+     323        361</code></pre>
+<pre class="r"><code>umap_egfp_binary &lt;- DimPlot(Level_02_seuratObject, reduction = &quot;umap&quot;, group.by = &quot;EGFP_status&quot;,
+                            pt.size = 0.5, shuffle = T) +
+  scale_colour_manual(values = egfp_binary_cols, breaks = names(egfp_binary_cols)) +
+  labs(title = &quot;EGFP&quot;) +
+  plot_sizing_seurat
+umap_egfp_binary</code></pre>
+<p><img src="figure/main_figure_lymphatic_regeneration.Rmd/umap_egfp_binary-1.png" width="624" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_umap(umap_egfp_binary, plot_name = &quot;EGFP_binary&quot;, width = 6.5, height = 5)</code></pre>
+<pre><code>[1] &quot;lymphatic_regeneration_level_02_umap_EGFP_binary.pdf&quot;         
+[2] &quot;lymphatic_regeneration_level_02_umap_EGFP_binary_stripped.pdf&quot;</code></pre>
 </div>
 </div>
 <div id="proportion-of--70prox1aegfp-lecs" class="section level1">
@@ -1057,8 +1221,8 @@ lec_egfp_summary</code></pre>
 <pre><code># A tibble: 2 × 4
   SampleName n_LEC n_EGFP_pos percent_EGFP_pos
   &lt;fct&gt;      &lt;int&gt;      &lt;int&gt;            &lt;dbl&gt;
-1 control      245        224             91.4
-2 transplant   329        306             93.0</code></pre>
+1 control      247        225             91.1
+2 transplant   329        305             92.7</code></pre>
 <pre class="r"><code>barplot_egfp &lt;- ggplot(lec_egfp_summary, aes(x = SampleName, y = percent_EGFP_pos, fill = SampleName)) +
   geom_col(width = 0.6) +
   geom_text(aes(label = sprintf(&quot;%.1f%%\n(%d/%d)&quot;, percent_EGFP_pos, n_EGFP_pos, n_LEC)),
@@ -1070,6 +1234,43 @@ lec_egfp_summary</code></pre>
 
 barplot_egfp</code></pre>
 <p><img src="figure/main_figure_lymphatic_regeneration.Rmd/lec_egfp_percent-1.png" width="480" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-lec_egfp_percent-1">
+Past versions of lec_egfp_percent-1.png
+</button>
+</p>
+<div id="fig-lec_egfp_percent-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+e258f37
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>ggsave(filename = sprintf(&quot;%s/%s_barplot_egfp_pos_LECs.pdf&quot;,
                             results_path, project_name),
          plot = barplot_egfp, width = 6, height = 6.5, device = &quot;pdf&quot;)</code></pre>
@@ -1097,7 +1298,7 @@ lec_genes &lt;- tibble(Gene = union(lec_score_genes, lec_markers)) %&gt;%
 table(Level_02_seuratObject$SampleName[lec_cells])</code></pre>
 <pre><code>
    control transplant 
-       245        329 </code></pre>
+       247        329 </code></pre>
 <pre class="r"><code>lec_gene_means &lt;- FetchData(Level_02_seuratObject, vars = c(lec_genes$Gene, &quot;SampleName&quot;),
                             cells = lec_cells, layer = &quot;data&quot;) %&gt;%
   pivot_longer(all_of(lec_genes$Gene), names_to = &quot;Gene&quot;, values_to = &quot;expression&quot;) %&gt;%
@@ -1209,30 +1410,30 @@ plot_expressed_gene_scatter &lt;- function(df,
 }</code></pre>
 <pre class="r"><code>expressed_gene_means_10 &lt;- compute_expressed_gene_means(min_pct = 0.10)
 expressed_gene_means_10</code></pre>
-<pre><code># A tibble: 8,810 × 6
+<pre><code># A tibble: 8,803 × 6
    Gene             pct_LEC control transplant gene_set  diff
    &lt;chr&gt;              &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt; &lt;chr&gt;    &lt;dbl&gt;
- 1 txnipa             0.838   0.859      1.59  other    0.729
- 2 histh1l            0.819   1.14       1.86  other    0.723
- 3 hsp70l             0.791   1.74       2.43  other    0.687
- 4 arrdc2             0.688   0.517      1.19  other    0.672
- 5 si:ch211-152c2.3   0.934   2.24       2.90  other    0.661
- 6 hsp90aa1.2         0.796   1.78       2.35  other    0.579
- 7 angpt2a            0.777   1.50       2.07  other    0.578
- 8 arrdc3b            0.610   0.327      0.888 other    0.561
- 9 plvapb             0.563   0.842      1.38  other    0.534
-10 hsp70.2            0.760   1.49       2.02  other    0.528
-# ℹ 8,800 more rows</code></pre>
+ 1 txnipa             0.833   0.855      1.58  other    0.730
+ 2 histh1l            0.816   1.14       1.86  other    0.722
+ 3 hsp70l             0.790   1.75       2.43  other    0.684
+ 4 arrdc2             0.684   0.511      1.19  other    0.677
+ 5 si:ch211-152c2.3   0.929   2.22       2.89  other    0.674
+ 6 hsp90aa1.2         0.795   1.77       2.36  other    0.593
+ 7 angpt2a            0.773   1.48       2.07  other    0.580
+ 8 arrdc3b            0.608   0.327      0.888 other    0.561
+ 9 plvapb             0.559   0.821      1.37  other    0.552
+10 hsp70.2            0.759   1.49       2.02  other    0.532
+# ℹ 8,793 more rows</code></pre>
 <pre class="r"><code>expressed_scatter_10 &lt;- plot_expressed_gene_scatter(expressed_gene_means_10, min_pct = 0.10)</code></pre>
 <pre><code>
     Spearman&#39;s rank correlation rho
 
 data:  df$control and df$transplant
-S = 4126079220, p-value &lt; 2.2e-16
+S = 4120847170, p-value &lt; 2.2e-16
 alternative hypothesis: true rho is not equal to 0
 sample estimates:
       rho 
-0.9637956 </code></pre>
+0.9637552 </code></pre>
 <pre class="r"><code>expressed_scatter_10</code></pre>
 <p><img src="figure/main_figure_lymphatic_regeneration.Rmd/expressed_gene_scatter_10-1.png" width="576" style="display: block; margin: auto;" /></p>
 <p>
@@ -1257,6 +1458,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+e258f37
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
 <tr>
 <td>
 3b6447e
@@ -1287,11 +1499,11 @@ plots in the level 02 analysis, very canonical LEC markers</p>
     Spearman&#39;s rank correlation rho
 
 data:  df$control and df$transplant
-S = 714, p-value &lt; 2.2e-16
+S = 762, p-value &lt; 2.2e-16
 alternative hypothesis: true rho is not equal to 0
 sample estimates:
       rho 
-0.9635714 </code></pre>
+0.9611224 </code></pre>
 <pre class="r"><code>lec_scatter</code></pre>
 <p><img src="figure/main_figure_lymphatic_regeneration.Rmd/lec_gene_scatter-1.png" width="576" style="display: block; margin: auto;" /></p>
 <p>
@@ -1316,6 +1528,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+e258f37
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
 <tr>
 <td>
 3b6447e
@@ -1375,6 +1598,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+e258f37
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
 <tr>
 <td>
 3b6447e

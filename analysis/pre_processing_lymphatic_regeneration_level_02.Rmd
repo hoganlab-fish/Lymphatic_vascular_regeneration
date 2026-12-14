@@ -10,7 +10,7 @@ editor_options:
 
 # Introduction
 
-This markdown takes the level 01 object (all cells, QC filtered, high level annotation) produced in [pre_processing_lymphatic_regeneration_level_01](pre_processing_lymphatic_regeneration_level_01.html) and reprocesses it to level 02 (endothelial cells only). Before subsetting, we remove the cells flagged as damaged by dropletQC at level 01. Cell cycle stages (`tricycle`) were also calculated at level 01.
+This markdown takes the level 01 object (all cells, QC filtered, high level annotation) produced in [pre_processing_lymphatic_regeneration_level_01](pre_processing_lymphatic_regeneration_level_01.html) and reprocesses it to level 02 (endothelial cells only, but removing fenestrated ECs). Before subsetting, we remove the cells flagged as damaged by dropletQC at level 01. Cell cycle stages (`tricycle`) were also calculated at level 01.
 
 Dataset specs:
 
@@ -87,7 +87,7 @@ level_01_file <- here("output", "data", "lymphatic_regeneration_level_01.qs2")
 level_02_file <- here("output", "data", "lymphatic_regeneration_level_02.qs2")
 
 # ---- Cell types to keep (from level_01_cell_type) ----
-endothelial_cell_types <- c("LEC", "BEC", "cycling EC", "fenestrated EC")
+endothelial_cell_types <- c("LEC", "BEC", "cycling EC")
 
 # ---- Workflow parameters ----
 n_hvg <- 2000
@@ -516,8 +516,6 @@ dotplot.level.02 <- c(
   "cxcr4a", #spec BEC
   "hey1",#spec BEC
   "sox17", #spec BEC
-  "oit3", # fenestrated
-  "ehd3",# fenestrated
   "pcna", #cycling
   "mki67"#cycling
 )
@@ -612,8 +610,8 @@ annotate_clusters <- function(seurat, cluster_col, annotations, new_col = "level
 
 annotations_celltype_dic_level_02 <- c(
   "0" = "LEC",
-  "1" = "BEC",
-  "2" = "fenestrated EC",
+  "1" = "LEC",
+  "2" = "BEC",
   "3" = "specialised BEC",
   "4" = "cycling EC"
 )

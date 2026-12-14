@@ -70,8 +70,7 @@ celltype_cols_level_01 <- c("LEC"                    = "#41ab5d",
 celltype_cols_level_02 <- c("LEC"             = "#41ab5d",
                             "cycling EC"      = "#fee391",
                             "BEC"             = "#bcbddc",
-                            "specialised BEC" = "#807dba",
-                            "fenestrated EC"  = "#cc4c02")
+                            "specialised BEC" = "#807dba")
 
 sample_cols <- c(control = "#dbe2c6", transplant = "#657c95")
 
@@ -374,7 +373,6 @@ dotplot_genes_level_01 <- list(
   "LEC"                    = c("lyve1b", "prox1a", "cdh6"),
   "cycling EC"             = c("pcna", "mki67"),
   "BEC"                    = c("flt1", "dll4", "kdrl", "cdh5", "cxcr4a", "hey1", "sox17"),
-  "fenestrated EC"         = c("oit3", "ehd3"),
   "Fibroblast"             = c("pdgfra", "mmp14a"),
   "Macrophage"             = c("mpeg1.1", "mfap4"),
   "Thrombocyte"            = c("itga2b", "gp1bb"),

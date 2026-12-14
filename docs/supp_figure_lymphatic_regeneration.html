@@ -397,7 +397,7 @@ div.tocify {
 
 <h1 class="title toc-ignore">Make panels for supplementary figure</h1>
 <h4 class="author">Michelle Meier</h4>
-<h4 class="date">30. November 2026</h4>
+<h4 class="date">14. December 2026</h4>
 
 </div>
 
@@ -426,7 +426,7 @@ class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span>
 <div class="tab-content">
 <div id="summary" class="tab-pane fade in active">
 <p>
-<strong>Last updated:</strong> 2026-11-30
+<strong>Last updated:</strong> 2026-12-14
 </p>
 <p>
 <strong>Checks:</strong> <span
@@ -557,13 +557,13 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongaacabf8">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong27a5817">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> aacabf8
+aria-hidden="true"></span> <strong>Repository version:</strong> 27a5817
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrongaacabf8"
+<div id="strongRepositoryversionstrong27a5817"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -572,7 +572,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version aacabf8.
+The results in this page were generated with repository version 27a5817.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -590,6 +590,7 @@ Ignored files:
     Ignored:    .DS_Store
     Ignored:    .Rhistory
     Ignored:    .Rproj.user/
+    Ignored:    analysis/untracked_analysis_lymphatic_regeneration_level_02_transgene_expression.Rmd
     Ignored:    data/cellbender/
     Ignored:    data/cellranger/
     Ignored:    data/droplet_qc/
@@ -601,7 +602,9 @@ Ignored files:
 Untracked files:
     Untracked:  output/analysis/
     Untracked:  output/figures/
-    Untracked:  scRNA_seq_methods_lymphatic_regeneration.docx
+
+Unstaged changes:
+    Modified:   .gitignore
 
 </code></pre>
 <p>
@@ -647,6 +650,40 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+27a5817
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+<td>
+wflow_publish(c("analysis/main_figure_lymphatic_regeneration.Rmd",
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+a2d7e8f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -756,7 +793,8 @@ celltype_cols_level_01 &lt;- c(&quot;LEC&quot;                    = &quot;#41ab5
                             &quot;BEC&quot;                    = &quot;#bcbddc&quot;,
                             &quot;fenestrated EC&quot;         = &quot;#cc4c02&quot;,
                             &quot;Fibroblast&quot;             = &quot;#b3b3b3&quot;,
-                            &quot;Macrophage/Thrombocyte&quot; = &quot;#4d4d4d&quot;)
+                            &quot;Macrophage&quot;             = &quot;#808080&quot;,
+                            &quot;Thrombocyte&quot;            = &quot;#4d4d4d&quot;)
 
 # level 02: same order, specialised BEC follows BEC
 celltype_cols_level_02 &lt;- c(&quot;LEC&quot;             = &quot;#41ab5d&quot;,
@@ -768,6 +806,9 @@ celltype_cols_level_02 &lt;- c(&quot;LEC&quot;             = &quot;#41ab5d&quot;
 sample_cols &lt;- c(control = &quot;#dbe2c6&quot;, transplant = &quot;#657c95&quot;)
 
 expression_colours &lt;- c(&quot;#d9d9d9&quot;, &quot;#40004b&quot;)
+
+# transgene feature plots
+expression_colours_mCherry &lt;- c(&quot;#d9d9d9&quot;, &quot;red&quot;)
 
 # volcano plot: background, significant, genes of interest
 volcano_cols &lt;- c(ns = &quot;#d9d9d9&quot;, sig = &quot;#969696&quot;, highlight = &quot;#238b45&quot;) # LEC marker genes, one step darker than the LEC green</code></pre>
@@ -793,8 +834,8 @@ lfc_cutoff &lt;- 0.5</code></pre>
 Level_01_seuratObject &lt;- qs_read(level_01_file)
 Level_01_seuratObject</code></pre>
 <pre><code>An object of class Seurat 
-27771 features across 1662 samples within 1 assay 
-Active assay: RNA (27771 features, 2000 variable features)
+32522 features across 1686 samples within 1 assay 
+Active assay: RNA (32522 features, 2000 variable features)
  3 layers present: counts, data, scale.data
  2 dimensional reductions calculated: pca, umap</code></pre>
 <pre class="r"><code>cluster_col_level_01 &lt;- paste0(&quot;RNA_snn_res.&quot;, selected_res_level_01)
@@ -812,8 +853,8 @@ Level_01_seuratObject@meta.data[[cluster_col_level_01]] &lt;- factor(
 Level_02_seuratObject &lt;- qs_read(level_02_analysed_file)
 Level_02_seuratObject</code></pre>
 <pre><code>An object of class Seurat 
-27771 features across 971 samples within 1 assay 
-Active assay: RNA (27771 features, 2000 variable features)
+32522 features across 985 samples within 1 assay 
+Active assay: RNA (32522 features, 2000 variable features)
  3 layers present: counts, data, scale.data
  2 dimensional reductions calculated: pca, umap</code></pre>
 <pre class="r"><code>Level_02_seuratObject$level_02_cell_type &lt;- factor(Level_02_seuratObject$level_02_cell_type,
@@ -861,6 +902,40 @@ all_degs_wilcox &lt;- read_csv(wilcox_file, show_col_types = FALSE)</code></pre>
     scale_colour_manual(values = colours) +
     labs(title = title) +
     plot_sizing_seurat
+}</code></pre>
+<p><code>make_feature_umap</code> draws a gene expression UMAP
+(<code>FeaturePlot</code>) with a two-colour scale;
+<code>make_feature_split_umap</code> does the same split by a metadata
+column, with one shared colour scale and a single legend (as in the main
+figure).</p>
+<pre class="r"><code>make_feature_umap &lt;- function(seurat,
+                              feature,
+                              colours,
+                              title = feature,
+                              reduction = &quot;umap&quot;,
+                              point_size = 0.5){
+  FeaturePlot(seurat, reduction = reduction, features = feature,
+              pt.size = point_size, cols = colours) +
+    labs(title = title) +
+    plot_sizing_seurat
+}
+
+make_feature_split_umap &lt;- function(seurat,
+                                    feature,
+                                    colours,
+                                    group,
+                                    reduction = &quot;umap&quot;,
+                                    point_size = 0.5){
+  limits &lt;- range(FetchData(seurat, vars = feature)[[1]], na.rm = TRUE)
+
+  p &lt;- FeaturePlot(seurat, reduction = reduction, features = feature,
+                   pt.size = point_size, split.by = group) &amp;
+    scale_colour_gradient(low = colours[1], high = colours[2], limits = limits, name = feature) &amp;
+    plot_sizing_seurat &amp;
+    theme(legend.position = &quot;right&quot;)
+
+  # identical legends on every panel are merged into one
+  p + plot_layout(guides = &quot;collect&quot;)
 }</code></pre>
 </div>
 <div id="composition-barplots" class="section level2">
@@ -1160,20 +1235,20 @@ Michelle Meier
 <tr class="odd">
 <td align="left">LEC</td>
 <td align="left">control</td>
-<td align="right">279</td>
-<td align="right">29.4</td>
+<td align="right">284</td>
+<td align="right">29.5</td>
 </tr>
 <tr class="even">
 <td align="left">LEC</td>
 <td align="left">transplant</td>
-<td align="right">346</td>
-<td align="right">48.5</td>
+<td align="right">349</td>
+<td align="right">48.2</td>
 </tr>
 <tr class="odd">
 <td align="left">cycling EC</td>
 <td align="left">control</td>
-<td align="right">54</td>
-<td align="right">5.7</td>
+<td align="right">56</td>
+<td align="right">5.8</td>
 </tr>
 <tr class="even">
 <td align="left">cycling EC</td>
@@ -1184,50 +1259,62 @@ Michelle Meier
 <tr class="odd">
 <td align="left">BEC</td>
 <td align="left">control</td>
-<td align="right">97</td>
+<td align="right">98</td>
 <td align="right">10.2</td>
 </tr>
 <tr class="even">
 <td align="left">BEC</td>
 <td align="left">transplant</td>
-<td align="right">132</td>
-<td align="right">18.5</td>
+<td align="right">135</td>
+<td align="right">18.6</td>
 </tr>
 <tr class="odd">
 <td align="left">fenestrated EC</td>
 <td align="left">control</td>
-<td align="right">72</td>
-<td align="right">7.6</td>
+<td align="right">74</td>
+<td align="right">7.7</td>
 </tr>
 <tr class="even">
 <td align="left">fenestrated EC</td>
 <td align="left">transplant</td>
 <td align="right">32</td>
-<td align="right">4.5</td>
+<td align="right">4.4</td>
 </tr>
 <tr class="odd">
 <td align="left">Fibroblast</td>
 <td align="left">control</td>
-<td align="right">367</td>
-<td align="right">38.7</td>
+<td align="right">368</td>
+<td align="right">38.3</td>
 </tr>
 <tr class="even">
 <td align="left">Fibroblast</td>
 <td align="left">transplant</td>
-<td align="right">139</td>
-<td align="right">19.5</td>
+<td align="right">140</td>
+<td align="right">19.3</td>
 </tr>
 <tr class="odd">
-<td align="left">Macrophage/Thrombocyte</td>
+<td align="left">Macrophage</td>
 <td align="left">control</td>
-<td align="right">80</td>
-<td align="right">8.4</td>
+<td align="right">3</td>
+<td align="right">0.3</td>
 </tr>
 <tr class="even">
-<td align="left">Macrophage/Thrombocyte</td>
+<td align="left">Macrophage</td>
 <td align="left">transplant</td>
-<td align="right">28</td>
-<td align="right">3.9</td>
+<td align="right">16</td>
+<td align="right">2.2</td>
+</tr>
+<tr class="odd">
+<td align="left">Thrombocyte</td>
+<td align="left">control</td>
+<td align="right">79</td>
+<td align="right">8.2</td>
+</tr>
+<tr class="even">
+<td align="left">Thrombocyte</td>
+<td align="left">transplant</td>
+<td align="right">16</td>
+<td align="right">2.2</td>
 </tr>
 </tbody>
 </table>
@@ -1240,7 +1327,8 @@ Michelle Meier
   &quot;BEC&quot;                    = c(&quot;flt1&quot;, &quot;dll4&quot;, &quot;kdrl&quot;, &quot;cdh5&quot;, &quot;cxcr4a&quot;, &quot;hey1&quot;, &quot;sox17&quot;),
   &quot;fenestrated EC&quot;         = c(&quot;oit3&quot;, &quot;ehd3&quot;),
   &quot;Fibroblast&quot;             = c(&quot;pdgfra&quot;, &quot;mmp14a&quot;),
-  &quot;Macrophage/Thrombocyte&quot; = c(&quot;mpeg1.1&quot;, &quot;mfap4&quot;, &quot;itga2b&quot;, &quot;gp1bb&quot;),
+  &quot;Macrophage&quot;             = c(&quot;mpeg1.1&quot;, &quot;mfap4&quot;),
+  &quot;Thrombocyte&quot;            = c(&quot;itga2b&quot;, &quot;gp1bb&quot;),
   &quot;Erythrocyte&quot;            = c(&quot;gata1a&quot;, &quot;klf1&quot;)
 )</code></pre>
 <pre class="r"><code>dotplot_level_01 &lt;- make_celltype_dotplot(seurat = Level_01_seuratObject,
@@ -1365,62 +1453,62 @@ Michelle Meier
 <tr class="odd">
 <td align="left">LEC</td>
 <td align="left">control</td>
-<td align="right">246</td>
-<td align="right">54.4</td>
+<td align="right">245</td>
+<td align="right">52.9</td>
 </tr>
 <tr class="even">
 <td align="left">LEC</td>
 <td align="left">transplant</td>
-<td align="right">328</td>
-<td align="right">63.2</td>
+<td align="right">329</td>
+<td align="right">63.0</td>
 </tr>
 <tr class="odd">
 <td align="left">cycling EC</td>
 <td align="left">control</td>
-<td align="right">54</td>
-<td align="right">11.9</td>
+<td align="right">57</td>
+<td align="right">12.3</td>
 </tr>
 <tr class="even">
 <td align="left">cycling EC</td>
 <td align="left">transplant</td>
 <td align="right">34</td>
-<td align="right">6.6</td>
+<td align="right">6.5</td>
 </tr>
 <tr class="odd">
 <td align="left">BEC</td>
 <td align="left">control</td>
-<td align="right">32</td>
+<td align="right">33</td>
 <td align="right">7.1</td>
 </tr>
 <tr class="even">
 <td align="left">BEC</td>
 <td align="left">transplant</td>
-<td align="right">83</td>
-<td align="right">16.0</td>
+<td align="right">84</td>
+<td align="right">16.1</td>
 </tr>
 <tr class="odd">
 <td align="left">specialised BEC</td>
 <td align="left">control</td>
-<td align="right">55</td>
-<td align="right">12.2</td>
+<td align="right">59</td>
+<td align="right">12.7</td>
 </tr>
 <tr class="even">
 <td align="left">specialised BEC</td>
 <td align="left">transplant</td>
-<td align="right">41</td>
-<td align="right">7.9</td>
+<td align="right">42</td>
+<td align="right">8.0</td>
 </tr>
 <tr class="odd">
 <td align="left">fenestrated EC</td>
 <td align="left">control</td>
-<td align="right">65</td>
-<td align="right">14.4</td>
+<td align="right">69</td>
+<td align="right">14.9</td>
 </tr>
 <tr class="even">
 <td align="left">fenestrated EC</td>
 <td align="left">transplant</td>
 <td align="right">33</td>
-<td align="right">6.4</td>
+<td align="right">6.3</td>
 </tr>
 </tbody>
 </table>
@@ -1487,6 +1575,56 @@ Michelle Meier
           width = 8.5, height = 5)</code></pre>
 <pre><code>[1] &quot;lymphatic_regeneration_level_02_dotplot_celltype_markers.pdf&quot;</code></pre>
 </div>
+<div id="annotation-dotplot-split-by-sample" class="section level2">
+<h2>Annotation dotplot split by sample</h2>
+<p>Same marker genes and style as the level 02 annotation dotplot, but
+only for LEC, cycling EC, BEC and specialised BEC, with each cell type
+split into control and transplant, all in one plot. The fenestrated EC
+genes are dropped along with the fenestrated ECs. As in the annotation
+dotplot, average expression is scaled per gene (across the groups shown
+here). Thin grey lines separate the cell types.</p>
+<pre class="r"><code>celltypes_by_sample &lt;- c(&quot;LEC&quot;, &quot;cycling EC&quot;, &quot;BEC&quot;, &quot;specialised BEC&quot;)
+genes_by_sample &lt;- unlist(dotplot_genes_level_02[celltypes_by_sample], use.names = FALSE)
+genes_by_sample &lt;- intersect(genes_by_sample, rownames(Level_02_seuratObject))
+
+by_sample_object &lt;- subset(Level_02_seuratObject, subset = level_02_cell_type %in% celltypes_by_sample)
+
+# one group per cell type x sample: cell types in figure order, control before transplant
+by_sample_levels &lt;- paste(rep(celltypes_by_sample, each = length(sample_cols)),
+                          rep(names(sample_cols), times = length(celltypes_by_sample)))
+by_sample_object$celltype_sample &lt;- factor(paste(by_sample_object$level_02_cell_type,
+                                                 by_sample_object$SampleName),
+                                           levels = by_sample_levels)</code></pre>
+<pre class="r"><code>dotplot_level_02_by_sample &lt;- DotPlot(by_sample_object, features = genes_by_sample,
+                                      group.by = &quot;celltype_sample&quot;,
+                                      cols = expression_colours, cluster.idents = FALSE) +
+  # separators between cell types (each cell type takes 2 rows)
+  geom_hline(yintercept = seq(length(sample_cols), length(by_sample_levels) - 1, by = length(sample_cols)) + 0.5,
+             colour = &quot;grey70&quot;, linewidth = 0.3) +
+  scale_y_discrete(limits = rev(by_sample_levels)) + # first cell type on top
+  RotatedAxis() +
+  rotate_x +
+  labs(x = NULL, y = NULL, title = &quot;Level 02 marker genes by sample&quot;) +
+  # legends on the side, stacked: size guide on top, colour bar below
+  guides(size = guide_legend(title = &quot;Percent Expressed&quot;, direction = &quot;vertical&quot;,
+                             title.position = &quot;top&quot;, order = 1),
+         colour = guide_colourbar(title = &quot;Average Expression&quot;, direction = &quot;vertical&quot;,
+                                  title.position = &quot;top&quot;, order = 2)) +
+  plot_sizing_seurat +
+  theme(axis.text.x = element_text(face = &quot;italic&quot;),
+        legend.position = &quot;right&quot;,
+        legend.box = &quot;vertical&quot;,
+        legend.box.just = &quot;left&quot;,
+        legend.justification = &quot;center&quot;,
+        legend.spacing.y = unit(0.4, &quot;cm&quot;),
+        legend.title = element_text(size = 14))
+dotplot_level_02_by_sample</code></pre>
+<p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/dotplot_level_02_by_sample-1.png" width="912" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_plot(dotplot_level_02_by_sample,
+          file_name = sprintf(&quot;%s_dotplot_celltype_markers_by_sample&quot;, project_name_level_02),
+          width = 9.5, height = 5.5)</code></pre>
+<pre><code>[1] &quot;lymphatic_regeneration_level_02_dotplot_celltype_markers_by_sample.pdf&quot;</code></pre>
+</div>
 <div id="lec-marker-genes-by-sample" class="section level2">
 <h2>LEC marker genes by sample</h2>
 <p>Expression is <strong>not scaled</strong>: the colour is the log1p of
@@ -1504,7 +1642,7 @@ lec_object &lt;- subset(Level_02_seuratObject, subset = level_02_cell_type == &q
 table(lec_object$SampleName)</code></pre>
 <pre><code>
    control transplant 
-       246        328 </code></pre>
+       245        329 </code></pre>
 <pre class="r"><code>lec_marker_dot_df &lt;- DotPlot(lec_object, features = lec_markers_found,
                              group.by = &quot;SampleName&quot;, scale = FALSE)$data %&gt;%
   mutate(SampleName = as.character(id),
@@ -1532,13 +1670,13 @@ lec_marker_signif &lt;- lec_marker_dot_df %&gt;%
 
 lec_marker_signif</code></pre>
 <pre><code>    Gene signif avg_log2FC    p_val_adj label    y
-1 lyve1b     ns -0.3119713 1.000000e+00       1.05
+1 lyve1b     ns -0.2960069 1.000000e+00       1.05
 2  stab1   n.t.         NA           NA       1.05
-3  mrc1a     ns -0.1047835 1.000000e+00       1.05
-4 prox1a     ns  0.2840708 1.000000e+00       1.05
+3  mrc1a     ns -0.1334915 1.000000e+00       1.05
+4 prox1a     ns  0.3086188 1.000000e+00       1.05
 5   flt4   n.t.         NA           NA       1.05
-6   tbx1   ****  0.5941834 4.490448e-05  **** 1.05
-7   cdh6   ****  0.4652394 3.598756e-07  **** 1.05</code></pre>
+6   tbx1   ****  0.6144290 1.087913e-05  **** 1.05
+7   cdh6   ****  0.4998658 1.615249e-08  **** 1.05</code></pre>
 <pre class="r"><code># Seurat DotPlot itself (same style as the annotation dotplots), with the stars added on top
 lec_marker_dotplot &lt;- DotPlot(lec_object, features = lec_markers_found, group.by = &quot;SampleName&quot;,
                               scale = FALSE, cols = expression_colours, cluster.idents = FALSE) +
@@ -1651,19 +1789,19 @@ score_normality %&gt;%
 <tbody>
 <tr class="odd">
 <td align="left">EMBO_LEC_score</td>
-<td align="right">971</td>
+<td align="right">985</td>
 <td align="right">0e+00</td>
 <td align="left">FALSE</td>
 </tr>
 <tr class="even">
 <td align="left">mapk</td>
-<td align="right">971</td>
-<td align="right">5e-04</td>
+<td align="right">985</td>
+<td align="right">2e-04</td>
 <td align="left">FALSE</td>
 </tr>
 <tr class="odd">
 <td align="left">EMBO_transient_score</td>
-<td align="right">971</td>
+<td align="right">985</td>
 <td align="right">0e+00</td>
 <td align="left">FALSE</td>
 </tr>
@@ -1776,14 +1914,14 @@ score_stats_table %&gt;%
 <td align="left">LEC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">246</td>
-<td align="right">328</td>
-<td align="right">0.5431</td>
-<td align="right">0.6206</td>
-<td align="right">0.0775</td>
+<td align="right">245</td>
+<td align="right">329</td>
+<td align="right">0.5505</td>
+<td align="right">0.6134</td>
+<td align="right">0.0629</td>
 <td align="left">Wilcoxon</td>
 <td align="right">0.0000</td>
-<td align="right">0.0000</td>
+<td align="right">0.0001</td>
 <td align="left">****</td>
 </tr>
 <tr class="even">
@@ -1792,15 +1930,15 @@ score_stats_table %&gt;%
 <td align="left">specialised BEC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">55</td>
-<td align="right">41</td>
-<td align="right">-0.2581</td>
-<td align="right">-0.1799</td>
-<td align="right">0.0782</td>
+<td align="right">59</td>
+<td align="right">42</td>
+<td align="right">-0.2199</td>
+<td align="right">-0.1474</td>
+<td align="right">0.0726</td>
 <td align="left">Wilcoxon</td>
-<td align="right">0.0181</td>
-<td align="right">0.0453</td>
-<td align="left">*</td>
+<td align="right">0.0404</td>
+<td align="right">0.1009</td>
+<td align="left">ns</td>
 </tr>
 <tr class="odd">
 <td align="left">LEC score</td>
@@ -1808,14 +1946,14 @@ score_stats_table %&gt;%
 <td align="left">fenestrated EC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">65</td>
+<td align="right">69</td>
 <td align="right">33</td>
-<td align="right">-0.4370</td>
-<td align="right">-0.4523</td>
-<td align="right">-0.0152</td>
+<td align="right">-0.3947</td>
+<td align="right">-0.4128</td>
+<td align="right">-0.0181</td>
 <td align="left">Wilcoxon</td>
-<td align="right">0.2532</td>
-<td align="right">0.4220</td>
+<td align="right">0.1107</td>
+<td align="right">0.1845</td>
 <td align="left">ns</td>
 </tr>
 <tr class="even">
@@ -1824,14 +1962,14 @@ score_stats_table %&gt;%
 <td align="left">BEC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">32</td>
-<td align="right">83</td>
-<td align="right">-0.4597</td>
-<td align="right">-0.4536</td>
-<td align="right">0.0060</td>
+<td align="right">33</td>
+<td align="right">84</td>
+<td align="right">-0.3960</td>
+<td align="right">-0.4051</td>
+<td align="right">-0.0091</td>
 <td align="left">Wilcoxon</td>
-<td align="right">0.7104</td>
-<td align="right">0.8404</td>
+<td align="right">0.2461</td>
+<td align="right">0.3076</td>
 <td align="left">ns</td>
 </tr>
 <tr class="odd">
@@ -1840,14 +1978,14 @@ score_stats_table %&gt;%
 <td align="left">cycling EC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">54</td>
+<td align="right">57</td>
 <td align="right">34</td>
-<td align="right">-0.1890</td>
-<td align="right">-0.2142</td>
-<td align="right">-0.0252</td>
+<td align="right">-0.1374</td>
+<td align="right">-0.1992</td>
+<td align="right">-0.0617</td>
 <td align="left">Wilcoxon</td>
-<td align="right">0.8404</td>
-<td align="right">0.8404</td>
+<td align="right">0.9444</td>
+<td align="right">0.9444</td>
 <td align="left">ns</td>
 </tr>
 <tr class="even">
@@ -1856,14 +1994,14 @@ score_stats_table %&gt;%
 <td align="left">LEC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">246</td>
-<td align="right">328</td>
-<td align="right">0.0403</td>
-<td align="right">0.0460</td>
-<td align="right">0.0056</td>
+<td align="right">245</td>
+<td align="right">329</td>
+<td align="right">0.0436</td>
+<td align="right">0.0510</td>
+<td align="right">0.0073</td>
 <td align="left">Wilcoxon</td>
-<td align="right">0.0092</td>
-<td align="right">0.0461</td>
+<td align="right">0.0073</td>
+<td align="right">0.0364</td>
 <td align="left">*</td>
 </tr>
 <tr class="odd">
@@ -1872,14 +2010,14 @@ score_stats_table %&gt;%
 <td align="left">specialised BEC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">55</td>
-<td align="right">41</td>
-<td align="right">0.0418</td>
-<td align="right">0.0402</td>
-<td align="right">-0.0016</td>
+<td align="right">59</td>
+<td align="right">42</td>
+<td align="right">0.0485</td>
+<td align="right">0.0411</td>
+<td align="right">-0.0074</td>
 <td align="left">Wilcoxon</td>
-<td align="right">0.8589</td>
-<td align="right">0.8589</td>
+<td align="right">0.8931</td>
+<td align="right">0.8976</td>
 <td align="left">ns</td>
 </tr>
 <tr class="even">
@@ -1888,14 +2026,14 @@ score_stats_table %&gt;%
 <td align="left">fenestrated EC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">65</td>
+<td align="right">69</td>
 <td align="right">33</td>
-<td align="right">0.0725</td>
-<td align="right">0.0744</td>
-<td align="right">0.0019</td>
+<td align="right">0.0798</td>
+<td align="right">0.0798</td>
+<td align="right">0.0000</td>
 <td align="left">Wilcoxon</td>
-<td align="right">0.8216</td>
-<td align="right">0.8589</td>
+<td align="right">0.8976</td>
+<td align="right">0.8976</td>
 <td align="left">ns</td>
 </tr>
 <tr class="odd">
@@ -1904,30 +2042,30 @@ score_stats_table %&gt;%
 <td align="left">BEC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">32</td>
-<td align="right">83</td>
-<td align="right">0.0374</td>
-<td align="right">0.0375</td>
+<td align="right">33</td>
+<td align="right">84</td>
+<td align="right">0.0433</td>
+<td align="right">0.0425</td>
+<td align="right">-0.0008</td>
+<td align="left">Wilcoxon</td>
+<td align="right">0.7050</td>
+<td align="right">0.8976</td>
+<td align="left">ns</td>
+</tr>
+<tr class="even">
+<td align="left">MAPK score</td>
+<td align="left">mapk</td>
+<td align="left">cycling EC</td>
+<td align="left">control</td>
+<td align="left">transplant</td>
+<td align="right">57</td>
+<td align="right">34</td>
+<td align="right">0.0319</td>
+<td align="right">0.0320</td>
 <td align="right">0.0001</td>
 <td align="left">Wilcoxon</td>
-<td align="right">0.7104</td>
-<td align="right">0.8589</td>
-<td align="left">ns</td>
-</tr>
-<tr class="even">
-<td align="left">MAPK score</td>
-<td align="left">mapk</td>
-<td align="left">cycling EC</td>
-<td align="left">control</td>
-<td align="left">transplant</td>
-<td align="right">54</td>
-<td align="right">34</td>
-<td align="right">0.0249</td>
-<td align="right">0.0272</td>
-<td align="right">0.0023</td>
-<td align="left">Wilcoxon</td>
-<td align="right">0.7093</td>
-<td align="right">0.8589</td>
+<td align="right">0.7646</td>
+<td align="right">0.8976</td>
 <td align="left">ns</td>
 </tr>
 <tr class="odd">
@@ -1936,14 +2074,14 @@ score_stats_table %&gt;%
 <td align="left">LEC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">246</td>
-<td align="right">328</td>
-<td align="right">0.5689</td>
-<td align="right">0.6015</td>
-<td align="right">0.0325</td>
+<td align="right">245</td>
+<td align="right">329</td>
+<td align="right">0.5343</td>
+<td align="right">0.5630</td>
+<td align="right">0.0287</td>
 <td align="left">Wilcoxon</td>
-<td align="right">0.0435</td>
-<td align="right">0.1088</td>
+<td align="right">0.0994</td>
+<td align="right">0.1657</td>
 <td align="left">ns</td>
 </tr>
 <tr class="even">
@@ -1952,14 +2090,14 @@ score_stats_table %&gt;%
 <td align="left">specialised BEC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">55</td>
-<td align="right">41</td>
-<td align="right">-0.4408</td>
-<td align="right">-0.3310</td>
-<td align="right">0.1098</td>
+<td align="right">59</td>
+<td align="right">42</td>
+<td align="right">-0.4146</td>
+<td align="right">-0.2933</td>
+<td align="right">0.1213</td>
 <td align="left">Wilcoxon</td>
-<td align="right">0.0171</td>
-<td align="right">0.0854</td>
+<td align="right">0.0179</td>
+<td align="right">0.0819</td>
 <td align="left">ns</td>
 </tr>
 <tr class="odd">
@@ -1968,14 +2106,14 @@ score_stats_table %&gt;%
 <td align="left">fenestrated EC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">65</td>
+<td align="right">69</td>
 <td align="right">33</td>
-<td align="right">-0.7731</td>
-<td align="right">-0.7453</td>
-<td align="right">0.0278</td>
+<td align="right">-0.7485</td>
+<td align="right">-0.7319</td>
+<td align="right">0.0166</td>
 <td align="left">Wilcoxon</td>
-<td align="right">0.2148</td>
-<td align="right">0.2686</td>
+<td align="right">0.3132</td>
+<td align="right">0.3915</td>
 <td align="left">ns</td>
 </tr>
 <tr class="even">
@@ -1984,14 +2122,14 @@ score_stats_table %&gt;%
 <td align="left">BEC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">32</td>
-<td align="right">83</td>
-<td align="right">-0.9004</td>
-<td align="right">-0.9455</td>
-<td align="right">-0.0451</td>
+<td align="right">33</td>
+<td align="right">84</td>
+<td align="right">-0.8435</td>
+<td align="right">-0.9344</td>
+<td align="right">-0.0909</td>
 <td align="left">Wilcoxon</td>
-<td align="right">0.0758</td>
-<td align="right">0.1263</td>
+<td align="right">0.0328</td>
+<td align="right">0.0819</td>
 <td align="left">ns</td>
 </tr>
 <tr class="odd">
@@ -2000,14 +2138,14 @@ score_stats_table %&gt;%
 <td align="left">cycling EC</td>
 <td align="left">control</td>
 <td align="left">transplant</td>
-<td align="right">54</td>
+<td align="right">57</td>
 <td align="right">34</td>
-<td align="right">-0.1524</td>
-<td align="right">-0.0818</td>
-<td align="right">0.0705</td>
+<td align="right">-0.1602</td>
+<td align="right">-0.0759</td>
+<td align="right">0.0843</td>
 <td align="left">Wilcoxon</td>
-<td align="right">0.8538</td>
-<td align="right">0.8538</td>
+<td align="right">0.7646</td>
+<td align="right">0.7646</td>
 <td align="left">ns</td>
 </tr>
 </tbody>
@@ -2058,40 +2196,40 @@ types pooled</caption>
 <tr class="odd">
 <td align="left">LEC score</td>
 <td align="left">EMBO_LEC_score</td>
-<td align="right">452</td>
-<td align="right">519</td>
-<td align="right">0.2925</td>
-<td align="right">0.4877</td>
-<td align="right">0.1952</td>
+<td align="right">463</td>
+<td align="right">522</td>
+<td align="right">0.2851</td>
+<td align="right">0.4830</td>
+<td align="right">0.1979</td>
 <td align="left">Kruskal-Wallis</td>
 <td align="right">0.0001</td>
-<td align="left">0.00013</td>
-<td align="left">***</td>
+<td align="left">5.8e-05</td>
+<td align="left">****</td>
 </tr>
 <tr class="even">
 <td align="left">MAPK score</td>
 <td align="left">mapk</td>
-<td align="right">452</td>
-<td align="right">519</td>
-<td align="right">0.0429</td>
-<td align="right">0.0460</td>
-<td align="right">0.0031</td>
+<td align="right">463</td>
+<td align="right">522</td>
+<td align="right">0.0475</td>
+<td align="right">0.0504</td>
+<td align="right">0.0029</td>
 <td align="left">Kruskal-Wallis</td>
-<td align="right">0.1703</td>
-<td align="left">0.17</td>
+<td align="right">0.3328</td>
+<td align="left">0.33</td>
 <td align="left">ns</td>
 </tr>
 <tr class="odd">
 <td align="left">LEC-VEC score</td>
 <td align="left">EMBO_transient_score</td>
-<td align="right">452</td>
-<td align="right">519</td>
-<td align="right">0.1954</td>
-<td align="right">0.4355</td>
-<td align="right">0.2401</td>
+<td align="right">463</td>
+<td align="right">522</td>
+<td align="right">0.1120</td>
+<td align="right">0.4068</td>
+<td align="right">0.2947</td>
 <td align="left">Kruskal-Wallis</td>
-<td align="right">0.0256</td>
-<td align="left">0.026</td>
+<td align="right">0.0173</td>
+<td align="left">0.017</td>
 <td align="left">*</td>
 </tr>
 </tbody>
@@ -2178,6 +2316,17 @@ Date
 <tbody>
 <tr>
 <td>
+a2d7e8f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+<tr>
+<td>
 3b6447e
 </td>
 <td>
@@ -2216,6 +2365,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+a2d7e8f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
 <tr>
 <td>
 3b6447e
@@ -2258,6 +2418,17 @@ Date
 <tbody>
 <tr>
 <td>
+a2d7e8f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
+<tr>
+<td>
 3b6447e
 </td>
 <td>
@@ -2272,6 +2443,317 @@ Michelle Meier
 </div>
 </div>
 </div>
+</div>
+<div id="mcherry" class="section level2">
+<h2>mCherry</h2>
+<pre class="r"><code>umap_mcherry &lt;- make_feature_umap(seurat = Level_02_seuratObject,
+                                  feature = &quot;mCherry&quot;, colours = expression_colours_mCherry)
+umap_mcherry</code></pre>
+<p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/umap_mcherry-1.png" width="576" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_umap(umap_mcherry, plot_name = &quot;mCherry&quot;, name = project_name_level_02, width = 6, height = 5)</code></pre>
+<pre><code>[1] &quot;lymphatic_regeneration_level_02_umap_mCherry.pdf&quot;         
+[2] &quot;lymphatic_regeneration_level_02_umap_mCherry_stripped.pdf&quot;</code></pre>
+<p>Split by sample:</p>
+<pre class="r"><code>umap_mcherry_split &lt;- make_feature_split_umap(seurat = Level_02_seuratObject, group = &quot;SampleName&quot;,
+                                              feature = &quot;mCherry&quot;, colours = expression_colours_mCherry)
+umap_mcherry_split</code></pre>
+<p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/umap_mcherry_split-1.png" width="1152" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_umap(umap_mcherry_split, plot_name = &quot;mCherry_splitgeno&quot;, name = project_name_level_02,
+          width = 12, height = 5)</code></pre>
+<pre><code>[1] &quot;lymphatic_regeneration_level_02_umap_mCherry_splitgeno.pdf&quot;         
+[2] &quot;lymphatic_regeneration_level_02_umap_mCherry_splitgeno_stripped.pdf&quot;</code></pre>
+</div>
+<div id="egfp-cells-per-cell-type" class="section level2">
+<h2>EGFP+ cells per cell type</h2>
+<p>Proportion of -70prox1a:eGFP+ cells (at least one EGFP count, as for
+LECs in the main figure) in every level 02 cell type, per sample.</p>
+<pre class="r"><code>egfp_counts_all &lt;- GetAssayData(Level_02_seuratObject, assay = &quot;RNA&quot;, layer = &quot;counts&quot;)[&quot;EGFP&quot;, ]
+
+celltype_egfp_summary &lt;- Level_02_seuratObject@meta.data %&gt;%
+  mutate(EGFP_pos = egfp_counts_all[rownames(.)] &gt; 0) %&gt;%
+  group_by(level_02_cell_type, SampleName) %&gt;%
+  summarise(n_cells = n(),
+            n_EGFP_pos = sum(EGFP_pos),
+            percent_EGFP_pos = 100 * n_EGFP_pos / n_cells,
+            .groups = &quot;drop&quot;)
+
+celltype_egfp_summary</code></pre>
+<pre><code># A tibble: 10 × 5
+   level_02_cell_type SampleName n_cells n_EGFP_pos percent_EGFP_pos
+   &lt;fct&gt;              &lt;fct&gt;        &lt;int&gt;      &lt;int&gt;            &lt;dbl&gt;
+ 1 LEC                control        245        224            91.4 
+ 2 LEC                transplant     329        306            93.0 
+ 3 cycling EC         control         57         48            84.2 
+ 4 cycling EC         transplant      34         22            64.7 
+ 5 BEC                control         33         14            42.4 
+ 6 BEC                transplant      84          8             9.52
+ 7 specialised BEC    control         59         35            59.3 
+ 8 specialised BEC    transplant      42         24            57.1 
+ 9 fenestrated EC     control         69         62            89.9 
+10 fenestrated EC     transplant      33         33           100   </code></pre>
+<pre class="r"><code>write.csv(celltype_egfp_summary,
+          file = sprintf(&quot;%s/%s_egfp_pos_percent_per_celltype.csv&quot;, results_path, project_name_level_02),
+          row.names = FALSE)
+
+barplot_egfp_celltype &lt;- ggplot(celltype_egfp_summary,
+                                aes(x = level_02_cell_type, y = percent_EGFP_pos, fill = SampleName)) +
+  geom_col(width = 0.7, position = position_dodge(width = 0.8)) +
+  geom_text(aes(label = sprintf(&quot;%.1f%%\n(%d/%d)&quot;, percent_EGFP_pos, n_EGFP_pos, n_cells)),
+            position = position_dodge(width = 0.8), vjust = -0.3, size = 3.5) +
+  scale_fill_manual(values = sample_cols) +
+  scale_y_continuous(limits = c(0, 115), breaks = seq(0, 100, 25), expand = c(0, 0)) +
+  labs(x = NULL, y = &quot;% of cells EGFP+&quot;, title = &quot;EGFP+ cells per cell type&quot;) +
+  plot_sizing +
+  rotate_x
+
+barplot_egfp_celltype</code></pre>
+<p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/celltype_egfp_percent-1.png" width="864" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_plot(barplot_egfp_celltype,
+          file_name = sprintf(&quot;%s_barplot_egfp_pos_celltypes&quot;, project_name_level_02),
+          width = 9, height = 6)</code></pre>
+<pre><code>[1] &quot;lymphatic_regeneration_level_02_barplot_egfp_pos_celltypes.pdf&quot;</code></pre>
+</div>
+<div id="transgene-expression-per-cell-type-and-sample"
+class="section level2">
+<h2>Transgene expression per cell type and sample</h2>
+<p>Log-normalised EGFP (-70prox1a:eGFP) and mCherry (lyve1b:mCherry)
+expression per level 02 cell type, split by sample: violin + boxplot
+(<code>outlier.shape = NA</code>) + jittered cells. The x-axis labels
+give the number of cells per sample. One PDF per transgene.</p>
+<pre class="r"><code>transgenes &lt;- c(&quot;EGFP&quot;, &quot;mCherry&quot;)
+stopifnot(all(transgenes %in% rownames(Level_02_seuratObject)))
+
+transgene_df &lt;- FetchData(Level_02_seuratObject,
+                          vars = c(transgenes, &quot;level_02_cell_type&quot;, &quot;SampleName&quot;),
+                          layer = &quot;data&quot;) %&gt;%
+  pivot_longer(all_of(transgenes), names_to = &quot;transgene&quot;, values_to = &quot;expression&quot;) %&gt;%
+  mutate(cell_type = level_02_cell_type)
+
+# cells with at least one count, per transgene, cell type and sample
+transgene_df %&gt;%
+  group_by(transgene, cell_type, SampleName) %&gt;%
+  summarise(n_cells = n(),
+            n_pos = sum(expression &gt; 0),
+            percent_pos = round(100 * n_pos / n_cells, 1),
+            .groups = &quot;drop&quot;) %&gt;%
+  knitr::kable(caption = &quot;Transgene-positive cells per cell type and sample&quot;)</code></pre>
+<table>
+<caption>Transgene-positive cells per cell type and sample</caption>
+<thead>
+<tr class="header">
+<th align="left">transgene</th>
+<th align="left">cell_type</th>
+<th align="left">SampleName</th>
+<th align="right">n_cells</th>
+<th align="right">n_pos</th>
+<th align="right">percent_pos</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">EGFP</td>
+<td align="left">LEC</td>
+<td align="left">control</td>
+<td align="right">245</td>
+<td align="right">224</td>
+<td align="right">91.4</td>
+</tr>
+<tr class="even">
+<td align="left">EGFP</td>
+<td align="left">LEC</td>
+<td align="left">transplant</td>
+<td align="right">329</td>
+<td align="right">306</td>
+<td align="right">93.0</td>
+</tr>
+<tr class="odd">
+<td align="left">EGFP</td>
+<td align="left">cycling EC</td>
+<td align="left">control</td>
+<td align="right">57</td>
+<td align="right">48</td>
+<td align="right">84.2</td>
+</tr>
+<tr class="even">
+<td align="left">EGFP</td>
+<td align="left">cycling EC</td>
+<td align="left">transplant</td>
+<td align="right">34</td>
+<td align="right">22</td>
+<td align="right">64.7</td>
+</tr>
+<tr class="odd">
+<td align="left">EGFP</td>
+<td align="left">BEC</td>
+<td align="left">control</td>
+<td align="right">33</td>
+<td align="right">14</td>
+<td align="right">42.4</td>
+</tr>
+<tr class="even">
+<td align="left">EGFP</td>
+<td align="left">BEC</td>
+<td align="left">transplant</td>
+<td align="right">84</td>
+<td align="right">8</td>
+<td align="right">9.5</td>
+</tr>
+<tr class="odd">
+<td align="left">EGFP</td>
+<td align="left">specialised BEC</td>
+<td align="left">control</td>
+<td align="right">59</td>
+<td align="right">35</td>
+<td align="right">59.3</td>
+</tr>
+<tr class="even">
+<td align="left">EGFP</td>
+<td align="left">specialised BEC</td>
+<td align="left">transplant</td>
+<td align="right">42</td>
+<td align="right">24</td>
+<td align="right">57.1</td>
+</tr>
+<tr class="odd">
+<td align="left">EGFP</td>
+<td align="left">fenestrated EC</td>
+<td align="left">control</td>
+<td align="right">69</td>
+<td align="right">62</td>
+<td align="right">89.9</td>
+</tr>
+<tr class="even">
+<td align="left">EGFP</td>
+<td align="left">fenestrated EC</td>
+<td align="left">transplant</td>
+<td align="right">33</td>
+<td align="right">33</td>
+<td align="right">100.0</td>
+</tr>
+<tr class="odd">
+<td align="left">mCherry</td>
+<td align="left">LEC</td>
+<td align="left">control</td>
+<td align="right">245</td>
+<td align="right">0</td>
+<td align="right">0.0</td>
+</tr>
+<tr class="even">
+<td align="left">mCherry</td>
+<td align="left">LEC</td>
+<td align="left">transplant</td>
+<td align="right">329</td>
+<td align="right">19</td>
+<td align="right">5.8</td>
+</tr>
+<tr class="odd">
+<td align="left">mCherry</td>
+<td align="left">cycling EC</td>
+<td align="left">control</td>
+<td align="right">57</td>
+<td align="right">0</td>
+<td align="right">0.0</td>
+</tr>
+<tr class="even">
+<td align="left">mCherry</td>
+<td align="left">cycling EC</td>
+<td align="left">transplant</td>
+<td align="right">34</td>
+<td align="right">7</td>
+<td align="right">20.6</td>
+</tr>
+<tr class="odd">
+<td align="left">mCherry</td>
+<td align="left">BEC</td>
+<td align="left">control</td>
+<td align="right">33</td>
+<td align="right">0</td>
+<td align="right">0.0</td>
+</tr>
+<tr class="even">
+<td align="left">mCherry</td>
+<td align="left">BEC</td>
+<td align="left">transplant</td>
+<td align="right">84</td>
+<td align="right">43</td>
+<td align="right">51.2</td>
+</tr>
+<tr class="odd">
+<td align="left">mCherry</td>
+<td align="left">specialised BEC</td>
+<td align="left">control</td>
+<td align="right">59</td>
+<td align="right">0</td>
+<td align="right">0.0</td>
+</tr>
+<tr class="even">
+<td align="left">mCherry</td>
+<td align="left">specialised BEC</td>
+<td align="left">transplant</td>
+<td align="right">42</td>
+<td align="right">0</td>
+<td align="right">0.0</td>
+</tr>
+<tr class="odd">
+<td align="left">mCherry</td>
+<td align="left">fenestrated EC</td>
+<td align="left">control</td>
+<td align="right">69</td>
+<td align="right">0</td>
+<td align="right">0.0</td>
+</tr>
+<tr class="even">
+<td align="left">mCherry</td>
+<td align="left">fenestrated EC</td>
+<td align="left">transplant</td>
+<td align="right">33</td>
+<td align="right">1</td>
+<td align="right">3.0</td>
+</tr>
+</tbody>
+</table>
+<pre class="r"><code>make_transgene_violin &lt;- function(df,
+                                  gene,
+                                  dodge = 0.8,
+                                  point_size = 0.3){
+  df &lt;- filter(df, transgene == gene)
+
+  # x-axis labels with group sizes
+  n_labels &lt;- df %&gt;%
+    count(cell_type, SampleName) %&gt;%
+    pivot_wider(names_from = SampleName, values_from = n, values_fill = 0) %&gt;%
+    mutate(label = sprintf(&quot;%s\nctrl=%d, tx=%d&quot;, cell_type, control, transplant))
+  n_labels &lt;- setNames(n_labels$label, n_labels$cell_type)
+
+  ggplot(df, aes(x = cell_type, y = expression, fill = SampleName)) +
+    geom_violin(scale = &quot;width&quot;, trim = TRUE, linewidth = 0.3, position = position_dodge(width = dodge)) +
+    geom_point(aes(group = SampleName), size = point_size, alpha = 0.3, colour = &quot;black&quot;,
+               position = position_jitterdodge(jitter.width = 0.15, dodge.width = dodge, seed = 1997)) +
+    geom_boxplot(aes(group = interaction(SampleName, cell_type)),
+                 width = 0.15, outlier.shape = NA, fill = &quot;white&quot;, alpha = 0.8,
+                 position = position_dodge(width = dodge)) +
+    scale_x_discrete(labels = n_labels) +
+    scale_y_continuous(expand = expansion(mult = c(0.02, 0.05))) +
+    scale_fill_manual(values = sample_cols) +
+    labs(x = NULL, y = &quot;Log-normalised expression&quot;, title = gene) +
+    plot_sizing +
+    rotate_x +
+    theme(plot.title = element_text(face = &quot;italic&quot;))
+}</code></pre>
+<pre class="r"><code>transgene_violins &lt;- lapply(transgenes, function(g){
+  p &lt;- make_transgene_violin(transgene_df, gene = g)
+  save_plot(p, file_name = sprintf(&quot;%s_violin_%s_celltype_by_sample&quot;, project_name_level_02, g),
+            width = 9, height = 6)
+  p
+})
+names(transgene_violins) &lt;- transgenes
+
+transgene_violins</code></pre>
+<pre><code>$EGFP</code></pre>
+<p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/transgene_violins-1.png" width="864" style="display: block; margin: auto;" /></p>
+<pre><code>
+$mCherry</code></pre>
+<p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/transgene_violins-2.png" width="864" style="display: block; margin: auto;" /></p>
 </div>
 <div id="lec-volcano-plot" class="section level2">
 <h2>LEC volcano plot</h2>
@@ -2408,10 +2890,34 @@ Michelle Meier
 </table>
 </div>
 </div>
-<pre class="r"><code>(bar_level_02_sample_per_celltype + dotplot_level_02 + lec_marker_dotplot +
-   plot_layout(widths = c(1, 1.3, 1, 2))) /
-  (wrap_plots(score_violins, nrow = 1) + lec_volcano + plot_layout(widths = c(1, 1, 1, 1)))</code></pre>
-<p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/overview_level_02-1.png" width="2112" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>overview_design_level_02 &lt;- &quot;
+ABCD
+EFGH
+IJJK
+LMXX
+&quot;
+
+overview_panels_level_02 &lt;- list(A = bar_level_02_sample_per_celltype,
+                                 B = dotplot_level_02,
+                                 C = dotplot_level_02_by_sample,
+                                 D = lec_marker_dotplot,
+                                 E = score_violins[[1]],
+                                 F = score_violins[[2]],
+                                 G = score_violins[[3]],
+                                 H = lec_volcano,
+                                 I = umap_mcherry,
+                                 J = umap_mcherry_split,
+                                 K = barplot_egfp_celltype,
+                                 L = transgene_violins[[&quot;EGFP&quot;]],
+                                 M = transgene_violins[[&quot;mCherry&quot;]])
+
+# wrap every panel so patchwork does not align axes and legends across panels
+# (that is what stretched the axis titles and pushed legends away from their plots)
+overview_panels_level_02 &lt;- lapply(overview_panels_level_02, function(p) wrap_elements(full = p))
+
+wrap_plots(overview_panels_level_02,
+           design = overview_design_level_02)</code></pre>
+<p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/overview_level_02-1.png" width="2880" style="display: block; margin: auto;" /></p>
 <p>
 <button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-overview_level_02-1">
 Past versions of overview_level_02-1.png
@@ -2434,6 +2940,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+a2d7e8f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-30
+</td>
+</tr>
 <tr>
 <td>
 3b6447e
@@ -2489,36 +3006,36 @@ loaded via a namespace (and not attached):
  [10] getPass_0.2-4       systemfonts_1.3.4   png_0.1-9          
  [13] callr_3.7.6         vctrs_0.7.3         reshape2_1.4.5     
  [16] crayon_1.5.3        pkgconfig_2.0.3     fastmap_1.2.0      
- [19] backports_1.5.1     labeling_0.4.3      promises_1.3.3     
- [22] rmarkdown_2.29      tzdb_0.5.0          ps_1.9.1           
- [25] ragg_1.5.2          bit_4.6.0           xfun_0.52          
- [28] cachem_1.1.0        jsonlite_2.0.0      later_1.4.2        
- [31] broom_1.0.13        irlba_2.4.1         parallel_4.5.0     
- [34] cluster_2.1.8.1     R6_2.6.1            ica_1.0-3          
- [37] bslib_0.9.0         stringi_1.8.7       RColorBrewer_1.1-3 
- [40] car_3.1-5           parallelly_1.50.0   jquerylib_0.1.4    
- [43] scattermore_1.2     Rcpp_1.1.2          knitr_1.50         
- [46] future.apply_1.21.0 charport_0.2.0      sctransform_0.4.3  
- [49] httpuv_1.6.16       Matrix_1.7-6        igraph_2.3.4       
- [52] timechange_0.4.0    tidyselect_1.2.1    abind_1.4-8        
- [55] rstudioapi_0.17.1   yaml_2.3.10         codetools_0.2-20   
- [58] processx_3.8.6      listenv_1.1.0       lattice_0.22-6     
- [61] plyr_1.8.9          withr_3.0.3         S7_1.0.0           
- [64] evaluate_1.0.3      Rtsne_0.17          future_1.82.0      
- [67] fastDummies_1.7.6   RcppParallel_6.2.1  pillar_1.11.1      
- [70] BiocManager_1.30.27 carData_3.0-6       whisker_0.4.1      
- [73] KernSmooth_2.23-26  renv_1.1.4          generics_0.1.4     
- [76] vroom_1.7.1         rprojroot_2.1.1     RcppHNSW_0.7.0     
- [79] hms_1.1.4           globals_0.20.0      glue_1.8.0         
- [82] tools_4.5.0         RSpectra_0.16-2     ggsignif_0.6.4     
- [85] RANN_2.6.3          fs_1.6.6            dotCall64_1.2      
- [88] cowplot_1.2.0       grid_4.5.0          Formula_1.2-6      
- [91] cli_3.6.5           textshaping_1.1.0   spam_2.11-4        
- [94] uwot_0.2.5          gtable_0.3.6        pls_2.9-0          
- [97] rstatix_1.1.0       sass_0.4.10         digest_0.6.37      
-[100] progressr_1.1.0     ggrepel_0.9.8       farver_2.1.2       
-[103] htmltools_0.5.8.1   lifecycle_1.0.5     httr_1.4.7         
-[106] bit64_4.8.6         MASS_7.3-65        </code></pre>
+ [19] backports_1.5.1     labeling_0.4.3      utf8_1.2.6         
+ [22] promises_1.3.3      rmarkdown_2.29      tzdb_0.5.0         
+ [25] ps_1.9.1            ragg_1.5.2          bit_4.6.0          
+ [28] xfun_0.52           cachem_1.1.0        jsonlite_2.0.0     
+ [31] later_1.4.2         broom_1.0.13        irlba_2.4.1        
+ [34] parallel_4.5.0      cluster_2.1.8.1     R6_2.6.1           
+ [37] ica_1.0-3           bslib_0.9.0         stringi_1.8.7      
+ [40] RColorBrewer_1.1-3  car_3.1-5           parallelly_1.50.0  
+ [43] jquerylib_0.1.4     scattermore_1.2     Rcpp_1.1.2         
+ [46] knitr_1.50          future.apply_1.21.0 charport_0.2.0     
+ [49] sctransform_0.4.3   httpuv_1.6.16       Matrix_1.7-6       
+ [52] igraph_2.3.4        timechange_0.4.0    tidyselect_1.2.1   
+ [55] abind_1.4-8         rstudioapi_0.17.1   yaml_2.3.10        
+ [58] codetools_0.2-20    processx_3.8.6      listenv_1.1.0      
+ [61] lattice_0.22-6      plyr_1.8.9          withr_3.0.3        
+ [64] S7_1.0.0            evaluate_1.0.3      Rtsne_0.17         
+ [67] future_1.82.0       fastDummies_1.7.6   RcppParallel_6.2.1 
+ [70] pillar_1.11.1       BiocManager_1.30.27 carData_3.0-6      
+ [73] whisker_0.4.1       KernSmooth_2.23-26  renv_1.1.4         
+ [76] generics_0.1.4      vroom_1.7.1         rprojroot_2.1.1    
+ [79] RcppHNSW_0.7.0      hms_1.1.4           globals_0.20.0     
+ [82] glue_1.8.0          tools_4.5.0         RSpectra_0.16-2    
+ [85] ggsignif_0.6.4      RANN_2.6.3          fs_1.6.6           
+ [88] dotCall64_1.2       cowplot_1.2.0       grid_4.5.0         
+ [91] Formula_1.2-6       cli_3.6.5           textshaping_1.1.0  
+ [94] spam_2.11-4         uwot_0.2.5          gtable_0.3.6       
+ [97] pls_2.9-0           rstatix_1.1.0       sass_0.4.10        
+[100] digest_0.6.37       progressr_1.1.0     ggrepel_0.9.8      
+[103] farver_2.1.2        htmltools_0.5.8.1   lifecycle_1.0.5    
+[106] httr_1.4.7          bit64_4.8.6         MASS_7.3-65        </code></pre>
 </div>
 </div>
 </div>

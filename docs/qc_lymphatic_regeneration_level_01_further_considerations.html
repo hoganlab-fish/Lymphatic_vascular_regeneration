@@ -325,15 +325,60 @@ div.tocify {
         <span class="icon-bar"></span>
         <span class="icon-bar"></span>
       </button>
-      <a class="navbar-brand" href="index.html">lymphatic_regeneration</a>
+      <a class="navbar-brand" href="index.html">Lymphatic regeneration</a>
     </div>
     <div id="navbar" class="navbar-collapse collapse">
       <ul class="nav navbar-nav">
         <li>
   <a href="index.html">Home</a>
 </li>
-<li>
-  <a href="about.html">About</a>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Analyses
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="pre_processing_lymphatic_regeneration_level_01.html">1. Pre-processing: level 01 (all cells)</a>
+    </li>
+    <li>
+      <a href="pre_processing_lymphatic_regeneration_level_02.html">2. Pre-processing: level 02 (ECs)</a>
+    </li>
+    <li>
+      <a href="analysis_lymphatic_regeneration_level_02.html">3. Analysis: level 02</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    Figures
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="main_figure_lymphatic_regeneration.html">Main figure</a>
+    </li>
+    <li>
+      <a href="supp_figure_lymphatic_regeneration.html">Supplementary figure</a>
+    </li>
+  </ul>
+</li>
+<li class="dropdown">
+  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    QC
+     
+    <span class="caret"></span>
+  </a>
+  <ul class="dropdown-menu" role="menu">
+    <li>
+      <a href="qc_ambient_cellcalling_problem.html">Ambient RNA and cell calling</a>
+    </li>
+    <li>
+      <a href="qc_lymphatic_regeneration_level_01_further_considerations.html">Level 01 QC: further considerations</a>
+    </li>
+  </ul>
 </li>
 <li>
   <a href="license.html">License</a>
@@ -353,7 +398,7 @@ div.tocify {
 <h1 class="title toc-ignore">Pre-processing of lymphatic regeneration
 dataset to level 01</h1>
 <h4 class="author">Michelle Meier</h4>
-<h4 class="date">27. November 2026</h4>
+<h4 class="date">14. December 2026</h4>
 
 </div>
 
@@ -382,7 +427,7 @@ class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span>
 <div class="tab-content">
 <div id="summary" class="tab-pane fade in active">
 <p>
-<strong>Last updated:</strong> 2026-11-27
+<strong>Last updated:</strong> 2026-12-14
 </p>
 <p>
 <strong>Checks:</strong> <span
@@ -513,13 +558,13 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongb20251b">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong7ceb34f">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> b20251b
+aria-hidden="true"></span> <strong>Repository version:</strong> 7ceb34f
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrongb20251b"
+<div id="strongRepositoryversionstrong7ceb34f"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -528,7 +573,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version b20251b.
+The results in this page were generated with repository version 7ceb34f.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -546,18 +591,22 @@ Ignored files:
     Ignored:    .DS_Store
     Ignored:    .Rhistory
     Ignored:    .Rproj.user/
+    Ignored:    analysis/untracked_analysis_lymphatic_regeneration_level_02_keep_fenEC.Rmd
+    Ignored:    analysis/untracked_analysis_lymphatic_regeneration_level_02_transgene_expression.Rmd
+    Ignored:    analysis/untracked_main_figure_lymphatic_regeneration_keep_fenEC.Rmd
+    Ignored:    analysis/untracked_pre_processing_lymphatic_regeneration_level_02_keep_fenEC.Rmd
+    Ignored:    analysis/untracked_supp_figure_lymphatic_regeneration_keep_fenEC.Rmd
+    Ignored:    code/copy_figure_outputs.R
     Ignored:    data/cellbender/
     Ignored:    data/cellranger/
-    Ignored:    output/.DS_Store
+    Ignored:    data/droplet_qc/
+    Ignored:    data/genesets/
+    Ignored:    output/analysis/
     Ignored:    output/data/
+    Ignored:    output/figures/
     Ignored:    renv/
 
-Untracked files:
-    Untracked:  analysis/pre_processing_lymphatic_regeneration_level_01.Rmd
-    Untracked:  renv.lock
-
 Unstaged changes:
-    Modified:   .Rprofile
     Modified:   .gitignore
 
 </code></pre>
@@ -605,6 +654,23 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+html
+</td>
+<td>
+7de2035
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -4074,6 +4140,17 @@ Date
 <tbody>
 <tr>
 <td>
+7de2035
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+<tr>
+<td>
 f179b6d
 </td>
 <td>
@@ -4195,6 +4272,17 @@ Date
 <tbody>
 <tr>
 <td>
+7de2035
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+<tr>
+<td>
 f179b6d
 </td>
 <td>
@@ -4234,6 +4322,43 @@ DimPlot(status_obj, reduction = &quot;umap&quot;, group.by = &quot;cell_status_p
   labs(title = &quot;DropletQC cell status on UMAP&quot;) +
   plot_sizing</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/cell_status_umap-1.png" width="960" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cell_status_umap-1">
+Past versions of cell_status_umap-1.png
+</button>
+</p>
+<div id="fig-cell_status_umap-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+7de2035
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>status_df &lt;- Level_01_seuratObject@meta.data %&gt;%
   transmute(cluster = factor(as.numeric(as.character(.data[[paste0(&quot;RNA_snn_res.&quot;, status_res)]]))),
             status  = ifelse(is.na(cell_status), &quot;not assigned&quot;, as.character(cell_status))) %&gt;%
@@ -4256,6 +4381,43 @@ p_status_p &lt;- ggplot(status_df, aes(x = cluster, y = n, fill = status)) +
 (p_status_n | p_status_p) + plot_layout(guides = &quot;collect&quot;) &amp;
   theme(legend.position = &quot;bottom&quot;)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/cell_status_barplot-1.png" width="1344" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-cell_status_barplot-1">
+Past versions of cell_status_barplot-1.png
+</button>
+</p>
+<div id="fig-cell_status_barplot-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+7de2035
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>Yep, the clusters are definitively concerning.</p>
 <details>
 <summary>
@@ -4346,6 +4508,43 @@ p_nf &lt;- ggplot(plot_df, aes(x = nf, y = log10(umi), colour = nf_status)) +
 
 p_ours | p_nf</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/dropletqc_nf_check_plot-1.png" width="1344" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-dropletqc_nf_check_plot-1">
+Past versions of dropletqc_nf_check_plot-1.png
+</button>
+</p>
+<div id="fig-dropletqc_nf_check_plot-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+7de2035
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </details>
 </div>
 <div id="filter-cells---round-2-remove-clusters-with-low-quality-cells"
@@ -4420,6 +4619,17 @@ Date
 <tbody>
 <tr>
 <td>
+7de2035
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+<tr>
+<td>
 f179b6d
 </td>
 <td>
@@ -4446,8 +4656,82 @@ Michelle Meier
 </div>
 <pre class="r"><code>wrap_plots(run_pca_correlations(seurat = Level_01_seuratObject))</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-33-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-33-1">
+Past versions of unnamed-chunk-33-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-33-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+7de2035
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>run_umap_dim_reduc(seurat = Level_01_seuratObject)</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-34-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-34-1">
+Past versions of unnamed-chunk-34-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-34-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+7de2035
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 </div>
 <div id="cluster-qc-violin-plots-1" class="section level2">
 <h2>Cluster QC violin plots</h2>
@@ -4710,6 +4994,43 @@ celltype signal associated with them.</p>
 <p>Make dotplot function:</p>
 <pre class="r"><code>DotPlot(Level_01_seuratObject, features = dotplot.level.01, group.by = &quot;RNA_snn_res.0.5&quot;) + rotate_x</code></pre>
 <p><img src="figure/qc_lymphatic_regeneration_level_01_further_considerations.Rmd/unnamed-chunk-36-1.png" width="1440" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-unnamed-chunk-36-1">
+Past versions of unnamed-chunk-36-1.png
+</button>
+</p>
+<div id="fig-unnamed-chunk-36-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+7de2035
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-11-27
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <p>The dotplot from above, with per-cluster boxplots of library size and
 exon ratio alongside each cluster row. The boxplots use the same cluster
 order as the dotplot, so each box lines up with its row.</p>

@@ -153,7 +153,7 @@ knitr::kable(damaged_removal_table,
 We subset on `level_01_cell_type` and then strip the object back to raw counts and metadata (`DietSeurat`). This drops the level 01 normalised data, scaled data, reductions and graphs so nothing from level 01 leaks into the level 02 workflow. The level 01 clusters are kept in metadata as `level_01_cluster` and the old `RNA_snn_res.*` columns are removed so they are not confused with the new clustering.
 
 ```{r subset_endothelial}
-level_01_res_col <- "RNA_snn_res.0.4" # selected resolution at level 01
+level_01_res_col <- "RNA_snn_res.0.2" # selected resolution at level 01
 
 Level_02_seuratObject <- subset(Level_01_seuratObject,
                                 subset = level_01_cell_type %in% endothelial_cell_types)

@@ -97,15 +97,15 @@ Edit the paths and parameters in this block only.
 samples <- list(
   transplant = list(
     name           = "transplant",
-    cellranger     = here("data/cellranger/transplant/filtered_feature_bc_matrix"),
-    molecule_info  = here("data/cellranger/transplant/molecule_info.h5"), #for splicing
-    dropet_qc_nuclear_fraction = here("data/droplet_qc/transplant/transplant_nuclear_fractions.csv")
+    cellranger     = here("data/cellranger/transplant_gfp_cherry/filtered_feature_bc_matrix"),
+    molecule_info  = here("data/cellranger/transplant_gfp_cherry/molecule_info.h5"), #for splicing
+    dropet_qc_nuclear_fraction = here("data/droplet_qc/transplant_gfp_cherry/transplant_nuclear_fractions.csv")
   ),
   control = list(
     name           = "control",
-    cellranger     = here("data/cellranger/control/filtered_feature_bc_matrix"),
-    molecule_info  = here("data/cellranger/control/molecule_info.h5"), #for splicing
-    dropet_qc_nuclear_fraction = here("data/droplet_qc/control/control_nuclear_fractions.csv")
+    cellranger     = here("data/cellranger/control_gfp_cherry/filtered_feature_bc_matrix"),
+    molecule_info  = here("data/cellranger/control_gfp_cherry/molecule_info.h5"), #for splicing
+    dropet_qc_nuclear_fraction = here("data/droplet_qc/control_gfp_cherry/control_nuclear_fractions.csv")
   )
 )
 
@@ -1345,9 +1345,9 @@ DotPlot(Level_01_seuratObject, features = top5_genes,group.by = paste0("RNA_snn_
 
 Learnings:
 
-- cluster 4: thrombocytes - low activity (low ribo, low lib size), and expression of *itga2b* - in addition to macrophages in this cluster
+- cluster 4: *oit3* commonly seen in liver cells or fenestrated vasculature. Considering these cells express *cdh5*, its incredibly likely these are fenestrated ECs -> add our usual markers to annotation dotplot: *oit3, ehd3, myo1hb*
 
-- cluster 5: *apoc/apoe/oit3* genes are commonly seen in liver cells or fenestrated vasculature. Considering these cells express *cdh5*, its incredibly likely these are fenestrated ECs -> add our usual markers to annotation dotplot: *oit3, ehd3, myo1hb*
+- cluster 5: thrombocytes - low activity (low ribo, low lib size), and expression of *itga2b* 
 
 - cluster 7: *and1/2* mark (fin) mesenchyme - the exact annotation here is not critical as we are not interested in non-endothelial cell types
 
@@ -1371,11 +1371,12 @@ annotations_celltype_dic <- c(
   "1" = "Fibroblast",
   "2" = "BEC",
   "3" = "Fibroblast",
-  "4" = "Macrophage/Thrombocyte",
-  "5" = "fenestrated EC",
+  "4" = "fenestrated EC",
+  "5" = "Thrombocyte",
   "6" = "cycling EC",
   "7" = "Fibroblast",
-  "8" = "Fibroblast")
+  "8" = "Fibroblast",
+  "9" = "Macrophage")
 
 Level_01_seuratObject <- annotate_clusters(
   Level_01_seuratObject,

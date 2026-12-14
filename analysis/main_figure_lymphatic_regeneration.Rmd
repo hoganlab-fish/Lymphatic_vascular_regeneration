@@ -50,8 +50,7 @@ plot_sizing_seurat <- theme(axis.title = element_text(size = 16),
 celltype_cols <- c("LEC"             = "#41ab5d",
                    "BEC"             = "#bcbddc",
                    "specialised BEC" = "#807dba",
-                   "cycling EC"      = "#fee391",
-                   "fenestrated EC"  = "#cc4c02")
+                   "cycling EC"      = "#fee391")
 
 sample_cols <- c(control = "#dbe2c6", transplant = "#657c95")
 
@@ -249,6 +248,27 @@ umap_egfp_split
 
 save_umap(umap_egfp_split, plot_name = "EGFP_splitgeno", width = 12, height = 5)
 ```
+
+EGFP as a binary: EGFP+ = at least one EGFP count (same definition as the EGFP+ LEC barplot below), EGFP- = no counts. EGFP+ cells are plotted on top so they are not hidden under the EGFP- cells.
+
+```{r umap_egfp_binary, fig.width=6.5, fig.height=5}
+egfp_binary_cols <- c("EGFP-" = expression_colours_EGFP[1], "EGFP+" = expression_colours_EGFP[2])
+
+egfp_counts_all <- LayerData(Level_02_seuratObject, assay = "RNA", layer = "counts")["EGFP", ]
+Level_02_seuratObject$EGFP_status <- factor(ifelse(egfp_counts_all > 0, "EGFP+", "EGFP-"),
+                                            levels = names(egfp_binary_cols))
+table(Level_02_seuratObject$EGFP_status, Level_02_seuratObject$SampleName)
+
+umap_egfp_binary <- DimPlot(Level_02_seuratObject, reduction = "umap", group.by = "EGFP_status",
+                            pt.size = 0.5, shuffle = T) +
+  scale_colour_manual(values = egfp_binary_cols, breaks = names(egfp_binary_cols)) +
+  labs(title = "EGFP") +
+  plot_sizing_seurat
+umap_egfp_binary
+
+save_umap(umap_egfp_binary, plot_name = "EGFP_binary", width = 6.5, height = 5)
+```
+
 # Proportion of -70prox1a:eGFP+ LECs
 
 ```{r lec_egfp_percent, fig.align='center', fig.height=6, fig.width=5}

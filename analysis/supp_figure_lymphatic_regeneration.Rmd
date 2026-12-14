@@ -63,7 +63,8 @@ celltype_cols_level_01 <- c("LEC"                    = "#41ab5d",
                             "BEC"                    = "#bcbddc",
                             "fenestrated EC"         = "#cc4c02",
                             "Fibroblast"             = "#b3b3b3",
-                            "Macrophage/Thrombocyte" = "#4d4d4d")
+                            "Macrophage"             = "#808080",
+                            "Thrombocyte"            = "#4d4d4d")
 
 # level 02: same order, specialised BEC follows BEC
 celltype_cols_level_02 <- c("LEC"             = "#41ab5d",
@@ -75,6 +76,9 @@ celltype_cols_level_02 <- c("LEC"             = "#41ab5d",
 sample_cols <- c(control = "#dbe2c6", transplant = "#657c95")
 
 expression_colours <- c("#d9d9d9", "#40004b")
+
+# transgene feature plots
+expression_colours_mCherry <- c("#d9d9d9", "red")
 
 # volcano plot: background, significant, genes of interest
 volcano_cols <- c(ns = "#d9d9d9", sig = "#969696", highlight = "#238b45") # LEC marker genes, one step darker than the LEC green
@@ -177,6 +181,40 @@ make_dim_umap <- function(seurat,
     scale_colour_manual(values = colours) +
     labs(title = title) +
     plot_sizing_seurat
+}
+```
+
+`make_feature_umap` draws a gene expression UMAP (`FeaturePlot`) with a two-colour scale; `make_feature_split_umap` does the same split by a metadata column, with one shared colour scale and a single legend (as in the main figure).
+
+```{r make_feature_umap}
+make_feature_umap <- function(seurat,
+                              feature,
+                              colours,
+                              title = feature,
+                              reduction = "umap",
+                              point_size = 0.5){
+  FeaturePlot(seurat, reduction = reduction, features = feature,
+              pt.size = point_size, cols = colours) +
+    labs(title = title) +
+    plot_sizing_seurat
+}
+
+make_feature_split_umap <- function(seurat,
+                                    feature,
+                                    colours,
+                                    group,
+                                    reduction = "umap",
+                                    point_size = 0.5){
+  limits <- range(FetchData(seurat, vars = feature)[[1]], na.rm = TRUE)
+
+  p <- FeaturePlot(seurat, reduction = reduction, features = feature,
+                   pt.size = point_size, split.by = group) &
+    scale_colour_gradient(low = colours[1], high = colours[2], limits = limits, name = feature) &
+    plot_sizing_seurat &
+    theme(legend.position = "right")
+
+  # identical legends on every panel are merged into one
+  p + plot_layout(guides = "collect")
 }
 ```
 
@@ -338,7 +376,8 @@ dotplot_genes_level_01 <- list(
   "BEC"                    = c("flt1", "dll4", "kdrl", "cdh5", "cxcr4a", "hey1", "sox17"),
   "fenestrated EC"         = c("oit3", "ehd3"),
   "Fibroblast"             = c("pdgfra", "mmp14a"),
-  "Macrophage/Thrombocyte" = c("mpeg1.1", "mfap4", "itga2b", "gp1bb"),
+  "Macrophage"             = c("mpeg1.1", "mfap4"),
+  "Thrombocyte"            = c("itga2b", "gp1bb"),
   "Erythrocyte"            = c("gata1a", "klf1")
 )
 ```
@@ -407,6 +446,56 @@ dotplot_level_02
 save_plot(dotplot_level_02,
           file_name = sprintf("%s_dotplot_celltype_markers", project_name_level_02),
           width = 8.5, height = 5)
+```
+
+## Annotation dotplot split by sample
+
+Same marker genes and style as the level 02 annotation dotplot, but only for LEC, cycling EC, BEC and specialised BEC, with each cell type split into control and transplant, all in one plot. The fenestrated EC genes are dropped along with the fenestrated ECs. As in the annotation dotplot, average expression is scaled per gene (across the groups shown here). Thin grey lines separate the cell types.
+
+```{r dotplot_level_02_by_sample_data}
+celltypes_by_sample <- c("LEC", "cycling EC", "BEC", "specialised BEC")
+genes_by_sample <- unlist(dotplot_genes_level_02[celltypes_by_sample], use.names = FALSE)
+genes_by_sample <- intersect(genes_by_sample, rownames(Level_02_seuratObject))
+
+by_sample_object <- subset(Level_02_seuratObject, subset = level_02_cell_type %in% celltypes_by_sample)
+
+# one group per cell type x sample: cell types in figure order, control before transplant
+by_sample_levels <- paste(rep(celltypes_by_sample, each = length(sample_cols)),
+                          rep(names(sample_cols), times = length(celltypes_by_sample)))
+by_sample_object$celltype_sample <- factor(paste(by_sample_object$level_02_cell_type,
+                                                 by_sample_object$SampleName),
+                                           levels = by_sample_levels)
+```
+
+```{r dotplot_level_02_by_sample, fig.width=9.5, fig.height=5.5}
+dotplot_level_02_by_sample <- DotPlot(by_sample_object, features = genes_by_sample,
+                                      group.by = "celltype_sample",
+                                      cols = expression_colours, cluster.idents = FALSE) +
+  # separators between cell types (each cell type takes 2 rows)
+  geom_hline(yintercept = seq(length(sample_cols), length(by_sample_levels) - 1, by = length(sample_cols)) + 0.5,
+             colour = "grey70", linewidth = 0.3) +
+  scale_y_discrete(limits = rev(by_sample_levels)) + # first cell type on top
+  RotatedAxis() +
+  rotate_x +
+  labs(x = NULL, y = NULL, title = "Level 02 marker genes by sample") +
+  # legends on the side, stacked: size guide on top, colour bar below
+  guides(size = guide_legend(title = "Percent Expressed", direction = "vertical",
+                             title.position = "top", order = 1),
+         colour = guide_colourbar(title = "Average Expression", direction = "vertical",
+                                  title.position = "top", order = 2)) +
+  plot_sizing_seurat +
+  theme(axis.text.x = element_text(face = "italic"),
+        legend.position = "right",
+        legend.box = "vertical",
+        legend.box.just = "left",
+        legend.justification = "center",
+        legend.spacing.y = unit(0.4, "cm"),
+        legend.title = element_text(size = 14))
+dotplot_level_02_by_sample
+
+save_plot(dotplot_level_02_by_sample,
+          file_name = sprintf("%s_dotplot_celltype_markers_by_sample", project_name_level_02),
+          width = 9.5, height = 5.5)
 ```
 
 ## LEC marker genes by sample
@@ -650,6 +739,133 @@ names(score_violins) <- names(module_scores)
 score_violins
 ```
 
+## mCherry
+
+```{r umap_mcherry, fig.width=6, fig.height=5}
+umap_mcherry <- make_feature_umap(seurat = Level_02_seuratObject,
+                                  feature = "mCherry", colours = expression_colours_mCherry)
+umap_mcherry
+
+save_umap(umap_mcherry, plot_name = "mCherry", name = project_name_level_02, width = 6, height = 5)
+```
+
+Split by sample:
+
+```{r umap_mcherry_split, fig.width=12, fig.height=5}
+umap_mcherry_split <- make_feature_split_umap(seurat = Level_02_seuratObject, group = "SampleName",
+                                              feature = "mCherry", colours = expression_colours_mCherry)
+umap_mcherry_split
+
+save_umap(umap_mcherry_split, plot_name = "mCherry_splitgeno", name = project_name_level_02,
+          width = 12, height = 5)
+```
+
+## EGFP+ cells per cell type
+
+Proportion of -70prox1a:eGFP+ cells (at least one EGFP count, as for LECs in the main figure) in every level 02 cell type, per sample.
+
+```{r celltype_egfp_percent, fig.width=9, fig.height=6}
+egfp_counts_all <- GetAssayData(Level_02_seuratObject, assay = "RNA", layer = "counts")["EGFP", ]
+
+celltype_egfp_summary <- Level_02_seuratObject@meta.data %>%
+  mutate(EGFP_pos = egfp_counts_all[rownames(.)] > 0) %>%
+  group_by(level_02_cell_type, SampleName) %>%
+  summarise(n_cells = n(),
+            n_EGFP_pos = sum(EGFP_pos),
+            percent_EGFP_pos = 100 * n_EGFP_pos / n_cells,
+            .groups = "drop")
+
+celltype_egfp_summary
+
+write.csv(celltype_egfp_summary,
+          file = sprintf("%s/%s_egfp_pos_percent_per_celltype.csv", results_path, project_name_level_02),
+          row.names = FALSE)
+
+barplot_egfp_celltype <- ggplot(celltype_egfp_summary,
+                                aes(x = level_02_cell_type, y = percent_EGFP_pos, fill = SampleName)) +
+  geom_col(width = 0.7, position = position_dodge(width = 0.8)) +
+  geom_text(aes(label = sprintf("%.1f%%\n(%d/%d)", percent_EGFP_pos, n_EGFP_pos, n_cells)),
+            position = position_dodge(width = 0.8), vjust = -0.3, size = 3.5) +
+  scale_fill_manual(values = sample_cols) +
+  scale_y_continuous(limits = c(0, 115), breaks = seq(0, 100, 25), expand = c(0, 0)) +
+  labs(x = NULL, y = "% of cells EGFP+", title = "EGFP+ cells per cell type") +
+  plot_sizing +
+  rotate_x
+
+barplot_egfp_celltype
+
+save_plot(barplot_egfp_celltype,
+          file_name = sprintf("%s_barplot_egfp_pos_celltypes", project_name_level_02),
+          width = 9, height = 6)
+```
+
+## Transgene expression per cell type and sample
+
+Log-normalised EGFP (-70prox1a:eGFP) and mCherry (lyve1b:mCherry) expression per level 02 cell type, split by sample: violin + boxplot (`outlier.shape = NA`) + jittered cells. The x-axis labels give the number of cells per sample. One PDF per transgene.
+
+```{r transgene_violin_data}
+transgenes <- c("EGFP", "mCherry")
+stopifnot(all(transgenes %in% rownames(Level_02_seuratObject)))
+
+transgene_df <- FetchData(Level_02_seuratObject,
+                          vars = c(transgenes, "level_02_cell_type", "SampleName"),
+                          layer = "data") %>%
+  pivot_longer(all_of(transgenes), names_to = "transgene", values_to = "expression") %>%
+  mutate(cell_type = level_02_cell_type)
+
+# cells with at least one count, per transgene, cell type and sample
+transgene_df %>%
+  group_by(transgene, cell_type, SampleName) %>%
+  summarise(n_cells = n(),
+            n_pos = sum(expression > 0),
+            percent_pos = round(100 * n_pos / n_cells, 1),
+            .groups = "drop") %>%
+  knitr::kable(caption = "Transgene-positive cells per cell type and sample")
+```
+
+```{r make_transgene_violin}
+make_transgene_violin <- function(df,
+                                  gene,
+                                  dodge = 0.8,
+                                  point_size = 0.3){
+  df <- filter(df, transgene == gene)
+
+  # x-axis labels with group sizes
+  n_labels <- df %>%
+    count(cell_type, SampleName) %>%
+    pivot_wider(names_from = SampleName, values_from = n, values_fill = 0) %>%
+    mutate(label = sprintf("%s\nctrl=%d, tx=%d", cell_type, control, transplant))
+  n_labels <- setNames(n_labels$label, n_labels$cell_type)
+
+  ggplot(df, aes(x = cell_type, y = expression, fill = SampleName)) +
+    geom_violin(scale = "width", trim = TRUE, linewidth = 0.3, position = position_dodge(width = dodge)) +
+    geom_point(aes(group = SampleName), size = point_size, alpha = 0.3, colour = "black",
+               position = position_jitterdodge(jitter.width = 0.15, dodge.width = dodge, seed = 1997)) +
+    geom_boxplot(aes(group = interaction(SampleName, cell_type)),
+                 width = 0.15, outlier.shape = NA, fill = "white", alpha = 0.8,
+                 position = position_dodge(width = dodge)) +
+    scale_x_discrete(labels = n_labels) +
+    scale_y_continuous(expand = expansion(mult = c(0.02, 0.05))) +
+    scale_fill_manual(values = sample_cols) +
+    labs(x = NULL, y = "Log-normalised expression", title = gene) +
+    plot_sizing +
+    rotate_x +
+    theme(plot.title = element_text(face = "italic"))
+}
+```
+
+```{r transgene_violins, fig.width=9, fig.height=6}
+transgene_violins <- lapply(transgenes, function(g){
+  p <- make_transgene_violin(transgene_df, gene = g)
+  save_plot(p, file_name = sprintf("%s_violin_%s_celltype_by_sample", project_name_level_02, g),
+            width = 9, height = 6)
+  p
+})
+names(transgene_violins) <- transgenes
+
+transgene_violins
+```
+
 ## LEC volcano plot
 
 ```{r lec_volcano_data}
@@ -716,8 +932,32 @@ Level 01 and level 02 panels (full versions), for checking only (not exported).
   (bar_level_01_sample_per_celltype + dotplot_level_01)
 ```
 
-```{r overview_level_02, fig.width=22, fig.height=13}
-(bar_level_02_sample_per_celltype + dotplot_level_02 + lec_marker_dotplot +
-   plot_layout(widths = c(1, 1.3, 1, 2))) /
-  (wrap_plots(score_violins, nrow = 1) + lec_volcano + plot_layout(widths = c(1, 1, 1, 1)))
+```{r overview_level_02, fig.width=30, fig.height=28}
+overview_design_level_02 <- "
+ABCD
+EFGH
+IJJK
+LMXX
+"
+
+overview_panels_level_02 <- list(A = bar_level_02_sample_per_celltype,
+                                 B = dotplot_level_02,
+                                 C = dotplot_level_02_by_sample,
+                                 D = lec_marker_dotplot,
+                                 E = score_violins[[1]],
+                                 F = score_violins[[2]],
+                                 G = score_violins[[3]],
+                                 H = lec_volcano,
+                                 I = umap_mcherry,
+                                 J = umap_mcherry_split,
+                                 K = barplot_egfp_celltype,
+                                 L = transgene_violins[["EGFP"]],
+                                 M = transgene_violins[["mCherry"]])
+
+# wrap every panel so patchwork does not align axes and legends across panels
+# (that is what stretched the axis titles and pushed legends away from their plots)
+overview_panels_level_02 <- lapply(overview_panels_level_02, function(p) wrap_elements(full = p))
+
+wrap_plots(overview_panels_level_02,
+           design = overview_design_level_02)
 ```

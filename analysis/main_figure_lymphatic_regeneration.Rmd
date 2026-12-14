@@ -57,6 +57,8 @@ sample_cols <- c(control = "#dbe2c6", transplant = "#657c95")
 
 # diverging developmental / transition score gradient
 transition_cols <- c(low = "#406880", mid = "#F0FFFF", high = "#006400")
+expression_colours_EGFP <- c("#d9d9d9", "green")
+
 ```
 
 ## Paths
@@ -92,17 +94,19 @@ table(Level_02_seuratObject$SampleName, useNA = "ifany")
 ```{r save_umap}
 save_umap <- function(plot,
                       plot_name,
-                      width = 6,
-                      height = 5,
+                      width,
+                      height,
                       save_dir = results_path,
                       name = project_name){
-  plot_stripped <- plot + NoAxes() + NoLegend() + labs(title = NULL)
+  # axis.title.y.right: split FeaturePlots label the last panel with the feature name on the right
+  plot_stripped <- plot & NoAxes() & NoLegend() & labs(title = NULL) &
+    theme(axis.title.y.right = element_blank())
 
   file_full <- sprintf("%s/%s_umap_%s.pdf", save_dir, name, plot_name)
   file_stripped <- sprintf("%s/%s_umap_%s_stripped.pdf", save_dir, name, plot_name)
 
   ggsave(filename = file_full, plot = plot, width = width, height = height, device = "pdf")
-  ggsave(filename = file_stripped, plot = plot_stripped, width = height, height = height, device = "pdf")
+  ggsave(filename = file_stripped, plot = plot_stripped, width = width, height = height, device = "pdf")
 
   basename(c(file_full, file_stripped))
 }
@@ -122,6 +126,42 @@ make_dim_umap <- function(seurat,
     scale_colour_manual(values = colours) +
     labs(title = title) +
     plot_sizing_seurat
+}
+```
+
+```{r make_feature_umap}
+make_feature_umap <- function(seurat,
+                          feature,
+                          colours,
+                          title = feature,
+                          reduction = "umap",
+                          point_size = 0.5,
+                          seed = 1997){
+  FeaturePlot(seurat, reduction = reduction, features = feature,
+              pt.size = point_size, cols = colours) +
+    labs(title = title) +
+    plot_sizing_seurat
+}
+```
+
+
+```{r make_feature_split_umap}
+make_feature_split_umap <- function(seurat,
+                                    feature,
+                                    colours,
+                                    group,
+                                    reduction = "umap",
+                                    point_size = 0.5){
+  limits <- range(FetchData(seurat, vars = feature)[[1]], na.rm = TRUE)
+
+  p <- FeaturePlot(seurat, reduction = reduction, features = feature,
+                   pt.size = point_size, split.by = group) &
+    scale_colour_gradient(low = colours[1], high = colours[2], limits = limits, name = feature) &
+    plot_sizing_seurat &
+    theme(legend.position = "right")
+
+  # identical legends on every panel are merged into one
+  p + plot_layout(guides = "collect")
 }
 ```
 
@@ -188,6 +228,60 @@ umap_lec_vec <- make_transition_umap(seurat = Level_02_seuratObject,
 umap_lec_vec
 
 save_umap(umap_lec_vec, plot_name = "LEC_VEC_score", width = 6, height = 5)
+```
+
+## EGFP
+
+```{r umap_egfp, fig.width=6, fig.height=5}
+umap_egfp <- make_feature_umap(seurat = Level_02_seuratObject,
+                                     feature = "EGFP", colours = expression_colours_EGFP)
+umap_egfp
+
+save_umap(umap_egfp, plot_name = "EGFP", width = 6, height = 5)
+```
+
+And split by genotype 
+
+```{r umap_egfp_split, fig.width=12, fig.height=5}
+umap_egfp_split <- make_feature_split_umap(seurat = Level_02_seuratObject, group = "SampleName",
+                                     feature = "EGFP", colours = expression_colours_EGFP)
+umap_egfp_split
+
+save_umap(umap_egfp_split, plot_name = "EGFP_splitgeno", width = 12, height = 5)
+```
+# Proportion of -70prox1a:eGFP+ LECs
+
+```{r lec_egfp_percent, fig.align='center', fig.height=6, fig.width=5}
+lec_meta <- Level_02_seuratObject@meta.data %>%
+  filter(level_02_cell_type == "LEC") %>%
+  mutate(SampleName = factor(SampleName, levels = c("control", "transplant")))
+
+egfp_counts <- GetAssayData(Level_02_seuratObject, assay = "RNA", layer = "counts")["EGFP", rownames(lec_meta)]
+
+lec_egfp_summary <- lec_meta %>%
+  mutate(EGFP_pos = egfp_counts > 0) %>%
+  group_by(SampleName) %>%
+  summarise(n_LEC = n(),
+            n_EGFP_pos = sum(EGFP_pos),
+            percent_EGFP_pos = 100 * n_EGFP_pos / n_LEC,
+            .groups = "drop")
+
+lec_egfp_summary
+
+barplot_egfp <- ggplot(lec_egfp_summary, aes(x = SampleName, y = percent_EGFP_pos, fill = SampleName)) +
+  geom_col(width = 0.6) +
+  geom_text(aes(label = sprintf("%.1f%%\n(%d/%d)", percent_EGFP_pos, n_EGFP_pos, n_LEC)),
+            vjust = -0.3, size = 5) +
+  scale_fill_manual(values = sample_cols) +
+  scale_y_continuous(limits = c(0, 110), expand = c(0, 0)) +
+  labs(x = "Sample", y = "% of LECs EGFP+", title = "EGFP+ LECs") +
+  plot_sizing + theme(legend.position = "none")
+
+barplot_egfp
+
+ggsave(filename = sprintf("%s/%s_barplot_egfp_pos_LECs.pdf",
+                            results_path, project_name),
+         plot = barplot_egfp, width = 6, height = 6.5, device = "pdf")
 ```
 
 # Scatterplots: transplant vs control
@@ -358,6 +452,17 @@ ggsave(filename = sprintf("%s/%s_scatter_LEC_genes_LECs_transplantVSctrl.pdf", r
 
 All main figure panels together (full versions), for checking only (not exported).
 
-```{r overview, fig.width=20, fig.height=5}
-umap_celltype + umap_sample + umap_lec_vec + expressed_scatter_10 + plot_layout(ncol = 4) 
+```{r overview, fig.width=24, fig.height=12}
+overview_design <- "
+ABCX
+EEFG
+"
+
+wrap_plots(A = umap_celltype,
+           B = umap_sample,
+           C = umap_lec_vec,
+           E = umap_egfp_split,
+           F = barplot_egfp,
+           G = expressed_scatter_10,
+           design = overview_design)
 ```

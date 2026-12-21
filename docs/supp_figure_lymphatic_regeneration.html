@@ -557,13 +557,13 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong319e4e3">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongc18c8ed">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> 319e4e3
+aria-hidden="true"></span> <strong>Repository version:</strong> c18c8ed
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrong319e4e3"
+<div id="strongRepositoryversionstrongc18c8ed"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -572,7 +572,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version 319e4e3.
+The results in this page were generated with repository version c18c8ed.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -602,14 +602,65 @@ Ignored files:
     Ignored:    data/checking_transplants_output.csv
     Ignored:    data/droplet_qc/
     Ignored:    data/genesets/
-    Ignored:    output/analysis/
+    Ignored:    output/.DS_Store
+    Ignored:    output/analysis/.DS_Store
+    Ignored:    output/analysis/level_02/.DS_Store
+    Ignored:    output/analysis/level_02/keep_fenEC/
     Ignored:    output/data/
-    Ignored:    output/figures/
+    Ignored:    output/figures/.DS_Store
+    Ignored:    output/figures/main_figure/.DS_Store
+    Ignored:    output/figures/main_figure_keep_fenEC/
+    Ignored:    output/figures/supp_figure/.DS_Store
+    Ignored:    output/figures/supp_figure_keep_fenEC/
     Ignored:    renv/
 
 Unstaged changes:
+    Modified:   .gitignore
     Modified:   README.md
-    Modified:   analysis/main_figure_lymphatic_regeneration.Rmd
+    Modified:   output/figures/main_figure/lymphatic_regeneration_level_02_barplot_egfp_pos_LECs.pdf
+    Modified:   output/figures/main_figure/lymphatic_regeneration_level_02_scatter_LEC_genes_LECs_transplantVSctrl.pdf
+    Modified:   output/figures/main_figure/lymphatic_regeneration_level_02_scatter_expressed_genes_LECs_minpct0.10_transplantVSctrl.pdf
+    Modified:   output/figures/main_figure/lymphatic_regeneration_level_02_umap_EGFP.pdf
+    Modified:   output/figures/main_figure/lymphatic_regeneration_level_02_umap_EGFP_binary.pdf
+    Modified:   output/figures/main_figure/lymphatic_regeneration_level_02_umap_EGFP_binary_stripped.pdf
+    Modified:   output/figures/main_figure/lymphatic_regeneration_level_02_umap_EGFP_splitgeno.pdf
+    Modified:   output/figures/main_figure/lymphatic_regeneration_level_02_umap_EGFP_splitgeno_stripped.pdf
+    Modified:   output/figures/main_figure/lymphatic_regeneration_level_02_umap_EGFP_stripped.pdf
+    Deleted:    output/figures/main_figure/lymphatic_regeneration_level_02_umap_LEC_VEC_score.pdf
+    Deleted:    output/figures/main_figure/lymphatic_regeneration_level_02_umap_LEC_VEC_score_stripped.pdf
+    Modified:   output/figures/main_figure/lymphatic_regeneration_level_02_umap_SampleName.pdf
+    Modified:   output/figures/main_figure/lymphatic_regeneration_level_02_umap_SampleName_stripped.pdf
+    Modified:   output/figures/main_figure/lymphatic_regeneration_level_02_umap_celltype.pdf
+    Modified:   output/figures/main_figure/lymphatic_regeneration_level_02_umap_celltype_stripped.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_01_barplot_sample_per_celltype.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_01_dotplot_celltype_markers.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_01_umap_SampleName.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_01_umap_SampleName_stripped.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_01_umap_celltype.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_01_umap_celltype_stripped.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_01_umap_clusters.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_01_umap_clusters_stripped.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_barplot_egfp_pos_celltypes.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_barplot_sample_per_celltype.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_dotplot_LEC_markers_LECs_by_sample_notscaled.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_dotplot_celltype_markers.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_dotplot_celltype_markers_by_sample.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_egfp_pos_percent_per_celltype.csv
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_module_score_stats_kruskal_celltypes.csv
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_module_score_stats_transplantVSctrl.csv
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_module_score_stats_transplantVSctrl_allcelltypes.csv
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_umap_LEC_VEC_score.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_umap_LEC_VEC_score_stripped.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_umap_mCherry.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_umap_mCherry_splitgeno.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_umap_mCherry_splitgeno_stripped.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_umap_mCherry_stripped.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_violin_EGFP_celltype_by_sample.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_violin_EMBO_LEC_score_transplantVSctrl.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_violin_EMBO_transient_score_transplantVSctrl.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_violin_mCherry_celltype_by_sample.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_violin_mapk_transplantVSctrl.pdf
+    Deleted:    output/figures/supp_figure/lymphatic_regeneration_level_02_volcano_LEC_wilcox_transplantVSctrl.pdf
 
 </code></pre>
 <p>
@@ -655,6 +706,40 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+c18c8ed
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-21
+</td>
+<td>
+wflow_publish(c("analysis/main_figure_lymphatic_regeneration.Rmd",
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+4299c24
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-21
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -2758,6 +2843,43 @@ Michelle Meier
                                      title = &quot;LEC-VEC score&quot;)
 umap_lec_vec</code></pre>
 <p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/umap_lec_vec_score-1.png" width="576" style="display: block; margin: auto;" /></p>
+<p>
+<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-umap_lec_vec_score-1">
+Past versions of umap_lec_vec_score-1.png
+</button>
+</p>
+<div id="fig-umap_lec_vec_score-1" class="collapse">
+<div class="table-responsive">
+<table class="table table-condensed table-hover">
+<thead>
+<tr>
+<th>
+Version
+</th>
+<th>
+Author
+</th>
+<th>
+Date
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+4299c24
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-21
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
 <pre class="r"><code>save_umap(umap_lec_vec, plot_name = &quot;LEC_VEC_score&quot;, name = project_name_level_02,
           width = 6, height = 5)</code></pre>
 <pre><code>[1] &quot;lymphatic_regeneration_level_02_umap_LEC_VEC_score.pdf&quot;         
@@ -3392,173 +3514,6 @@ Michelle Meier
           file_name = sprintf(&quot;%s_volcano_LEC_wilcox_transplantVSctrl&quot;, project_name_level_02),
           width = 7, height = 6.5)</code></pre>
 <pre><code>[1] &quot;lymphatic_regeneration_level_02_volcano_LEC_wilcox_transplantVSctrl.pdf&quot;</code></pre>
-</div>
-</div>
-<div id="overview" class="section level1">
-<h1>Overview</h1>
-<p>Level 01 and level 02 panels (full versions), for checking only (not
-exported).</p>
-<pre class="r"><code>(umap_level_01_celltype + umap_level_01_sample + umap_level_01_clusters) /
-  (bar_level_01_sample_per_celltype + dotplot_level_01)</code></pre>
-<p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/overview_level_01-1.png" width="1920" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-overview_level_01-1">
-Past versions of overview_level_01-1.png
-</button>
-</p>
-<div id="fig-overview_level_01-1" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-7ceb34f
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-12-14
-</td>
-</tr>
-<tr>
-<td>
-e258f37
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-12-14
-</td>
-</tr>
-<tr>
-<td>
-3b6447e
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-11-30
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-<pre class="r"><code>overview_design_level_02 &lt;- &quot;
-ABCD
-EFGH
-IJJK
-LMNX
-&quot;
-
-overview_panels_level_02 &lt;- list(A = bar_level_02_sample_per_celltype,
-                                 B = dotplot_level_02,
-                                 C = dotplot_level_02_by_sample,
-                                 D = lec_marker_dotplot,
-                                 E = score_violins[[1]],
-                                 F = score_violins[[2]],
-                                 G = score_violins[[3]],
-                                 H = lec_volcano,
-                                 I = umap_mcherry,
-                                 J = umap_mcherry_split,
-                                 K = barplot_egfp_celltype,
-                                 L = transgene_violins[[&quot;EGFP&quot;]],
-                                 M = transgene_violins[[&quot;mCherry&quot;]],
-                                 N = umap_lec_vec)
-
-# wrap every panel so patchwork does not align axes and legends across panels
-# (that is what stretched the axis titles and pushed legends away from their plots)
-overview_panels_level_02 &lt;- lapply(overview_panels_level_02, function(p) wrap_elements(full = p))
-
-wrap_plots(overview_panels_level_02,
-           design = overview_design_level_02)</code></pre>
-<p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/overview_level_02-1.png" width="2880" style="display: block; margin: auto;" /></p>
-<p>
-<button type="button" class="btn btn-default btn-xs btn-workflowr btn-workflowr-fig" data-toggle="collapse" data-target="#fig-overview_level_02-1">
-Past versions of overview_level_02-1.png
-</button>
-</p>
-<div id="fig-overview_level_02-1" class="collapse">
-<div class="table-responsive">
-<table class="table table-condensed table-hover">
-<thead>
-<tr>
-<th>
-Version
-</th>
-<th>
-Author
-</th>
-<th>
-Date
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-7ceb34f
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-12-14
-</td>
-</tr>
-<tr>
-<td>
-e258f37
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-12-14
-</td>
-</tr>
-<tr>
-<td>
-a2d7e8f
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-11-30
-</td>
-</tr>
-<tr>
-<td>
-3b6447e
-</td>
-<td>
-Michelle Meier
-</td>
-<td>
-2026-11-30
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
 <br>
 <p>
 <button type="button" class="btn btn-default btn-workflowr btn-workflowr-sessioninfo" data-toggle="collapse" data-target="#workflowr-sessioninfo" style="display: block;">
@@ -3629,6 +3584,7 @@ loaded via a namespace (and not attached):
 [100] digest_0.6.37       progressr_1.1.0     ggrepel_0.9.8      
 [103] farver_2.1.2        htmltools_0.5.8.1   lifecycle_1.0.5    
 [106] httr_1.4.7          bit64_4.8.6         MASS_7.3-65        </code></pre>
+</div>
 </div>
 </div>
 </div>

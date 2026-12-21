@@ -16,3 +16,7 @@ analysis/untracked_*
 docs/untracked_*
 output/
 code/copy_figure_outputs.R
+
+# Exploratory "untracked" / keep_fenEC figure variants (kept locally, not published)
+docs/figure/untracked_*/
+docs/figure/*keep_fenEC*/

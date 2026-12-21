@@ -79,6 +79,9 @@ expression_colours <- c("#d9d9d9", "#40004b")
 # transgene feature plots
 expression_colours_mCherry <- c("#d9d9d9", "red")
 
+# diverging developmental / transition score gradient (LEC-VEC score UMAP)
+transition_cols <- c(low = "#406880", mid = "#F0FFFF", high = "#006400")
+
 # volcano plot: background, significant, genes of interest
 volcano_cols <- c(ns = "#d9d9d9", sig = "#969696", highlight = "#238b45") # LEC marker genes, one step darker than the LEC green
 ```
@@ -214,6 +217,33 @@ make_feature_split_umap <- function(seurat,
 
   # identical legends on every panel are merged into one
   p + plot_layout(guides = "collect")
+}
+```
+
+`make_transition_umap` draws a continuous score with a diverging scale over the full range of the score (no quantile clipping). As in the level 02 analysis, the midpoint is the middle of the range, and cells are plotted in order of distance from the midpoint, so the most LEC-like and VEC-like cells are on top.
+
+```{r make_transition_umap}
+make_transition_umap <- function(seurat,
+                                 feature,
+                                 colours = transition_cols,
+                                 title = feature,
+                                 reduction = "umap",
+                                 point_size = 0.5){
+  md <- FetchData(seurat, vars = feature) %>%
+    cbind(Embeddings(seurat[[reduction]])[, 1:2])
+  colnames(md) <- c("score", "dim_1", "dim_2")
+
+  midpoint <- mean(range(md$score, na.rm = TRUE))
+
+  md <- md %>% arrange(abs(score - midpoint))
+
+  ggplot(md, aes(x = dim_1, y = dim_2, colour = score)) +
+    geom_point(size = point_size) +
+    scale_colour_gradient2(low = colours[["low"]], mid = colours[["mid"]], high = colours[["high"]],
+                           midpoint = midpoint, name = NULL) +
+    labs(x = paste0(reduction, "_1"), y = paste0(reduction, "_2"), title = title) +
+    theme_classic() +
+    plot_sizing_seurat
 }
 ```
 
@@ -648,8 +678,18 @@ score_stats <- bind_rows(lapply(score_stat_list, `[[`, "pairwise"), .id = "score
   left_join(score_medians, by = c("score", "cell_type")) %>%
   mutate(median_diff = median_transplant - median_control)
 
+# compare_means does not return the test statistic or degrees of freedom: get them from kruskal.test
+score_global_kw <- score_df %>%
+  group_by(score) %>%
+  summarise(kw = list(kruskal.test(value ~ SampleName)), .groups = "drop") %>%
+  mutate(score = as.character(score),
+         chi_squared = map_dbl(kw, ~ unname(.x$statistic)),
+         df = map_dbl(kw, ~ unname(.x$parameter))) %>%
+  dplyr::select(-kw)
+
 score_global <- bind_rows(lapply(score_stat_list, `[[`, "global"), .id = "score") %>%
   left_join(score_medians_global, by = "score") %>%
+  left_join(score_global_kw, by = "score") %>%
   mutate(median_diff = median_transplant - median_control,
          label = paste0("All cell types, transplant vs control: Kruskal-Wallis p = ", p.format))
 
@@ -668,7 +708,7 @@ write.csv(score_stats_table,
 score_global_table <- score_global %>%
   mutate(score_name = module_scores[score]) %>%
   dplyr::select(score_name, score, n_control, n_transplant,
-                median_control, median_transplant, median_diff, method, p, p.format, p.signif)
+                median_control, median_transplant, median_diff, method, chi_squared, df, p, p.format, p.signif)
 
 score_global_table %>%
   knitr::kable(digits = 4, caption = "Module scores: Kruskal-Wallis transplant vs control, all cell types pooled")
@@ -735,6 +775,20 @@ score_violins <- lapply(names(module_scores), function(sc){
 names(score_violins) <- names(module_scores)
 
 score_violins
+```
+
+### LEC-VEC score UMAP
+
+Positive = more LEC-like, negative = more VEC-like.
+
+```{r umap_lec_vec_score, fig.width=6, fig.height=5}
+umap_lec_vec <- make_transition_umap(seurat = Level_02_seuratObject,
+                                     feature = "EMBO_transient_score",
+                                     title = "LEC-VEC score")
+umap_lec_vec
+
+save_umap(umap_lec_vec, plot_name = "LEC_VEC_score", name = project_name_level_02,
+          width = 6, height = 5)
 ```
 
 ## mCherry
@@ -935,7 +989,7 @@ overview_design_level_02 <- "
 ABCD
 EFGH
 IJJK
-LMXX
+LMNX
 "
 
 overview_panels_level_02 <- list(A = bar_level_02_sample_per_celltype,
@@ -950,7 +1004,8 @@ overview_panels_level_02 <- list(A = bar_level_02_sample_per_celltype,
                                  J = umap_mcherry_split,
                                  K = barplot_egfp_celltype,
                                  L = transgene_violins[["EGFP"]],
-                                 M = transgene_violins[["mCherry"]])
+                                 M = transgene_violins[["mCherry"]],
+                                 N = umap_lec_vec)
 
 # wrap every panel so patchwork does not align axes and legends across panels
 # (that is what stretched the axis titles and pushed legends away from their plots)

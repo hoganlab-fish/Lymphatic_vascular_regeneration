@@ -1,0 +1,9 @@
+"level_02_cell_type","SampleName","n_cells","n_EGFP_pos","percent_EGFP_pos"
+"LEC","control",247,225,91.0931174089069
+"LEC","transplant",329,305,92.7051671732523
+"cycling EC","control",57,48,84.2105263157895
+"cycling EC","transplant",34,22,64.7058823529412
+"BEC","control",31,14,45.1612903225806
+"BEC","transplant",84,9,10.7142857142857
+"specialised BEC","control",61,36,59.016393442623
+"specialised BEC","transplant",43,25,58.1395348837209

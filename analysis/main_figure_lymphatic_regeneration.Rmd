@@ -54,8 +54,6 @@ celltype_cols <- c("LEC"             = "#41ab5d",
 
 sample_cols <- c(control = "#dbe2c6", transplant = "#657c95")
 
-# diverging developmental / transition score gradient
-transition_cols <- c(low = "#406880", mid = "#F0FFFF", high = "#006400")
 expression_colours_EGFP <- c("#d9d9d9", "green")
 
 ```
@@ -164,32 +162,6 @@ make_feature_split_umap <- function(seurat,
 }
 ```
 
-
-```{r make_transition_umap}
-make_transition_umap <- function(seurat,
-                                 feature,
-                                 colours = transition_cols,
-                                 title = feature,
-                                 reduction = "umap",
-                                 point_size = 0.5){
-  md <- FetchData(seurat, vars = feature) %>%
-    cbind(Embeddings(seurat[[reduction]])[, 1:2])
-  colnames(md) <- c("score", "dim_1", "dim_2")
-
-  midpoint <- mean(range(md$score, na.rm = TRUE))
-
-  md <- md %>% arrange(abs(score - midpoint))
-
-  ggplot(md, aes(x = dim_1, y = dim_2, colour = score)) +
-    geom_point(size = point_size) +
-    scale_colour_gradient2(low = colours[["low"]], mid = colours[["mid"]], high = colours[["high"]],
-                           midpoint = midpoint, name = NULL) +
-    labs(x = paste0(reduction, "_1"), y = paste0(reduction, "_2"), title = title) +
-    theme_classic() +
-    plot_sizing_seurat
-}
-```
-
 # UMAPs
 
 ## Cell type
@@ -214,19 +186,6 @@ umap_sample <- make_dim_umap(seurat = Level_02_seuratObject,
 umap_sample
 
 save_umap(umap_sample, plot_name = "SampleName", width = 6.5, height = 5)
-```
-
-## LEC-VEC score
-
-Positive = more LEC-like, negative = more VEC-like.
-
-```{r umap_lec_vec_score, fig.width=6, fig.height=5}
-umap_lec_vec <- make_transition_umap(seurat = Level_02_seuratObject,
-                                     feature = "EMBO_transient_score",
-                                     title = "LEC-VEC score")
-umap_lec_vec
-
-save_umap(umap_lec_vec, plot_name = "LEC_VEC_score", width = 6, height = 5)
 ```
 
 ## EGFP
@@ -474,13 +433,12 @@ All main figure panels together (full versions), for checking only (not exported
 
 ```{r overview, fig.width=24, fig.height=12}
 overview_design <- "
-ABCX
+ABXX
 EEFG
 "
 
 wrap_plots(A = umap_celltype,
            B = umap_sample,
-           C = umap_lec_vec,
            E = umap_egfp_split,
            F = barplot_egfp,
            G = expressed_scatter_10,

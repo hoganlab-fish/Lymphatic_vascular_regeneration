@@ -975,42 +975,4 @@ save_plot(lec_volcano,
           width = 7, height = 6.5)
 ```
 
-# Overview
 
-Level 01 and level 02 panels (full versions), for checking only (not exported).
-
-```{r overview_level_01, fig.width=20, fig.height=11}
-(umap_level_01_celltype + umap_level_01_sample + umap_level_01_clusters) /
-  (bar_level_01_sample_per_celltype + dotplot_level_01)
-```
-
-```{r overview_level_02, fig.width=30, fig.height=28}
-overview_design_level_02 <- "
-ABCD
-EFGH
-IJJK
-LMNX
-"
-
-overview_panels_level_02 <- list(A = bar_level_02_sample_per_celltype,
-                                 B = dotplot_level_02,
-                                 C = dotplot_level_02_by_sample,
-                                 D = lec_marker_dotplot,
-                                 E = score_violins[[1]],
-                                 F = score_violins[[2]],
-                                 G = score_violins[[3]],
-                                 H = lec_volcano,
-                                 I = umap_mcherry,
-                                 J = umap_mcherry_split,
-                                 K = barplot_egfp_celltype,
-                                 L = transgene_violins[["EGFP"]],
-                                 M = transgene_violins[["mCherry"]],
-                                 N = umap_lec_vec)
-
-# wrap every panel so patchwork does not align axes and legends across panels
-# (that is what stretched the axis titles and pushed legends away from their plots)
-overview_panels_level_02 <- lapply(overview_panels_level_02, function(p) wrap_elements(full = p))
-
-wrap_plots(overview_panels_level_02,
-           design = overview_design_level_02)
-```

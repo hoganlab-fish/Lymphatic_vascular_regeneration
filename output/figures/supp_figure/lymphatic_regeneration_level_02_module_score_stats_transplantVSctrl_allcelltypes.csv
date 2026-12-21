@@ -1,0 +1,4 @@
+"score_name","score","n_control","n_transplant","median_control","median_transplant","median_diff","method","chi_squared","df","p","p.format","p.signif"
+"LEC score","EMBO_LEC_score",396,490,0.354370879583653,0.483064065907672,0.12869318632402,"Kruskal-Wallis",8.61051225040592,1,0.00334228288698196,"0.0033","**"
+"MAPK score","mapk",396,490,0.0445491135935892,0.0485218807274544,0.00397276713386518,"Kruskal-Wallis",4.61404127091009,1,0.0317112171804537,"0.032","*"
+"LEC-VEC score","EMBO_transient_score",396,490,0.240867279232667,0.366677677399154,0.125810398166487,"Kruskal-Wallis",1.30056711420866,1,0.254109659660667,"0.25","ns"

@@ -397,7 +397,7 @@ div.tocify {
 
 <h1 class="title toc-ignore">Make panels for supplementary figure</h1>
 <h4 class="author">Michelle Meier</h4>
-<h4 class="date">14. December 2026</h4>
+<h4 class="date">21. December 2026</h4>
 
 </div>
 
@@ -426,7 +426,7 @@ class="glyphicon glyphicon-ok text-success" aria-hidden="true"></span>
 <div class="tab-content">
 <div id="summary" class="tab-pane fade in active">
 <p>
-<strong>Last updated:</strong> 2026-12-14
+<strong>Last updated:</strong> 2026-12-21
 </p>
 <p>
 <strong>Checks:</strong> <span
@@ -557,13 +557,13 @@ project makes it easier to run your code on other machines.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrongae0224f">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong319e4e3">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> ae0224f
+aria-hidden="true"></span> <strong>Repository version:</strong> 319e4e3
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrongae0224f"
+<div id="strongRepositoryversionstrong319e4e3"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -572,7 +572,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version ae0224f.
+The results in this page were generated with repository version 319e4e3.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -596,8 +596,10 @@ Ignored files:
     Ignored:    analysis/untracked_pre_processing_lymphatic_regeneration_level_02_keep_fenEC.Rmd
     Ignored:    analysis/untracked_supp_figure_lymphatic_regeneration_keep_fenEC.Rmd
     Ignored:    code/copy_figure_outputs.R
+    Ignored:    data/.DS_Store
     Ignored:    data/cellbender/
     Ignored:    data/cellranger/
+    Ignored:    data/checking_transplants_output.csv
     Ignored:    data/droplet_qc/
     Ignored:    data/genesets/
     Ignored:    output/analysis/
@@ -606,7 +608,8 @@ Ignored files:
     Ignored:    renv/
 
 Unstaged changes:
-    Modified:   .gitignore
+    Modified:   README.md
+    Modified:   analysis/main_figure_lymphatic_regeneration.Rmd
 
 </code></pre>
 <p>
@@ -652,6 +655,40 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+319e4e3
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-21
+</td>
+<td>
+wflow_publish("analysis/supp_figure_lymphatic_regeneration.Rmd")
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -845,6 +882,9 @@ expression_colours &lt;- c(&quot;#d9d9d9&quot;, &quot;#40004b&quot;)
 # transgene feature plots
 expression_colours_mCherry &lt;- c(&quot;#d9d9d9&quot;, &quot;red&quot;)
 
+# diverging developmental / transition score gradient (LEC-VEC score UMAP)
+transition_cols &lt;- c(low = &quot;#406880&quot;, mid = &quot;#F0FFFF&quot;, high = &quot;#006400&quot;)
+
 # volcano plot: background, significant, genes of interest
 volcano_cols &lt;- c(ns = &quot;#d9d9d9&quot;, sig = &quot;#969696&quot;, highlight = &quot;#238b45&quot;) # LEC marker genes, one step darker than the LEC green</code></pre>
 </div>
@@ -971,6 +1011,33 @@ make_feature_split_umap &lt;- function(seurat,
 
   # identical legends on every panel are merged into one
   p + plot_layout(guides = &quot;collect&quot;)
+}</code></pre>
+<p><code>make_transition_umap</code> draws a continuous score with a
+diverging scale over the full range of the score (no quantile clipping).
+As in the level 02 analysis, the midpoint is the middle of the range,
+and cells are plotted in order of distance from the midpoint, so the
+most LEC-like and VEC-like cells are on top.</p>
+<pre class="r"><code>make_transition_umap &lt;- function(seurat,
+                                 feature,
+                                 colours = transition_cols,
+                                 title = feature,
+                                 reduction = &quot;umap&quot;,
+                                 point_size = 0.5){
+  md &lt;- FetchData(seurat, vars = feature) %&gt;%
+    cbind(Embeddings(seurat[[reduction]])[, 1:2])
+  colnames(md) &lt;- c(&quot;score&quot;, &quot;dim_1&quot;, &quot;dim_2&quot;)
+
+  midpoint &lt;- mean(range(md$score, na.rm = TRUE))
+
+  md &lt;- md %&gt;% arrange(abs(score - midpoint))
+
+  ggplot(md, aes(x = dim_1, y = dim_2, colour = score)) +
+    geom_point(size = point_size) +
+    scale_colour_gradient2(low = colours[[&quot;low&quot;]], mid = colours[[&quot;mid&quot;]], high = colours[[&quot;high&quot;]],
+                           midpoint = midpoint, name = NULL) +
+    labs(x = paste0(reduction, &quot;_1&quot;), y = paste0(reduction, &quot;_2&quot;), title = title) +
+    theme_classic() +
+    plot_sizing_seurat
 }</code></pre>
 </div>
 <div id="composition-barplots" class="section level2">
@@ -1439,6 +1506,17 @@ Date
 <tbody>
 <tr>
 <td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
+<tr>
+<td>
 e258f37
 </td>
 <td>
@@ -1503,6 +1581,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
 <tr>
 <td>
 e258f37
@@ -1645,6 +1734,17 @@ Date
 <tbody>
 <tr>
 <td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
+<tr>
+<td>
 e258f37
 </td>
 <td>
@@ -1741,6 +1841,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
 <tr>
 <td>
 e258f37
@@ -1855,6 +1966,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
 <tr>
 <td>
 e258f37
@@ -2005,8 +2127,18 @@ score_stats &lt;- bind_rows(lapply(score_stat_list, `[[`, &quot;pairwise&quot;),
   left_join(score_medians, by = c(&quot;score&quot;, &quot;cell_type&quot;)) %&gt;%
   mutate(median_diff = median_transplant - median_control)
 
+# compare_means does not return the test statistic or degrees of freedom: get them from kruskal.test
+score_global_kw &lt;- score_df %&gt;%
+  group_by(score) %&gt;%
+  summarise(kw = list(kruskal.test(value ~ SampleName)), .groups = &quot;drop&quot;) %&gt;%
+  mutate(score = as.character(score),
+         chi_squared = map_dbl(kw, ~ unname(.x$statistic)),
+         df = map_dbl(kw, ~ unname(.x$parameter))) %&gt;%
+  dplyr::select(-kw)
+
 score_global &lt;- bind_rows(lapply(score_stat_list, `[[`, &quot;global&quot;), .id = &quot;score&quot;) %&gt;%
   left_join(score_medians_global, by = &quot;score&quot;) %&gt;%
+  left_join(score_global_kw, by = &quot;score&quot;) %&gt;%
   mutate(median_diff = median_transplant - median_control,
          label = paste0(&quot;All cell types, transplant vs control: Kruskal-Wallis p = &quot;, p.format))
 
@@ -2256,7 +2388,7 @@ score_stats_table %&gt;%
 score_global_table &lt;- score_global %&gt;%
   mutate(score_name = module_scores[score]) %&gt;%
   dplyr::select(score_name, score, n_control, n_transplant,
-                median_control, median_transplant, median_diff, method, p, p.format, p.signif)
+                median_control, median_transplant, median_diff, method, chi_squared, df, p, p.format, p.signif)
 
 score_global_table %&gt;%
   knitr::kable(digits = 4, caption = &quot;Module scores: Kruskal-Wallis transplant vs control, all cell types pooled&quot;)</code></pre>
@@ -2264,17 +2396,19 @@ score_global_table %&gt;%
 <caption>Module scores: Kruskal-Wallis transplant vs control, all cell
 types pooled</caption>
 <colgroup>
-<col width="9%" />
-<col width="14%" />
-<col width="6%" />
-<col width="9%" />
-<col width="10%" />
-<col width="12%" />
 <col width="8%" />
-<col width="10%" />
+<col width="13%" />
+<col width="6%" />
+<col width="8%" />
+<col width="9%" />
+<col width="11%" />
+<col width="7%" />
+<col width="9%" />
+<col width="7%" />
+<col width="1%" />
 <col width="4%" />
-<col width="6%" />
-<col width="6%" />
+<col width="5%" />
+<col width="5%" />
 </colgroup>
 <thead>
 <tr class="header">
@@ -2286,6 +2420,8 @@ types pooled</caption>
 <th align="right">median_transplant</th>
 <th align="right">median_diff</th>
 <th align="left">method</th>
+<th align="right">chi_squared</th>
+<th align="right">df</th>
 <th align="right">p</th>
 <th align="left">p.format</th>
 <th align="left">p.signif</th>
@@ -2301,6 +2437,8 @@ types pooled</caption>
 <td align="right">0.4831</td>
 <td align="right">0.1287</td>
 <td align="left">Kruskal-Wallis</td>
+<td align="right">8.6105</td>
+<td align="right">1</td>
 <td align="right">0.0033</td>
 <td align="left">0.0033</td>
 <td align="left">**</td>
@@ -2314,6 +2452,8 @@ types pooled</caption>
 <td align="right">0.0485</td>
 <td align="right">0.0040</td>
 <td align="left">Kruskal-Wallis</td>
+<td align="right">4.6140</td>
+<td align="right">1</td>
 <td align="right">0.0317</td>
 <td align="left">0.032</td>
 <td align="left">*</td>
@@ -2327,6 +2467,8 @@ types pooled</caption>
 <td align="right">0.3667</td>
 <td align="right">0.1258</td>
 <td align="left">Kruskal-Wallis</td>
+<td align="right">1.3006</td>
+<td align="right">1</td>
 <td align="right">0.2541</td>
 <td align="left">0.25</td>
 <td align="left">ns</td>
@@ -2415,6 +2557,17 @@ Date
 <tbody>
 <tr>
 <td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
+<tr>
+<td>
 e258f37
 </td>
 <td>
@@ -2475,6 +2628,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
 <tr>
 <td>
 e258f37
@@ -2539,6 +2703,17 @@ Date
 <tbody>
 <tr>
 <td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
+<tr>
+<td>
 e258f37
 </td>
 <td>
@@ -2575,6 +2750,19 @@ Michelle Meier
 </div>
 </div>
 </div>
+<div id="lec-vec-score-umap" class="section level3">
+<h3>LEC-VEC score UMAP</h3>
+<p>Positive = more LEC-like, negative = more VEC-like.</p>
+<pre class="r"><code>umap_lec_vec &lt;- make_transition_umap(seurat = Level_02_seuratObject,
+                                     feature = &quot;EMBO_transient_score&quot;,
+                                     title = &quot;LEC-VEC score&quot;)
+umap_lec_vec</code></pre>
+<p><img src="figure/supp_figure_lymphatic_regeneration.Rmd/umap_lec_vec_score-1.png" width="576" style="display: block; margin: auto;" /></p>
+<pre class="r"><code>save_umap(umap_lec_vec, plot_name = &quot;LEC_VEC_score&quot;, name = project_name_level_02,
+          width = 6, height = 5)</code></pre>
+<pre><code>[1] &quot;lymphatic_regeneration_level_02_umap_LEC_VEC_score.pdf&quot;         
+[2] &quot;lymphatic_regeneration_level_02_umap_LEC_VEC_score_stripped.pdf&quot;</code></pre>
+</div>
 </div>
 <div id="mcherry" class="section level2">
 <h2>mCherry</h2>
@@ -2604,6 +2792,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
 <tr>
 <td>
 e258f37
@@ -2649,6 +2848,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
 <tr>
 <td>
 e258f37
@@ -2734,6 +2944,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
 <tr>
 <td>
 e258f37
@@ -2984,6 +3205,17 @@ Date
 <tbody>
 <tr>
 <td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
+<tr>
+<td>
 e258f37
 </td>
 <td>
@@ -3022,6 +3254,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
 <tr>
 <td>
 e258f37
@@ -3110,6 +3353,17 @@ Date
 <tbody>
 <tr>
 <td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
+<tr>
+<td>
 e258f37
 </td>
 <td>
@@ -3171,6 +3425,17 @@ Date
 <tbody>
 <tr>
 <td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
+<tr>
+<td>
 e258f37
 </td>
 <td>
@@ -3199,7 +3464,7 @@ Michelle Meier
 ABCD
 EFGH
 IJJK
-LMXX
+LMNX
 &quot;
 
 overview_panels_level_02 &lt;- list(A = bar_level_02_sample_per_celltype,
@@ -3214,7 +3479,8 @@ overview_panels_level_02 &lt;- list(A = bar_level_02_sample_per_celltype,
                                  J = umap_mcherry_split,
                                  K = barplot_egfp_celltype,
                                  L = transgene_violins[[&quot;EGFP&quot;]],
-                                 M = transgene_violins[[&quot;mCherry&quot;]])
+                                 M = transgene_violins[[&quot;mCherry&quot;]],
+                                 N = umap_lec_vec)
 
 # wrap every panel so patchwork does not align axes and legends across panels
 # (that is what stretched the axis titles and pushed legends away from their plots)
@@ -3245,6 +3511,17 @@ Date
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+7ceb34f
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-14
+</td>
+</tr>
 <tr>
 <td>
 e258f37

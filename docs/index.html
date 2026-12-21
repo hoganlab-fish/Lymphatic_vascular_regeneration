@@ -395,13 +395,13 @@ results.</p>
 <div class="panel panel-default">
 <div class="panel-heading">
 <p class="panel-title">
-<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong2440486">
+<a data-toggle="collapse" data-parent="#workflowr-checks" href="#strongRepositoryversionstrong87c55e5">
 <span class="glyphicon glyphicon-ok text-success"
-aria-hidden="true"></span> <strong>Repository version:</strong> 2440486
+aria-hidden="true"></span> <strong>Repository version:</strong> 87c55e5
 </a>
 </p>
 </div>
-<div id="strongRepositoryversionstrong2440486"
+<div id="strongRepositoryversionstrong87c55e5"
 class="panel-collapse collapse">
 <div class="panel-body">
 <p>
@@ -410,7 +410,7 @@ and connecting the code version to the results is critical for
 reproducibility.
 </p>
 <p>
-The results in this page were generated with repository version 2440486.
+The results in this page were generated with repository version 87c55e5.
 See the <em>Past versions</em> tab to see a history of the changes made
 to the R Markdown and HTML files.
 </p>
@@ -498,6 +498,40 @@ Message
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>
+Rmd
+</td>
+<td>
+87c55e5
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-21
+</td>
+<td>
+wflow_publish("analysis/index.Rmd")
+</td>
+</tr>
+<tr>
+<td>
+html
+</td>
+<td>
+0631512
+</td>
+<td>
+Michelle Meier
+</td>
+<td>
+2026-12-21
+</td>
+<td>
+Build site.
+</td>
+</tr>
 <tr>
 <td>
 Rmd
@@ -798,6 +832,24 @@ before it.</p>
 <tr class="odd">
 <td>1</td>
 <td><a
+href="https://github.com/hoganlab-fish/Lymphatic_vascular_regeneration/blob/master/code/README.md#scripts">Read
+QC: FastQC and MultiQC</a></td>
+<td>FastQC on the raw FASTQs for each sample, combined into one MultiQC
+report.</td>
+<td><code>code/scripts/0.fastqc_multiqc.slurm</code></td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><a
+href="https://github.com/hoganlab-fish/Lymphatic_vascular_regeneration/blob/master/code/README.md#scripts">Alignment:
+Cell Ranger</a></td>
+<td>Aligns reads to GRCz11 (Ensembl 102) and counts genes per cell with
+<code>cellranger count</code> 10.1.</td>
+<td><code>code/scripts/1.run_cellranger_rna_relpaths.slurm</code></td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><a
 href="pre_processing_lymphatic_regeneration_level_01.html">Pre-processing:
 level 01 (all cells)</a></td>
 <td>Empty-droplet removal (dropletQC), MAD filtering, doublet removal
@@ -805,7 +857,7 @@ level 01 (all cells)</a></td>
 <td><code>output/data/lymphatic_regeneration_level_01.qs2</code></td>
 </tr>
 <tr class="even">
-<td>2</td>
+<td>4</td>
 <td><a
 href="pre_processing_lymphatic_regeneration_level_02.html">Pre-processing:
 level 02 (endothelial cells)</a></td>
@@ -814,7 +866,7 @@ annotates EC subtypes (LEC, BEC, specialised BEC, cycling EC).</td>
 <td><code>output/data/lymphatic_regeneration_level_02.qs2</code></td>
 </tr>
 <tr class="odd">
-<td>3</td>
+<td>5</td>
 <td><a href="analysis_lymphatic_regeneration_level_02.html">Analysis:
 level 02, transplant vs control</a></td>
 <td>Per-cell-type differential expression (Wilcoxon and edgeR

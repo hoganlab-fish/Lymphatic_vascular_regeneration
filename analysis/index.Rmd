@@ -48,7 +48,7 @@ Figure panels are made from the objects and tables above and saved as PDFs (each
 
 [Main figure](main_figure_lymphatic_regeneration.html) 
 
-[Supplementary figure](supp_figure_lymphatic_regeneration.html) 
+[Supplementary figure](supp_figure_lymphatic_regeneration.html) - this also includes some supplementary plots not shown in the paper for completion.
 
 
 ## Data availability

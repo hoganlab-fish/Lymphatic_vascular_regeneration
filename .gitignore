@@ -15,7 +15,14 @@ output/data
 renv
 analysis/untracked_*
 docs/untracked_*
-output/
+# Ignore everything in output/ except the analysis tables, figures and README.
+# keep_fenEC variants stay local.
+output/*
+!output/README.md
+!output/analysis/
+!output/figures/
+output/analysis/**/*keep_fenEC*
+output/figures/**/*keep_fenEC*
 code/copy_figure_outputs.R
 
 # Exploratory "untracked" / keep_fenEC figure variants (kept locally, not published)

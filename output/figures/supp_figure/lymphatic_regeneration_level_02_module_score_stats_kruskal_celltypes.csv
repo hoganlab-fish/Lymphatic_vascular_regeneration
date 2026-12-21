@@ -1,4 +1,0 @@
-"score_name","score","method","p","p.adj","p.format","p.signif"
-"LEC score","EMBO_LEC_score","Kruskal-Wallis",2.31833789182691e-146,2.3e-146,"<2e-16","****"
-"MAPK score","mapk","Kruskal-Wallis",4.60259905514946e-20,4.6e-20,"<2e-16","****"
-"LEC-VEC score","EMBO_transient_score","Kruskal-Wallis",1.35004160137873e-143,1.4e-143,"<2e-16","****"

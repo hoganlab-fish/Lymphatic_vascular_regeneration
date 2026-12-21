@@ -25,9 +25,7 @@ Single-cell RNA-seq of FACS-sorted endothelial cells from zebrafish with lymphat
 | FACS gate | *-70prox1a:eGFP+*, *lyve1b+* | *-70prox1a:eGFP+* |
 | 10x samples | 1 (`MUT`) | 1 (`WT`) |
 
-Reads were aligned to zebrafish GRCz11 (Ensembl 102) with Cell Ranger 10.1.
-
-Raw reads were checked with FastQC 0.13.0 and MultiQC 1.35. Further details can be found in the [code documentation](https://github.com/hoganlab-fish/Lymphatic_vascular_regeneration/blob/master/code/README.md), which has the commands, QC notes and genome build steps.
+Reads were aligned to zebrafish GRCz11 (Ensembl 102) with Cell Ranger 10.1. Raw reads were checked with FastQC 0.13.0 and MultiQC 1.35. Further details can be found in the [code documentation](https://github.com/hoganlab-fish/Lymphatic_vascular_regeneration/blob/master/code/README.md), which has the commands, QC notes and genome build steps.
 
 ## Analysis workflow
 

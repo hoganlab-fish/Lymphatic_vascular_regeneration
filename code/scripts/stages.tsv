@@ -1,0 +1,4 @@
+stage_id	script	kind	scope	contributes	output	sidecar	requires
+0	0.fastqc_multiqc.slurm	slurm	global	no	multiqc/multiqc_report.html	-	-
+1	1.run_cellranger_rna_relpaths.slurm	slurm	sample	no	{SAMPLE_ID}/outs/filtered_feature_bc_matrix	-	-
+2	2.cellbender_remove_background.slurm	slurm	sample	no	cellbender/{SAMPLE_ID}/{SAMPLE_ID}_cellbender_filtered.h5	-	1

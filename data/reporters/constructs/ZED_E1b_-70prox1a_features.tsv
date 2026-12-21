@@ -1,0 +1,27 @@
+name	type	start	end	strand	length	location
+AmpR	CDS	7135	7995	-	861	join{[7926:7995](-), [7134:7926](-)}
+EGFP	CDS	4312	5031	+	720	join{[4311:4314](+), [4314:4317](+), [4317:5031](+)}
+EGFP	CDS	4312	5028	+	717	join{[4311:4314](+), [4314:4317](+), [4317:5028](+)}
+ori	rep_origin	6376	6964	-	589	[6375:6964](-)
+β-globin intron	intron	3660	4232	+	573	[3659:4232](+)
+f1 ori	rep_origin	34	462	-	429	[33:462](-)
+SV40 poly(A) signal	polyA_signal	5076	5210	+	135	[5075:5210](+)
+AmpR promoter	promoter	7996	8100	-	105	[7995:8100](-)
+lac promoter	promoter	6022	6052	-	31	join{[6046:6052](-), [6028:6046](-), [6021:6028](-)}
+CAP binding site	protein_bind	6067	6088	+	22	[6066:6088](+)
+T7 promoter	promoter	630	648	+	19	[629:648](+)
+T3 promoter	promoter	5935	5953	-	19	[5934:5953](-)
+M13 fwd	primer_bind	604	620	+	17	[603:620](+)
+SK primer	primer_bind	5882	5898	-	17	[5881:5898](-)
+M13 rev	primer_bind	5974	5990	-	17	[5973:5990](-)
+lac operator	protein_bind	5998	6014	+	17	[5997:6014](+)
+Kozak sequence	regulatory	4306	4315	+	10	[4305:4315](+)
+Enhancer insertion sites	misc_feature	3040	3043	+	4	[3039:3043](+)
+-70prox1a	enhancer	3045	3545	+	501	[3044:3545](+)
+Tol2 left end	misc_feature	5649	5848	+	200	join{[5648:5836](+), [5836:5848](+)}
+Tol2 right end	misc_feature	2498	2672	+	175	join{[2497:2509](+), [2509:2672](+)}
+OY67_Ze_CmR_CON_F	primer_bind	3719	3738	-	20	[3718:3738](-)
+OY73_Ze_empty_CON_R	primer_bind	2892	2911	+	20	[2891:2911](+)
+OY86_Ze_prox_70k_F	primer_bind	3508	3561	-	54	[3507:3561](-)
+OY87_Ze_prox_70k_R	primer_bind	3029	3077	+	49	[3028:3077](+)
+OY88_Ze_prox_70k_CON_R	primer_bind	3323	3342	+	20	[3322:3342](+)

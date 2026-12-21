@@ -1,0 +1,3 @@
+REPORTER_ZED_E1b_-70prox1a	SnapGene	gene	101	999	.	+	.	gene_id "REPORTER_EGFP"; gene_name "EGFP"; gene_biotype "protein_coding";
+REPORTER_ZED_E1b_-70prox1a	SnapGene	transcript	101	999	.	+	.	gene_id "REPORTER_EGFP"; gene_name "EGFP"; gene_biotype "protein_coding"; transcript_id "REPORTER_EGFP-201"; transcript_name "EGFP-201"; transcript_biotype "protein_coding";
+REPORTER_ZED_E1b_-70prox1a	SnapGene	exon	101	999	.	+	.	gene_id "REPORTER_EGFP"; gene_name "EGFP"; gene_biotype "protein_coding"; transcript_id "REPORTER_EGFP-201"; transcript_name "EGFP-201"; transcript_biotype "protein_coding"; exon_number "1";

@@ -1,0 +1,6 @@
+EGFP	havana	gene	1	720	.	+	.	gene_id "EGFP"; gene_name "EGFP"; gene_source "ensembl_havana"; gene_biotype "protein_coding";
+EGFP	havana	transcript	1	720	.	+	.	gene_id "EGFP"; transcript_id "EGFP"; gene_name "EGFP"; gene_source "ensembl_havana"; gene_biotype "protein_coding"; transcript_name "EGFP"; transcript_source "havana";
+EGFP	havana	exon	1	720	.	+	.	gene_id "EGFP"; transcript_id "EGFP"; exon_number "1"; gene_name "EGFP"; gene_source "ensembl_havana"; gene_biotype "protein_coding"; transcript_name "EGFP"; transcript_source "havana"; exon_id "EGFP_exon";
+mCherry	havana	gene	1	711	.	+	.	gene_id "mCherry"; gene_name "mCherry"; gene_source "ensembl_havana"; gene_biotype "protein_coding";
+mCherry	havana	transcript	1	711	.	+	.	gene_id "mCherry"; transcript_id "mCherry"; gene_name "mCherry"; gene_source "ensembl_havana"; gene_biotype "protein_coding"; transcript_name "mCherry"; transcript_source "havana";
+mCherry	havana	exon	1	711	.	+	.	gene_id "mCherry"; transcript_id "mCherry"; exon_number "1"; gene_name "mCherry"; gene_source "ensembl_havana"; gene_biotype "protein_coding"; transcript_name "mCherry"; transcript_source "havana"; exon_id "mCherry_exon";
